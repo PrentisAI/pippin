@@ -569,6 +569,8 @@ ROLE_TOOLS = {
     # a counterpoint, a piece of knowledge or an analogy from the literature, checked in the paper itself when the
     # abstract does not say; drafts only when asked, visibly; a figure to try something out
     "Mentor": {"search_papers", "read_paper", "draft_versions", "show_figure"},
+    # Pip in the Chat module: looks things up, records nothing on a board
+    "Pip": {"search_papers", "read_paper", "search_memory"},
 }
 
 
@@ -603,7 +605,7 @@ class ModelAccess:
     base_url: str
     model: str
     # what to do about a missing key, as the person asking can do it
-    missing: str = "add yours under the account button → Your API keys, then ask again."
+    missing: str = "add yours in Connectors → OpenRouter, then ask again."
 
 
 async def answer(agent: str, board: Board, history: list[dict[str, Any]], question: str, access: ModelAccess,
@@ -622,17 +624,20 @@ async def answer(agent: str, board: Board, history: list[dict[str, Any]], questi
     from aurora.brainstorm import mentor
     if agent == "Mentor":
         system = mentor.system_prompt(board)
+    elif agent == "Pip":                # the Chat module's one voice (chat.py)
+        from aurora.brainstorm import chat as pip_chat
+        system = pip_chat.system_prompt(board.chat, board.project)
     else:
         system = _COMMON.format(name=agent, role=AGENTS[agent]["role"], role_rules=ROLE_RULES[agent])
     if deep:
         system += "\n\n" + DEEP_RULES
     messages: list[dict[str, Any]] = [{"role": "system", "content": system},
                                       {"role": "user", "content": board.describe(focus)}]
-    for h in history[-30:]:
+    for h in history[-(80 if agent == "Pip" else 30):]:      # Pip: the whole chain a side chat grew from
         if h["kind"] != "text" or h["pending"] or not h["text"]:
             continue
         who = h["who"]
-        speaker = who if who in AGENTS else ("The researcher" if who == board.viewer else "A colleague")
+        speaker = who if who in AGENTS or who == "Pip" else ("The researcher" if who == board.viewer else "A colleague")
         messages.append({"role": "assistant" if who == agent else "user", "content": f"{speaker}: {h['text']}"})
     if context:
         messages.append({"role": "user", "content": f"What {board.viewer_name} attached:\n\n{context}"})

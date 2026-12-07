@@ -178,6 +178,9 @@ sentences, in your voice; change it as you like and **Bring it back** posts it t
 brought back from the tangent), or **Go back without it**. A tangent of yours in a shared conversation is private to
 you unless the conversation is yours; deleting a conversation keeps its tangents, as conversations of their own.
 
+The **Chat** page has the same side conversations with Pip, with more ways to bring things back (one message at a
+time, a summary, everything, to any chat) and Undo; see [Chat with Pip](../guide/chat.md).
+
 ## What the agents do on their own
 
 | How active | On their own |

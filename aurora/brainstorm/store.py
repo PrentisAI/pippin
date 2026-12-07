@@ -127,6 +127,20 @@ CREATE TABLE IF NOT EXISTS bs_moves (         -- what happened in ideation, kept
     created_at REAL NOT NULL
 );
 CREATE INDEX IF NOT EXISTS bs_moves_chat ON bs_moves(chat_id, created_at);
+CREATE TABLE IF NOT EXISTS bs_merges (        -- what was brought back from a side chat, and where (a merge, in git words)
+    merge_id   TEXT PRIMARY KEY,
+    branch     TEXT NOT NULL,                     -- the side chat it came from
+    into_chat  TEXT NOT NULL,                     -- the chat it went to
+    upto       TEXT NOT NULL,                     -- the side chat's last message it covers
+    mode       TEXT NOT NULL,                     -- summary | whole | pick (one message: a cherry-pick)
+    items      TEXT NOT NULL DEFAULT '[]',        -- the side chat's messages it carries (whole, pick)
+    card       TEXT NOT NULL,                     -- the message in the target that shows it
+    followup   TEXT NOT NULL DEFAULT '',          -- Pip picking the earlier question back up, after it
+    removed    INTEGER NOT NULL DEFAULT 0,        -- taken out again (Remove); kept so Undo can put it back
+    created_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS bs_merges_branch ON bs_merges(branch, created_at);
+CREATE INDEX IF NOT EXISTS bs_merges_into ON bs_merges(into_chat, created_at);
 CREATE TABLE IF NOT EXISTS bs_links (
     from_card TEXT NOT NULL,
     to_card   TEXT NOT NULL,
@@ -160,7 +174,10 @@ class BrainstormStore:
             self._conn.execute("ALTER TABLE bs_chats ADD COLUMN guide TEXT NOT NULL DEFAULT '{}'")
         # who leads (me: the researcher | pippin: the agents), a tangent's parent and the message it branched at,
         # and how much the agents question the researcher unasked (see lead.py)
-        for col, default in (("lead", "'me'"), ("parent", "''"), ("branch_at", "''"), ("friction", "'{}'")):
+        # the Chat module's conversations (kind ``chat``): the project one is linked to (or none), a side chat hidden
+        # from the lists, and where its things are brought back to when not where it started
+        for col, default in (("lead", "'me'"), ("parent", "''"), ("branch_at", "''"), ("friction", "'{}'"),
+                             ("kind", "''"), ("project", "''"), ("hidden", "''"), ("bring_to", "''")):
             if col not in chat_cols:
                 self._conn.execute(f"ALTER TABLE bs_chats ADD COLUMN {col} TEXT NOT NULL DEFAULT {default}")
         card_cols = {r[1] for r in self._conn.execute("PRAGMA table_info(bs_cards)")}
@@ -186,11 +203,12 @@ class BrainstormStore:
 
     # ------------------------------------------------------------------ chats
 
-    def new_chat(self, space: str, owner: str, title: str, vis: str = "private", run_id: str = "") -> dict[str, Any]:
+    def new_chat(self, space: str, owner: str, title: str, vis: str = "private", run_id: str = "",
+                 kind: str = "") -> dict[str, Any]:
         now = time.time()
         cid = _new("b")
-        self._x("INSERT INTO bs_chats (chat_id, space, owner, title, vis, run_id, created_at, updated_at) "
-                "VALUES (?,?,?,?,?,?,?,?)", (cid, space, owner, title[:200], vis, run_id, now, now))
+        self._x("INSERT INTO bs_chats (chat_id, space, owner, title, vis, run_id, kind, created_at, updated_at) "
+                "VALUES (?,?,?,?,?,?,?,?,?)", (cid, space, owner, title[:200], vis, run_id, kind, now, now))
         return self.chat(cid)  # type: ignore[return-value]
 
     @staticmethod
@@ -198,6 +216,7 @@ class BrainstormStore:
         r["guide"] = json.loads(r.get("guide") or "{}")
         r["friction"] = json.loads(r.get("friction") or "{}")
         r["lead"] = r.get("lead") or "me"
+        r["hidden"] = bool(r.get("hidden"))
         return r
 
     def chat(self, chat_id: str) -> dict[str, Any] | None:
@@ -223,24 +242,138 @@ class BrainstormStore:
 
     def context(self, chat_id: str, limit: int = 500) -> list[dict[str, Any]]:
         """The conversation as the agents see it: a tangent's own messages after its parent's, up to the message it
-        branched at (and so on up, for a tangent of a tangent)."""
-        own = self.messages(chat_id, limit=limit)
+        branched at (and so on up, for a tangent of a tangent). What was brought back from a side chat reads as text;
+        what was taken out again is left out."""
+        return [self._readable(m) for m in self.inherited(chat_id, limit) + self.shown(chat_id, limit=limit)][-limit:]
+
+    def inherited(self, chat_id: str, limit: int = 500) -> list[dict[str, Any]]:
+        """The conversation a side chat grew from: every chat above it up to the message it started from (that message
+        included), the main chat first. Each message carries ``_chat`` (the chat it is in)."""
         ch = self.chat(chat_id)
         seen = {chat_id}
         before: list[dict[str, Any]] = []
         while ch is not None and ch.get("parent") and ch["parent"] not in seen:
             seen.add(ch["parent"])
-            at = self.message(ch.get("branch_at") or "")
-            upto = at["created_at"] if at else float("inf")
-            before = [m for m in self.messages(ch["parent"], limit=limit) if m["created_at"] <= upto] + before
+            msgs = self.shown(ch["parent"], limit=limit)
+            k = next((i for i, m in enumerate(msgs) if m["msg_id"] == ch.get("branch_at")), None)
+            if k is None:       # the message is gone: by time, as before
+                at = self.message(ch.get("branch_at") or "")
+                upto = at["created_at"] if at else float("inf")
+                part = [m for m in msgs if m["created_at"] <= upto]
+            else:
+                part = msgs[:k + 1]
+            before = [{**m, "_chat": ch["parent"]} for m in part] + before
             ch = self.chat(ch["parent"])
-        return (before + own)[-limit:]
+        return before
+
+    def shown(self, chat_id: str, viewer: str | None = None, limit: int = 500) -> list[dict[str, Any]]:
+        """A chat's messages without the brought-back cards that were taken out again."""
+        return [m for m in self.messages(chat_id, viewer=viewer, limit=limit)
+                if not (m["kind"] == "merge" and (m.get("widget") or {}).get("removed"))]
+
+    def _readable(self, m: dict[str, Any]) -> dict[str, Any]:
+        """A brought-back card as the agents read it: what came back, from where."""
+        if m["kind"] != "merge":
+            return m
+        w = m.get("widget") or {}
+        title = w.get("title") or "a side chat"
+        if w.get("mode") == "summary":
+            body = m["text"]
+        else:
+            parts = []
+            for mid in w.get("items") or []:
+                x = self.message(mid)
+                if x is not None and x["kind"] == "merge":
+                    parts.append(self._readable(x)["text"])
+                elif x is not None and x["text"]:
+                    who = "Pip" if x["who"] == "Pip" else "The researcher"
+                    parts.append(f"{who}: {x['text']}")
+            body = "\n".join(parts)
+        return {**m, "kind": "text", "text": f"(Brought back from the side chat “{title}”)\n{body}"}
 
     def update_chat(self, chat_id: str, **fields: Any) -> None:
-        allowed = {k: v for k, v in fields.items() if k in ("title", "vis", "focus", "status", "lead", "parent", "branch_at")}
+        allowed = {k: v for k, v in fields.items() if k in ("title", "vis", "focus", "status", "lead", "parent", "branch_at",
+                                                             "kind", "project", "hidden", "bring_to")}
+        if "hidden" in allowed:
+            allowed["hidden"] = "1" if allowed["hidden"] else ""
         if allowed:
             sets = ", ".join(f"{k}=?" for k in allowed)
             self._x(f"UPDATE bs_chats SET {sets}, updated_at=? WHERE chat_id=?", (*allowed.values(), time.time(), chat_id))
+
+    # ------------------------------------------------------------------ side chats: the tree, and bringing back
+
+    def root_of(self, chat_id: str) -> str:
+        ch, seen = self.chat(chat_id), {chat_id}
+        while ch is not None and ch.get("parent") and ch["parent"] not in seen:
+            seen.add(ch["parent"])
+            nxt = self.chat(ch["parent"])
+            if nxt is None:
+                break
+            ch = nxt
+        return ch["chat_id"] if ch else chat_id
+
+    def tree(self, root: str) -> list[dict[str, Any]]:
+        """A chat and every side chat under it, at any depth (the root first)."""
+        out, todo, seen = [], [root], set()
+        while todo:
+            cid = todo.pop(0)
+            if cid in seen:
+                continue
+            seen.add(cid)
+            ch = self.chat(cid)
+            if ch is None:
+                continue
+            out.append(ch)
+            todo += [b["chat_id"] for b in self.branches(cid)]
+        return out
+
+    def add_merge(self, branch: str, into: str, upto: str, mode: str, card: str, items: list[str] | None = None,
+                  followup: str = "") -> dict[str, Any]:
+        mid = _new("g")
+        self._x("INSERT INTO bs_merges (merge_id, branch, into_chat, upto, mode, items, card, followup, created_at) "
+                "VALUES (?,?,?,?,?,?,?,?,?)", (mid, branch, into, upto, mode, json.dumps(items or []), card, followup,
+                                               time.time()))
+        return self.merge(mid)  # type: ignore[return-value]
+
+    @staticmethod
+    def _merge(r: dict[str, Any]) -> dict[str, Any]:
+        r["items"] = json.loads(r["items"])
+        r["removed"] = bool(r["removed"])
+        r["into"] = r.pop("into_chat")
+        return r
+
+    def merge(self, merge_id: str) -> dict[str, Any] | None:
+        rows = self._all("SELECT * FROM bs_merges WHERE merge_id=?", (merge_id,))
+        return self._merge(rows[0]) if rows else None
+
+    def merges(self, branch: str = "", *, card: str = "", into: str = "", active: bool = True) -> list[dict[str, Any]]:
+        where, args = [], []
+        for col, v in (("branch", branch), ("card", card), ("into_chat", into)):
+            if v:
+                where.append(f"{col}=?")
+                args.append(v)
+        if active:
+            where.append("removed=0")
+        sql = "SELECT * FROM bs_merges" + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY created_at"
+        return [self._merge(r) for r in self._all(sql, tuple(args))]
+
+    def set_merge(self, merge_id: str, **fields: Any) -> None:
+        cols = {}
+        for k, v in fields.items():
+            if k == "items":
+                cols["items"] = json.dumps(v)
+            elif k == "removed":
+                cols["removed"] = int(bool(v))
+            elif k in ("upto", "followup"):
+                cols[k] = v
+        if cols:
+            self._x(f"UPDATE bs_merges SET {', '.join(f'{k}=?' for k in cols)} WHERE merge_id=?", (*cols.values(), merge_id))
+
+    def drop_merge(self, merge_id: str) -> None:
+        self._x("DELETE FROM bs_merges WHERE merge_id=?", (merge_id,))
+
+    def delete_message(self, msg_id: str) -> None:
+        self._x("DELETE FROM bs_messages WHERE msg_id=?", (msg_id,))
 
     def delete_chat(self, chat_id: str) -> None:
         with self._lock:

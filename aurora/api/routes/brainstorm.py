@@ -38,7 +38,7 @@ def _uid() -> str:
 
 
 def _name(user_id: str) -> str:
-    if user_id in ag.AGENTS:
+    if user_id in ag.AGENTS or user_id == "Pip":
         return user_id
     me = current_user()
     if user_id == me.user_id:
@@ -482,7 +482,8 @@ async def get_space(space: str) -> dict[str, Any]:
     key, cid = _space(space)
     uid = _uid()
     cards = [c for c in bs_store.cards(key) if _sees_card(c, uid)]
-    chats = [_chat_view(ch) for ch in bs_store.chats(key) if _sees_chat(ch, uid)]
+    # the Chat module's conversations live in your own space too, but are not brainstorms
+    chats = [_chat_view(ch) for ch in bs_store.chats(key) if _sees_chat(ch, uid) and ch.get("kind") != "chat"]
     name = "Your own space"
     members: list[dict[str, Any]] = []
     if cid:
