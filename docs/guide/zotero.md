@@ -27,8 +27,8 @@ only to a project you can edit.
 
 ## What flows each way
 
-Writing into your Zotero is off until you allow it, kind by kind, under the account button → **What Pippin may
-write** (see [Accounts](accounts.md#what-pippin-may-write)). Sending a project's papers during a sync needs *Save
+Writing into your Zotero is off until you allow it, kind by kind, in **Connectors → Zotero → Manage** (see
+[Accounts](accounts.md#what-pippin-may-write)). Sending a project's papers during a sync needs *Save
 papers and their PDFs* set to *Also on its own*; **+ Zotero** on one paper needs it at *When I do it*; your notes on
 a PDF go to Zotero with *Send the notes you keep on a PDF as Zotero annotations*.
 
@@ -103,5 +103,4 @@ The sync above works through Zotero's Web API. The Zotero 7 plugin (`zotero-plug
   (kept a few hours, never stored; you can turn it off).
 
 Install: `zotero-plugin/build.sh` makes `dist/aurora-zotero.xpi`; in Zotero, Tools → Plugins → ⚙ → Install Plugin
-From File…. Then Settings → Pippin: the console's address and, with accounts, a token (Notebook page → *How things come in on their own* → *Browser
-extension and desktop app* → **Make a token**).
+From File…. Then Settings → Pippin: the console's address and, with accounts, a token (Connectors → Browser extension → **Make a token**).

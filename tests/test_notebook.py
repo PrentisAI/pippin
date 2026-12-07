@@ -132,3 +132,27 @@ def test_notes_are_written_and_kept(client):
     assert client.get("/api/notebook").json()["notes"][0]["preview"] == "Why\nLong text"
     assert client.delete(f"/api/notebook/notes/{n['note_id']}").status_code == 204
     assert client.get(f"/api/notebook/notes/{n['note_id']}").status_code == 404
+
+
+def test_the_records_list_every_run_in_short_without_judging(client, monkeypatch):
+    from aurora.api.routes import campaigns
+    calls = []
+
+    async def judge(access, models, e):
+        calls.append(e["run_id"])
+        return {}
+    monkeypatch.setattr(nb_entry, "judge", judge)
+
+    async def lst():
+        return [{"campaign_id": "p_1", "name": "Bikes"}, {"campaign_id": "ex", "name": "Example", "example": True}]
+
+    async def get(cid):
+        return {"experiments": [{"run_id": "r1", "started_at": 5}]}
+    monkeypatch.setattr(campaigns, "list_campaigns", lst)
+    monkeypatch.setattr(campaigns, "get_campaign", get)
+    rs = client.get("/api/notebook/records").json()
+    assert [(r["project"], r["run_id"]) for r in rs] == [("Bikes", "r1")]           # the example is left out
+    r = rs[0]
+    assert r["idea"] == "Footprint-robust atlas" and r["expected"] == ["A seasonal profile figure", "Correlation above 0.95"]
+    assert r["found"] == ["r = 0.97 across years"] and r["held"] is None and not r["has_note"]
+    assert calls == []                                                               # listing never judges

@@ -1,0 +1,68 @@
+/* Connectors: everything Pippin connects to, one row each. Black ink on white paper; apple red (--decide) only for
+   what waits on you (Needs you). */
+
+.fp.cx .paper-col.wide { max-width: 860px; gap: 28px; }
+.fp.cx .loading { font-size: 18px; color: var(--muted); }
+.fp.cx .cn-sum { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+.fp.cx .cn-red { color: var(--decide); font-weight: 600; }
+.fp.cx .cn-promise { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+  font-size: 14px; line-height: 1.55; color: var(--muted); }
+.fp.cx .cn-promise b { color: var(--ink); font-weight: 600; }
+.fp.cx .cn-promise svg { flex: none; margin-top: 2px; color: var(--ink); }
+.fp.cx .srcsec { gap: 4px; }
+.fp.cx .rubric .rdot.tone-decide { background: var(--decide); }
+.fp.cx .cn-gnote { margin: -2px 0 2px; font-size: 13.5px; color: var(--muted); line-height: 1.5; max-width: 70ch; }
+
+.fp.cx .cn-row { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto auto; gap: 4px 14px; align-items: center; padding: 14px 0;
+  border-top: 1px solid var(--soft); scroll-margin: 80px; }
+.fp.cx .rubric + .cn-row, .fp.cx .cn-gnote + .cn-row { border-top: 0; padding-top: 6px; }
+.fp.cx .cn-mark { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); display: grid; place-items: center; font-weight: 700;
+  font-size: 13px; background: var(--surface); color: var(--ink); align-self: start; }
+.fp.cx .cn-row.off .cn-mark { color: var(--muted); }
+.fp.cx .cn-main { min-width: 0; }
+.fp.cx .cn-main b { font-size: 15px; font-weight: 600; }
+.fp.cx .cn-via { color: var(--faint); font-size: 13px; margin-left: 6px; }
+.fp.cx .cn-main p { margin: 2px 0 0; font-size: 14px; color: var(--muted); line-height: 1.45; }
+.fp.cx p.cn-need { color: var(--decide); }
+.fp.cx .cn-used { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 6px; font-size: 12px; color: var(--faint); }
+.fp.cx .cn-chip { border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; color: var(--muted); }
+.fp.cx .cn-st { white-space: nowrap; }
+.fp.cx .cn-off { font-size: 13px; color: var(--faint); }
+.fp.cx .cn-acts { display: flex; gap: 6px; align-items: center; }
+.fp.cx .btn.sm { font-size: 13.5px; padding: 6px 14px; }
+
+.fp.cx .cn-panel { grid-column: 2 / -1; background: var(--raised); border-radius: 12px; padding: 14px 16px; display: grid; gap: 10px; margin-top: 8px;
+  font-size: 14px; min-width: 0; }
+.fp.cx .cn-panel h4 { margin: 4px 0 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.fp.cx .cn-panel ol { margin: 0; padding-left: 20px; line-height: 1.6; }
+.fp.cx .cn-panel p { margin: 0; line-height: 1.5; }
+.fp.cx .cn-panel code { font-size: 12.5px; background: var(--surface); border: 1px solid var(--line); border-radius: 5px; padding: 0 4px; overflow-wrap: anywhere; }
+.fp.cx .cn-panel a { color: var(--ink); text-underline-offset: 3px; }
+.fp.cx .cn-panel .beyond-note { font-size: 13.5px; color: var(--muted); }
+.fp.cx .cn-field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); max-width: 420px; }
+.fp.cx .cn-field input { font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  padding: 7px 10px; min-width: 0; }
+.fp.cx .cn-inline { display: flex; gap: 8px; }
+.fp.cx .cn-inline input { flex: 1; }
+.fp.cx .cn-btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.fp.cx .cn-login { border-radius: 10px; background: var(--surface); padding: 12px 14px; line-height: 1.5; display: grid; gap: 10px; }
+.fp.cx .cn-reads { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.fp.cx .cn-write { display: flex; gap: 6px 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.fp.cx .cn-write .seg button { padding: 5px 12px; font-size: 13px; }
+.fp.cx .cn-log { display: grid; gap: 2px; font-size: 13px; color: var(--muted); }
+.fp.cx .cn-log > div { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.fp.cx .ar-log { margin: 0; max-height: 180px; overflow: auto; font-size: 12px; white-space: pre-wrap; }
+
+/* parts that live elsewhere too, inside a panel */
+.fp.cx .cn-panel .mem-card { border: 0; padding: 0; background: none; box-shadow: none; }
+.fp.cx .cn-panel .mem-card h4 { display: none; }
+.fp.cx .cn-panel .srcsec.ar { gap: 10px; }
+.fp.cx .cn-panel .zot-inline { display: grid; gap: 10px; }
+.fp.cx .cn-chat .settings-section, .fp.cx .cn-chat section { margin: 0; padding: 0; border: 0; }
+
+@media (max-width: 720px) {
+  .fp.cx .cn-row { grid-template-columns: 36px minmax(0, 1fr); }
+  .fp.cx .cn-st, .fp.cx .cn-acts { grid-column: 2; }
+  .fp.cx .cn-panel { grid-column: 1 / -1; }
+  .fp.cx .cn-via { display: block; margin-left: 0; }
+}

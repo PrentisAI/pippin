@@ -5,6 +5,7 @@ import type { RunReport, RunResult } from '../../types'
 import { CiteProvider, KeyPopover, useKeyLabels } from '../Cite'
 import { ResultChip, ResultPopover, showValue } from './ResultPopover'
 import { FirstTip } from '../../onboarding/FirstTip'
+import { goConnector } from '../connectors/go'
 
 const MODEL_ROLES: [string, string][] = [['agent', 'Agents'], ['research', 'Research'], ['analysis', 'Analysis'], ['writing', 'Writing'],
   ['ideation_seats', 'Ideation seats'], ['ideation_chair', 'Ideation chair'], ['auditor', 'Auditor'], ['supervisor', 'Live auditor']]
@@ -94,6 +95,28 @@ function Report({ campaignId, runId, onClose }: { campaignId: string; runId: str
             : <div className="panel-empty">This run has no report yet{ov.status === 'running' ? ': the writing phase writes it at the end.' : '.'}</div>}
         </article>
         <aside className="rep-side">
+          {rep.html && (() => {
+            // checks, from what the report cites: every number traced to a recorded result that is still the latest
+            // value of its name, and every reference found in an index
+            const cited = [...new Set([...rep.html.matchAll(/data-result="([^"]+)"/g)].map((m) => m[1]))]
+            const found = cited.map((id) => results.find((x) => x.id === id) ?? null)
+            const missing = found.filter((r) => !r).length
+            const stale = found.filter((r) => r && latestOf(r)?.id !== r.id).length
+            const refs = keys.map((k) => labels[k]?.ok)
+            const unverified = refs.filter((ok) => ok === false).length
+            const pending = refs.filter((ok) => ok !== true && ok !== false).length
+            return (
+              <section className="fd-box rep-checks">
+                <h3>Checks</h3>
+                <div className="fd-small"><span className={`rep-check ${missing || stale ? 'warn' : 'ok'}`}>{cited.length}</span>
+                  {cited.length === 0 ? 'numbers traced to recorded results: none cited'
+                    : missing || stale ? `results cited: ${[missing && `${missing} not recorded`, stale && `${stale} recomputed since`].filter(Boolean).join(', ')}`
+                      : `result${cited.length === 1 ? '' : 's'} cited, all current`}</div>
+                <div className="fd-small"><span className={`rep-check ${unverified ? 'warn' : 'ok'}`}>{keys.length}</span>
+                  {keys.length === 0 ? 'references: none' : unverified ? `references, ${unverified} not found in an index` : pending ? `references, ${keys.length - pending} verified so far` : `reference${keys.length === 1 ? '' : 's'}, all verified`}</div>
+              </section>
+            )
+          })()}
           <section className="fd-box">
             <h3>What was done</h3>
             <div className="fd-small"><b>{ov.name}</b> · {ov.status} · {formatCost(ov.cost_usd)} · {formatDuration(ov.wall_seconds)}</div>
@@ -141,7 +164,6 @@ function Report({ campaignId, runId, onClose }: { campaignId: string; runId: str
 
 function OverleafDialog({ campaignId, runId, onClose }: { campaignId: string; runId: string; onClose: () => void }) {
   const [url, setUrl] = useState('')
-  const [token, setToken] = useState('')
   const [hasToken, setHasToken] = useState<{ set: boolean; hint: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
@@ -156,9 +178,8 @@ function OverleafDialog({ campaignId, runId, onClose }: { campaignId: string; ru
     setBusy(true)
     setMessage(null)
     try {
-      const r = await api.results.pushOverleaf(campaignId, runId, { url: url.trim(), token: token.trim() })
+      const r = await api.results.pushOverleaf(campaignId, runId, { url: url.trim(), token: '' })
       setMessage({ tone: 'ok', text: r.message })
-      setToken('')
       setHasToken(r.token)
     } catch (err) { setMessage({ tone: 'error', text: describeError(err) }) } finally { setBusy(false) }
   }
@@ -169,16 +190,18 @@ function OverleafDialog({ campaignId, runId, onClose }: { campaignId: string; ru
         <div className="modal-body">
           <div className="modal-hint">The LaTeX source (report.tex), its figures, references.bib, the results table and the scripts go into a
             folder <code>aurora/&lt;run&gt;/</code> of the Overleaf project; nothing else there is touched. Uses Overleaf’s git integration.</div>
-          <label className="fd-field">The project’s address, or its git URL (Overleaf → Menu → Git)
-            <input className="fd-input" placeholder="https://www.overleaf.com/project/6ab67eb…" value={url} onChange={(e) => setUrl(e.target.value)} /></label>
-          <label className="fd-field">Overleaf git token {hasToken?.set ? `(saved: ${hasToken.hint}; paste a new one to replace it)` : '(Account settings → Git integration)'}
-            <input className="fd-input" type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder={hasToken?.set ? 'saved' : 'olp_…'} /></label>
-          <div className="modal-hint">The token is stored encrypted, like your API keys; nobody can read it back.</div>
+          {hasToken && !hasToken.set ? (
+            <div className="modal-hint">Overleaf is not connected yet: it needs a Git token from your Overleaf account, kept on this machine.{' '}
+              <button type="button" className="link-btn" onClick={() => { onClose(); goConnector('overleaf') }}>Connect Overleaf in Connectors</button></div>
+          ) : (
+            <label className="fd-field">The project’s address, or its git URL (Overleaf → Menu → Git)
+              <input className="fd-input" placeholder="https://www.overleaf.com/project/6ab67eb…" value={url} onChange={(e) => setUrl(e.target.value)} /></label>
+          )}
           {message && <div className={message.tone === 'ok' ? 'panel-message ok' : 'modal-error'}>{message.text}</div>}
         </div>
         <div className="modal-actions">
           <button type="button" className="btn-sm" onClick={onClose}>Close</button>
-          <button className="btn-sm btn-approve" disabled={busy || !url.trim() || (!token.trim() && !hasToken?.set)}>{busy ? 'Pushing…' : 'Put into Overleaf'}</button>
+          <button className="btn-sm btn-approve" disabled={busy || !url.trim() || !hasToken?.set}>{busy ? 'Pushing…' : 'Put into Overleaf'}</button>
         </div>
       </form>
     </div>

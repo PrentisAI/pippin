@@ -41,6 +41,46 @@ async def overview() -> dict[str, Any]:
     return {"projects": projects, "clips": len(nb_store.clips(me)), "notes": nb_store.notes(me)}
 
 
+def record(campaign_id: str, project: str, started_at: Any, e: dict[str, Any], me: str) -> dict[str, Any]:
+    """A run's record in short, for the list of notes: the idea, the hypothesis, what it expected and what it found,
+    and how the hypothesis held if that was already judged (judging happens when the run's page is opened)."""
+    m = nb_store.match(campaign_id, e["run_id"])
+    held = None
+    if m and m["state"] == "done" and m["key"] == nb_entry.match_key(e):
+        held = (m["result"].get("hypothesis") or {}).get("verdict")
+    found = [f"{r['name']} = {r['value']}{(' ' + r['unit']) if r.get('unit') else ''}" for r in e["results"][:3]]
+    found += [c["statement"] for c in e["claims"][:3 - len(found)]]
+    return {"campaign_id": campaign_id, "project": project, "run_id": e["run_id"], "name": e["name"], "status": e["status"],
+            "started_at": started_at, "idea": e["idea"]["title"], "hypothesis": e["hypothesis"], "expected": e["expected"][:3],
+            "found": found, "you_said": e["you_said"], "held": held, "report": e["report"],
+            "has_note": nb_store.run_note(me, campaign_id, e["run_id"]) is not None,
+            "clips": len(nb_store.clips(me, campaign_id=campaign_id, run_id=e["run_id"]))}
+
+
+@router.get("/records")
+async def records(limit: int = 60) -> list[dict[str, Any]]:
+    """Every run of your projects (examples left out) as a short record, the latest first. Nothing is judged here."""
+    from aurora.api.routes.campaigns import get_campaign, list_campaigns
+    from aurora.api.routes.run_results import _run
+    me, out = _me(), []
+    for c in await list_campaigns():
+        if c.get("example"):
+            continue
+        try:
+            full = await get_campaign(c["campaign_id"])
+        except HTTPException:
+            continue
+        for x in full.get("experiments", []):
+            try:
+                e = nb_entry.entry(_run(c["campaign_id"], x["run_id"]))
+            except Exception:
+                logger.debug("no record for %s", x.get("run_id"), exc_info=True)
+                continue
+            out.append(record(c["campaign_id"], c["name"], x.get("started_at"), e, me))
+    out.sort(key=lambda r: r["started_at"] or 0, reverse=True)
+    return out[:max(1, min(limit, 200))]
+
+
 # ---------------------------------------------------------------- a run's page
 
 def _judge_later(campaign_id: str, run_id: str, e: dict[str, Any], key: str) -> None:
@@ -217,12 +257,59 @@ async def save_note(note_id: str, body: Note) -> dict[str, Any]:
     _mine_note(note_id)
     if body.campaign_id:
         _for(body.campaign_id)
-    return nb_store.save_note(note_id, title=None if body.title is None else body.title[:300],  # type: ignore[return-value]
-                              html=None if body.html is None else body.html[:400_000],
-                              text=None if body.text is None else body.text[:200_000], campaign_id=body.campaign_id)
+    n = nb_store.save_note(note_id, title=None if body.title is None else body.title[:300],
+                           html=None if body.html is None else body.html[:400_000],
+                           text=None if body.text is None else body.text[:200_000], campaign_id=body.campaign_id)
+    from aurora.notebook import notion
+    notion.soon(_me(), note_id)            # Notion set to write on its own: it goes there a little later
+    return n  # type: ignore[return-value]
 
 
 @router.delete("/notes/{note_id}", status_code=204)
 async def delete_note(note_id: str) -> None:
     _mine_note(note_id)
     nb_store.delete_note(note_id)
+
+
+# ---------------------------------------------------------------- Notion
+
+@router.get("/notion")
+async def notion_view() -> dict[str, Any]:
+    """Notion in Notes: whether it is connected, the pages shared with it (looked up again in the background when the
+    copy is old), each linked to a project, a run and papers where it names them, and which notes went there."""
+    from aurora.notebook import notion
+    me = _me()
+    if not notion.connected(me):
+        return notion.view(me, [])
+    notion.refresh_soon(me)
+    return notion.view(me, (await overview())["projects"])
+
+
+@router.post("/notion/refresh")
+async def notion_refresh() -> dict[str, Any]:
+    """Check now: look the shared pages up again."""
+    from aurora.notebook import notion
+    me = _me()
+    if not notion.connected(me):
+        raise HTTPException(400, "Connect Notion first")
+    if not notion.reading(me):
+        raise HTTPException(400, "Reading Notion is off: turn on “Pages you shared” in Connectors › Notion")
+    await notion.refresh(me)
+    return notion.view(me, (await overview())["projects"])
+
+
+@router.post("/notes/{note_id}/notion")
+async def note_to_notion(note_id: str) -> dict[str, Any]:
+    """Send to Notion: the note as a page under the chosen page (made the first time, replaced after)."""
+    from aurora.auth.writes import allowed
+    from aurora.notebook import notion
+    _mine_note(note_id)
+    me = _me()
+    if not notion.connected(me):
+        raise HTTPException(400, "Connect Notion first")
+    if not allowed(me, notion.WRITE_KEY):
+        raise HTTPException(400, "Sending to Notion is off: allow it in Connectors › Notion")
+    try:
+        return await notion.send_note(me, note_id)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc

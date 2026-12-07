@@ -1165,8 +1165,8 @@ async def add_paper(user_id: str, who: str, paper_id: str, campaign_id: str, pdf
     if link is None or link["method"] != "web":
         raise ZoteroError("Connect your Zotero account (with a key that can write) first")
     if not writes.allowed(user_id, "zotero.save"):
-        raise ZoteroError("Writing to Zotero is off. Turn on “Save papers and their PDFs to Zotero” under the account "
-                          "button → What Pippin may write")
+        raise ZoteroError("Writing to Zotero is off. Turn on “Save papers and their PDFs to Zotero” in Connectors "
+                          "→ Zotero")
     maps = [m for m in zotero_store.maps(user_id) if m["campaign_id"] == campaign_id and _may_write(link["access"], m["library"])]
     maps = maps or [m for m in zotero_store.maps(user_id) if m["campaign_id"] == "" and _may_write(link["access"], m["library"])]
     if not maps:

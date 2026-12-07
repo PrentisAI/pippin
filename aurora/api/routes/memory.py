@@ -478,6 +478,10 @@ async def delete_follow(follow_id: str) -> dict[str, Any]:
 @router.get("/follows/due")
 async def follows_due(via: str = "extension") -> list[dict[str, Any]]:
     """The follows an entry point should read now (the extension reads those behind a login)."""
+    if via == "extension":            # the extension asks every quarter of an hour: Connectors shows it is there
+        from aurora.auth.store import auth_store
+        import time
+        auth_store.set_pref(_uid(), "ext_seen", time.time())
     return [{"follow_id": f["follow_id"], "platform": f["platform"], "url": f["url"], "label": f["label"],
              "seen": f["seen"][-200:]} for f in follow.due(_uid(), via)]
 

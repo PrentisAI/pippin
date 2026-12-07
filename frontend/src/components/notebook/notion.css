@@ -1,0 +1,25 @@
+/* Notes and Notion: the strip under the Notes header, and the bits on cards (components/notebook/Notion.tsx). */
+.ln-strip { display: flex; gap: 12px; align-items: center; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+  font-size: 13.5px; line-height: 1.5; color: var(--fg-muted); }
+.ln-strip p { margin: 0; }
+.ln-strip > p, .ln-say { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.ln-strip b { color: var(--fg-bright); font-weight: 600; }
+.ln-mark { flex: none; width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); display: grid; place-items: center;
+  font-weight: 700; font-size: 13px; color: var(--fg-bright); background: var(--bg); }
+.ln-strip .kn-btn { flex: none; }
+.ln-btns { flex: none; display: flex; gap: 12px; align-items: center; }
+.ln-said { color: var(--fg-bright); }
+.ln-err { color: var(--red, #c0432b); }
+.ln-links { display: flex; gap: 6px; flex-wrap: wrap; }
+.ln-link { font: inherit; font-size: 12.5px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: none;
+  color: var(--fg-muted); cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ln-link:hover { color: var(--fg-bright); }
+.ln-foot { font-size: 12.5px; color: var(--fg-dim); }
+.kn-q:disabled { opacity: .5; cursor: default; text-decoration: none; }
+a.kn-q { text-decoration: none; }
+a.kn-q:hover { text-decoration: underline; }
+@media (max-width: 720px) {
+  .ln-strip { flex-wrap: wrap; align-items: flex-start; }
+  .ln-strip > p, .ln-say { flex-basis: calc(100% - 42px); }
+  .ln-btns, .ln-strip > .kn-btn { margin-left: 42px; }
+}

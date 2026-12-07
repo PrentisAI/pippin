@@ -41,7 +41,8 @@ const HOW: Record<ChatApp, string> = {
   whatsapp: 'In developers.facebook.com, create a Business app and add the WhatsApp product with your business number. Make a permanent token for a system user with whatsapp_business_messaging. Under WhatsApp › Configuration set the webhook to the callback address below with your verify token, and subscribe to messages. WhatsApp lets Pippin write first only within 24 hours of someone’s last message, so a notification reaches a person who wrote to Pippin that day.',
 }
 
-export function ChatAppsSection() {
+/** The chat apps: your own linked account, and the team's apps (admins). *only*: one app, as its row in Connectors. */
+export function ChatAppsSection({ only }: { only?: ChatApp } = {}) {
   const { user } = useAuth()
   const admin = user.is_local || user.team_role === 'admin'
   const [me, setMe] = useState<{ links: { app: ChatApp; name: string; at: number }[]; ready: ChatApp[] } | null>(null)
@@ -56,28 +57,30 @@ export function ChatAppsSection() {
     return () => window.clearInterval(t)
   }, [code, load])
 
-  const linked = (me?.links ?? []).length > 0
+  const links = (me?.links ?? []).filter((l) => !only || l.app === only)
+  const ready = (me?.ready ?? []).filter((a) => !only || a === only)
+  const linked = links.length > 0
   return (
     <div className="settings-group">
-      <div className="search-group-title">Chat apps</div>
-      <div className="panel-hint" style={{ padding: '0 0 6px' }}>
+      {!only && <div className="search-group-title">Chat apps</div>}
+      {!only && <div className="panel-hint" style={{ padding: '0 0 6px' }}>
         Talk to Pippin from Feishu, WeCom, Slack or WhatsApp: ask about your projects, and answer a run’s decision by replying to its message.
         What Pippin offers to do happens when you reply 确认 / yes. You can send a voice message too: Pippin answers in writing and aloud,
         when this console has speech recognition (a model key, or whisper in AURORA_WHISPER) and a voice set up.
-      </div>
+      </div>}
       {error && <div className="panel-message error">{error}</div>}
-      {(me?.links ?? []).map((l) => (
+      {links.map((l) => (
         <div key={l.app} className="env-row">
           <span className="env-ok">✓</span> Linked to {NAME[l.app]}{l.name ? ` as ${l.name}` : ''}
           <button className="link-btn danger" style={{ marginLeft: 'auto' }}
             onClick={async () => { await api.im.unlink(l.app); load() }}>unlink</button>
         </div>
       ))}
-      {me && me.ready.length > 0 ? (
+      {me && ready.length > 0 ? (
         code && !linked ? (
           <div className="im-code">
-            <span>Send this to the Pippin bot in {me.ready.map((a) => NAME[a]).join(' or ')}:</span>
-            <b className="mono">{me.ready.every((a) => a === 'slack' || a === 'whatsapp') ? 'bind' : '绑定'} {code.code}</b>
+            <span>Send this to the Pippin bot in {ready.map((a) => NAME[a]).join(' or ')}:</span>
+            <b className="mono">{ready.every((a) => a === 'slack' || a === 'whatsapp') ? 'bind' : '绑定'} {code.code}</b>
             <span className="lit-sub">Valid for 15 minutes. This page notices when it is done.</span>
           </div>
         ) : (
@@ -85,13 +88,14 @@ export function ChatAppsSection() {
             try { const r = await api.im.code(); setCode({ code: r.code }); window.setTimeout(() => setCode(null), r.expires_in * 1000) } catch (e) { setError(describeError(e)) }
           }}>{linked ? 'Link another account' : 'Link my chat account'}</button>
         )
-      ) : me && <div className="env-row muted">{admin ? 'No chat app is connected yet: connect one below.' : 'No chat app is connected yet: ask a team admin.'}</div>}
-      {admin && <TeamApps onChanged={load} />}
+      ) : me && <div className="env-row muted">{only ? (admin ? `${NAME[only]} is not set up for the team yet: set it up below.` : `${NAME[only]} is not set up yet: ask a team admin.`)
+        : admin ? 'No chat app is connected yet: connect one below.' : 'No chat app is connected yet: ask a team admin.'}</div>}
+      {admin && <TeamApps onChanged={load} only={only} />}
     </div>
   )
 }
 
-function TeamApps({ onChanged }: { onChanged: () => void }) {
+function TeamApps({ onChanged, only }: { onChanged: () => void; only?: ChatApp }) {
   const [data, setData] = useState<{ apps: Record<ChatApp, ChatAppSettings>; callbacks: Record<ChatApp, string> } | null>(null)
   const [open, setOpen] = useState<ChatApp | null>(null)
   const [draft, setDraft] = useState<Record<string, string>>({})
@@ -118,9 +122,9 @@ function TeamApps({ onChanged }: { onChanged: () => void }) {
 
   return (
     <div className="im-team">
-      <div className="settings-label">The team’s apps (admins)</div>
+      <div className="settings-label">{only ? 'The team’s app (admins)' : 'The team’s apps (admins)'}</div>
       {msg && <div className={`panel-message ${msg.tone}`}>{msg.text}</div>}
-      {APPS.map((app) => {
+      {APPS.filter((a) => !only || a === only).map((app) => {
         const s = data.apps[app]
         return (
           <div key={app} className={`notify-channel${s.enabled ? '' : ' off'}`}>

@@ -1,8 +1,10 @@
-/** The Notebook: on the left, every project with its runs (a page each, written from the run), your clips, your
- *  notes and what you saved; on the right, the one open. Opened on a run from anywhere with openNotebook(). */
+/** Notes (the Notebook): one list of what you and Pip wrote down (a record of every run, written from the run; your
+ *  clips; your notes), filtered by kind and project; each opens in full, with ← Notes back. Opened on a run from
+ *  anywhere with openNotebook(). */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, describeError } from '../../api/client'
-import type { NbClip, NbNote, NbOverview } from '../../types'
+import type { NbClip, NbNote, NbOverview, NbRecord } from '../../types'
+import { NotesList } from '../knowledge/NotesList'
 import { MemoryView } from '../memory/MemoryView'
 import { ClipsView } from './Clips'
 import { Editor } from './Editor'
@@ -18,26 +20,20 @@ export function openNotebook(sel: Sel) {
   window.dispatchEvent(new CustomEvent('aurora:open-notebook'))
 }
 
-const STATUS_DOT: Record<string, string> = { completed: 'done', running: 'live', starting: 'live', awaiting_human: 'wait', failed: 'bad', error: 'bad' }
-
 export function NotebookView({ onOpenRun }: { onOpenRun: (cid: string, rid: string, report?: boolean) => void }) {
   const [data, setData] = useState<NbOverview | null>(null)
+  const [records, setRecords] = useState<NbRecord[] | null>(null)
   const [clips, setClips] = useState<NbClip[]>([])
   const [error, setError] = useState<string | null>(null)
+  // nothing open: the list of notes
   const [sel, setSel] = useState<Sel | null>(() => { const p = pending; pending = null; return p })
-  const [closed, setClosed] = useState<Set<string>>(new Set())
   const load = useCallback(async () => {
     try {
       const [d, c] = await Promise.all([api.notebook.get(), api.notebook.clips()])
       setData(d); setClips(c)
-      // first open: the latest run of your own work, else what you saved
-      setSel((s) => {
-        if (s) return s
-        const own = d.projects.filter((p) => !p.example && p.runs.length)
-        const p = own[0] ?? d.projects.find((x) => x.runs.length)
-        return p ? { kind: 'run', cid: p.campaign_id, rid: p.runs[p.runs.length - 1].run_id } : { kind: 'saved' }
-      })
+      window.dispatchEvent(new Event('aurora:knowledge-changed'))
     } catch (e) { setError(describeError(e)) }
+    api.notebook.records().then(setRecords).catch((e) => { setRecords([]); setError(describeError(e)) })
   }, [])
   useEffect(() => { load() }, [load])
   useEffect(() => {
@@ -49,50 +45,26 @@ export function NotebookView({ onOpenRun }: { onOpenRun: (cid: string, rid: stri
   const newNote = async () => {
     try { const n = await api.notebook.newNote({}); await load(); setSel({ kind: 'note', id: n.note_id }) } catch (e) { setError(describeError(e)) }
   }
-  const is = (s: Sel) => JSON.stringify(s) === JSON.stringify(sel)
   const project = sel?.kind === 'run' ? data?.projects.find((p) => p.campaign_id === sel.cid) : undefined
 
+  if (!sel) {
+    return (
+      <div className="kn-detail">
+        {error && <p className="nb-err" style={{ padding: '12px 28px 0' }}>{error}</p>}
+        <NotesList data={data} records={records} clips={clips} onNew={newNote}
+          onRun={(cid, rid) => setSel({ kind: 'run', cid, rid })} onOpenRun={(cid, rid) => onOpenRun(cid, rid)}
+          onNote={(id) => setSel({ kind: 'note', id })} onClips={() => setSel({ kind: 'clips' })} onSaved={() => setSel({ kind: 'saved' })} />
+      </div>
+    )
+  }
   return (
-    <div className="nbv">
-      <nav className="nbv-nav" aria-label="Notebook">
-        <p className="nbv-h">Notebook</p>
-        {error && <p className="nb-err">{error}</p>}
-        <p className="nbv-sec">Experiments</p>
-        {data && !data.projects.some((p) => p.runs.length) && <p className="nbv-none">A page is written here for every run you start.</p>}
-        {data?.projects.filter((p) => p.runs.length).map((p) => {
-          const shut = closed.has(p.campaign_id)
-          return (
-            <div key={p.campaign_id} className="nbv-proj">
-              <button className="nbv-proj-h" aria-expanded={!shut}
-                onClick={() => setClosed((s) => { const n = new Set(s); if (shut) n.delete(p.campaign_id); else n.add(p.campaign_id); return n })}>
-                <span className="nbv-caret" aria-hidden="true">{shut ? '▸' : '▾'}</span>{p.name}</button>
-              {!shut && p.runs.map((r, i) => {
-                const me: Sel = { kind: 'run', cid: p.campaign_id, rid: r.run_id }
-                return (
-                  <button key={r.run_id} className={`nbv-item${is(me) ? ' on' : ''}`} onClick={() => setSel(me)} title={r.name}>
-                    <span className={`nbv-dot ${STATUS_DOT[r.status] ?? ''}`} aria-hidden="true" />Run {i + 1} · {r.name}</button>
-                )
-              })}
-            </div>
-          )
-        })}
-        <p className="nbv-sec">Reading</p>
-        <button className={`nbv-item${is({ kind: 'clips' }) ? ' on' : ''}`} onClick={() => setSel({ kind: 'clips' })}>
-          Clips{clips.length ? <span className="nbv-n">{clips.length}</span> : null}</button>
-        <button className={`nbv-item${is({ kind: 'saved' }) ? ' on' : ''}`} onClick={() => setSel({ kind: 'saved' })}
-          title="Links, posts and files you saved, with the claims taken from them">Saved</button>
-        <p className="nbv-sec">Notes<button className="nbv-add" onClick={newNote} title="A new note" aria-label="A new note">+</button></p>
-        {data?.notes.map((n) => {
-          const me: Sel = { kind: 'note', id: n.note_id }
-          return <button key={n.note_id} className={`nbv-item${is(me) ? ' on' : ''}`} onClick={() => setSel(me)}>{n.title || 'Untitled'}</button>
-        })}
-        {data && !data.notes.length && <button className="nbv-item nbv-ghost" onClick={newNote}>Write a note</button>}
-      </nav>
+    <div className="kn-detail">
+      <button className="kn-back" type="button" onClick={() => { setSel(null); load() }}>← Notes</button>
       <div className="nbv-main">
-        {!sel || !data ? <div className="nb-page"><p className="lit-sub">Loading…</p></div>
+        {!data ? <div className="nb-page"><p className="lit-sub">Loading…</p></div>
           : sel.kind === 'run' ? <RunPage key={`${sel.cid}/${sel.rid}`} campaignId={sel.cid} runId={sel.rid} project={project?.name ?? ''} onOpenRun={onOpenRun} clips={clips} />
           : sel.kind === 'clips' ? <ClipsView clips={clips} projects={data.projects} onChanged={load} />
-          : sel.kind === 'note' ? <NotePage key={sel.id} id={sel.id} clips={clips} onChanged={load} onGone={() => { setSel({ kind: 'clips' }); load() }} />
+          : sel.kind === 'note' ? <NotePage key={sel.id} id={sel.id} clips={clips} onChanged={load} onGone={() => { setSel(null); load() }} />
           : <MemoryView embedded />}
       </div>
     </div>

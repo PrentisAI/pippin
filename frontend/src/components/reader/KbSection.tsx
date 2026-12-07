@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, describeError } from '../../api/client'
 import type { KbStatus } from '../../types'
+import { goConnector } from '../connectors/go'
 
 const NAME = { obsidian: 'Obsidian', notion: 'Notion' } as const
 
@@ -9,9 +10,6 @@ export function KbSection({ paper, onToast }: { paper: string; onToast: (text: s
   const [st, setSt] = useState<KbStatus | null>(null)
   const [sent, setSent] = useState<Partial<Record<'obsidian' | 'notion', { at: number; ref: string }>>>({})
   const [busy, setBusy] = useState('')
-  const [connect, setConnect] = useState(false)
-  const [token, setToken] = useState('')
-  const [page, setPage] = useState('')
   const [error, setError] = useState('')
   useEffect(() => {
     api.reader.kb().then(setSt).catch(() => {})
@@ -32,11 +30,6 @@ export function KbSection({ paper, onToast }: { paper: string; onToast: (text: s
     await navigator.clipboard.writeText(n.markdown)
     onToast('Copied as Markdown.')
   }
-  const saveNotion = async () => {
-    setBusy('connect'); setError('')
-    try { setSt(await api.reader.kbNotion({ token, page })); setConnect(false); setToken('') }
-    catch (e) { setError(describeError(e)) } finally { setBusy('') }
-  }
 
   return (
     <div className="rd-kb">
@@ -50,29 +43,18 @@ export function KbSection({ paper, onToast }: { paper: string; onToast: (text: s
             <span><b>{NAME[t]}</b>{' '}
               <span className="rd-text-2">
                 {!s.ready ? s.why
-                  : off ? 'writing is off (account button → What Pippin may write)'
+                  : off ? 'writing is off (Connectors)'
                   : sent[t] ? `sent${s.level === 'auto' ? ', kept up to date' : ''}`
                   : s.level === 'auto' ? 'goes there as you keep notes' : t === 'obsidian' ? 'into the Pippin folder of your vault' : `under “${s.where}”`}
               </span>
             </span>
-            {t === 'notion' && !s.ready
-              ? <button className="rd-act" onClick={() => setConnect(!connect)}>Connect</button>
+            {!s.ready || off
+              ? <button className="rd-act" onClick={() => goConnector(t)}>{!s.ready ? 'Connect' : 'Allow'}</button>
               : <button className="rd-act" disabled={!s.ready || off || !!busy} onClick={() => send(t)}>
                   {busy === t ? 'Sending…' : sent[t] ? 'Send again' : 'Send'}</button>}
           </div>
         )
       })}
-      {connect && (
-        <div className="rd-kb-connect">
-          <span className="rd-text-2">At notion.so/my-integrations make an internal integration and copy its secret. Then in
-            Notion open the page your notes should go under → ⋯ → Connections → add the integration, and copy the page’s link.</span>
-          <input type="password" placeholder={st.notion_settings.token ? `Token kept (${st.notion_settings.hint})` : 'Integration secret'}
-            value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" />
-          <input placeholder="https://www.notion.so/Reading-notes-…" value={page} onChange={(e) => setPage(e.target.value)} />
-          <div className="rd-actions"><button className="rd-act keep" disabled={!page || busy === 'connect'} onClick={saveNotion}>
-            {busy === 'connect' ? 'Checking…' : 'Connect Notion'}</button></div>
-        </div>
-      )}
       {error && <span className="rd-note-warn">{error}</span>}
       <div className="rd-actions"><button className="rd-act quiet" onClick={copy}>Copy as Markdown</button></div>
     </div>

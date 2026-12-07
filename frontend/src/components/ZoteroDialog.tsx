@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, describeError } from '../api/client'
 import type { ZoteroCollection, ZoteroOptions, ZoteroStatus } from '../types'
+import { goConnector } from './connectors/go'
 
 function ago(ts: number | null | undefined): string {
   if (!ts) return 'not yet'
@@ -12,7 +13,11 @@ function ago(ts: number | null | undefined): string {
 }
 
 /** Connect Zotero, choose which collection goes with which project, and what flows each way. */
-export function ZoteroDialog({ onClose, onChanged }: { onClose: () => void; onChanged?: (s: ZoteroStatus) => void }) {
+/**
+ * Zotero: connecting it and choosing what flows (in Connectors, *inline*), or, where it is used, its sync and what it
+ * sends. Where it is used and Zotero is not connected yet, it points to its row in Connectors.
+ */
+export function ZoteroDialog({ onClose, onChanged, inline = false }: { onClose: () => void; onChanged?: (s: ZoteroStatus) => void; inline?: boolean }) {
   const [status, setStatus] = useState<ZoteroStatus | null>(null)
   const [step, setStep] = useState(0)          // 0: summary (connected); 1 how; 2 collections; 3 what flows
   const [method, setMethod] = useState<'web' | 'local'>('web')
@@ -98,7 +103,7 @@ export function ZoteroDialog({ onClose, onChanged }: { onClose: () => void; onCh
               <b>{report!.held} paper{report!.held === 1 ? '' : 's'} not sent to Zotero yet.</b>{' '}
               {report!.held_level === 'ask'
                 ? 'Saving papers to Zotero is set to “When I do it”, so a sync does not send them on its own.'
-                : 'Saving papers to Zotero is off (account button → What Pippin may write).'}
+                : 'Saving papers to Zotero is off (Connectors → Zotero → What Pip may write here).'}
               <div className="bs-row">
                 {report!.held_level === 'ask' && (
                   <button className="btn-sm btn-approve" disabled={busy} onClick={() => run(async () => {
@@ -220,6 +225,18 @@ export function ZoteroDialog({ onClose, onChanged }: { onClose: () => void; onCh
       </>
     )
   }
+  if (!inline && status && !status.connected) {
+    body = (
+      <>
+        <div className="modal-body"><div>Zotero is not connected yet. Connecting it, and choosing which collections come in, is in Connectors.</div></div>
+        <div className="modal-actions">
+          <button className="btn-sm" onClick={onClose}>Cancel</button>
+          <button className="btn-sm btn-approve" onClick={() => { onClose(); goConnector('zotero') }}>Open Connectors</button>
+        </div>
+      </>
+    )
+  }
+  if (inline) return <div className="zot-inline">{error && step === 0 && <div className="modal-error">{error}</div>}{body}</div>
 
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>

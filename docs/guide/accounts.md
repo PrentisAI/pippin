@@ -98,8 +98,8 @@ who wrote it.
 
 ## API keys
 
-Each person adds their own OpenRouter key under the account button (bottom
-left) → **Your API keys**. The key is stored encrypted on the server
+Each person adds their own OpenRouter key in **Connectors → OpenRouter** (see
+[Connectors](connectors.md)). The key is stored encrypted on the server
 (`AURORA_HOME/secret.key` holds the encryption key; keep that file private and
 back it up with the database) and is never shown back, not even to admins:
 they only see whether someone has one.
@@ -118,7 +118,8 @@ it, and it notifies that person's channels.
 ## What Pippin may write
 
 Pippin reads your pages, your Zotero, your notes and your manuscripts freely. It writes into them only as far as
-you allow, one kind of write at a time, under the account button → **What Pippin may write**. Every kind is
+you allow, one kind of write at a time, in [Connectors](connectors.md): each connector's **Manage** has
+*What Pip may write here* for the kinds of write it carries. Every kind is
 **Off** until you change it:
 
 | Level | Meaning |

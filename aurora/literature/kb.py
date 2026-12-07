@@ -146,13 +146,17 @@ async def connect_notion(owner: str, token: str, page: str) -> dict[str, Any]:
     title = _title_of(r.json())
     put_key(owner, "notion", token)
     auth_store.set_pref(owner, PREF_NOTION, {"page": pid, "page_title": title})
+    from aurora.notebook import notion
+    notion.refresh_soon(owner)             # the pages shared with it show up in Notes
     return notion_settings(owner)
 
 
 def disconnect_notion(owner: str) -> None:
     from aurora.auth.store import auth_store
+    from aurora.notebook import notion
     auth_store.delete_secret(owner, "notion")
     auth_store.set_pref(owner, PREF_NOTION, {})
+    notion.forget(owner)                   # its pages go from Notes; nothing in Notion is touched
 
 
 def status(owner: str) -> dict[str, Any]:
@@ -279,34 +283,27 @@ def blocks(markdown: str) -> list[dict[str, Any]]:
     return out
 
 
-async def write_notion(owner: str, paper_id: str) -> dict[str, Any]:
+async def put_page(token: str, parent: str, page: str, title: str, body: list[dict[str, Any]], emoji: str) -> tuple[str, bool]:
+    """Make a page under *parent*, or, when *page* is still there, replace its title and content. Returns its ID and
+    whether it was made now."""
     import httpx
-    from aurora.auth.secrets import get_key
-    from aurora.auth.writes import write_log
-    s = notion_settings(owner)
-    token = get_key(owner, "notion")
-    if not token or not s["page"]:
-        raise ValueError("Connect Notion first")
-    n = note(owner, paper_id)
-    body = blocks(n["markdown"])
     h = _headers(token)
-    page = (sent_to(owner, paper_id).get("notion") or {}).get("ref", "")
     async with httpx.AsyncClient(timeout=30) as c:
         if page:
             r = await c.get(f"{NOTION_API}/pages/{page}", headers=h)
-            if r.status_code == 404 or (r.is_success and r.json().get("archived")):
+            if r.status_code == 404 or (r.is_success and (r.json().get("archived") or r.json().get("in_trash"))):
                 page = ""           # deleted in Notion: made again
         created = not page
         if created:
             r = await c.post(f"{NOTION_API}/pages", headers=h, json={
-                "parent": {"page_id": s["page"]}, "icon": {"type": "emoji", "emoji": "📄"},
-                "properties": {"title": {"title": [{"type": "text", "text": {"content": n["title"][:1900]}}]}},
+                "parent": {"page_id": parent}, "icon": {"type": "emoji", "emoji": emoji},
+                "properties": {"title": {"title": [{"type": "text", "text": {"content": title[:1900]}}]}},
                 "children": body[:100]})
             _raise(r)
             page = r.json()["id"].replace("-", "")
             rest = body[100:]
         else:
-            # what was there goes, what is kept now comes
+            # what was there goes, what is there now comes
             cursor = None
             old: list[str] = []
             while True:
@@ -321,10 +318,24 @@ async def write_notion(owner: str, paper_id: str) -> dict[str, Any]:
             for bid in old:
                 _raise(await c.delete(f"{NOTION_API}/blocks/{bid}", headers=h))
             await c.patch(f"{NOTION_API}/pages/{page}", headers=h, json={
-                "properties": {"title": {"title": [{"type": "text", "text": {"content": n["title"][:1900]}}]}}})
+                "properties": {"title": {"title": [{"type": "text", "text": {"content": title[:1900]}}]}}})
             rest = body
         for i in range(0, len(rest), 100):
             _raise(await c.patch(f"{NOTION_API}/blocks/{page}/children", headers=h, json={"children": rest[i:i + 100]}))
+    return page, created
+
+
+async def write_notion(owner: str, paper_id: str) -> dict[str, Any]:
+    from aurora.auth.secrets import get_key
+    from aurora.auth.writes import write_log
+    s = notion_settings(owner)
+    token = get_key(owner, "notion")
+    if not token or not s["page"]:
+        raise ValueError("Connect Notion first")
+    n = note(owner, paper_id)
+    body = blocks(n["markdown"])
+    page = (sent_to(owner, paper_id).get("notion") or {}).get("ref", "")
+    page, created = await put_page(token, s["page"], page, n["title"], body, "📄")
     _remember(owner, "notion", paper_id, page)
     write_log.record(owner, WRITE_KEY["notion"], {"paper_id": paper_id, "page": page, "created": created})
     return {"target": "notion", "where": f"https://www.notion.so/{page}", "count": n["count"]}

@@ -169,7 +169,8 @@ highlights and notes, and to send the project's papers back to it. See
 
 ## Your Library
 
-The **Library** (in the left bar) opens on your [feed](../guide/feed.md) and holds:
+The **Library** (Knowledge in the left bar) opens on what you saved. Its tabs: **Saved**, **Search** (the
+scholarly indexes), **Check references**, and **All new items** from your [feed](../guide/feed.md). It holds:
 
 - the papers you saved yourself, and **web pages**: a blog post, a thread, a README, any link. A page is an entry
   like a paper, identified by its address, with a snapshot of its readable article taken when it was saved, so it
@@ -222,7 +223,7 @@ Pippin's and the agents' notes you kept) can become one note in your own knowled
   encrypted, like your other keys. Sending again replaces the page's content.
 - **Copy as Markdown** works with neither set up.
 
-Each follows its switch under the account button → *What Pippin may write* (*Create notes in your vault*, *Write
+Each follows its switch in Connectors, under the connector's *What Pip may write here* (*Create notes in your vault*, *Write
 what you keep from a paper as a Notion page*): *off* leaves you the copy; *ask* writes when you press **Send**;
 *auto* also sends it again a little after you keep, change or delete a note. Zotero gets the same notes as
 annotations on the PDF ([Zotero](../guide/zotero.md)).

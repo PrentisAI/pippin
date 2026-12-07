@@ -7,7 +7,7 @@ saved, and a paper that disagrees with your note surfaces first.
 
 Two ways, use either:
 
-- **The console reads the folder** (when it runs on the machine that has the vault): Notebook page → *How things come in on their own* → **Your notes**.
+- **The console reads the folder** (when it runs on the machine that has the vault): Connectors → **Obsidian**.
   Give the vault folder, the subfolders to read (empty: all) and those never to read (`Journal, Private`). New and
   edited notes are read every few minutes; deleted ones leave the notebook. Only an admin may point a shared console
   at its disks.
@@ -30,7 +30,7 @@ plugins. Set the console's address and, with accounts, a token. No build step.
 | **Save the selection to Pippin**, **Send this note now** | Commands. |
 
 Creating and appending notes are writes: they happen only as far as you allowed *Create notes in your vault* and
-*Append to an existing note* (account button → What Pippin may write). Off gives you the Markdown to copy, *ask*
+*Append to an existing note* (Connectors → Obsidian → Manage). Off gives you the Markdown to copy, *ask*
 shows it first with a **Write it** button, *auto* writes. Each write is logged; Obsidian's file recovery undoes an
 append.
 

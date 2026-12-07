@@ -141,6 +141,11 @@ async def tick() -> int:
             vault.scan(access, models, owner)
         except Exception:
             logger.info("reading the vault of %s failed", owner, exc_info=True)
+    try:
+        from aurora.notebook import notion
+        await notion.tick()               # pages shared with Notion, every couple of hours
+    except Exception:
+        logger.info("reading Notion failed", exc_info=True)
     for f in [x for x in mem_store.follows(via="server") if not x["paused"]
               and time.time() - x["last_run"] >= x["every_min"] * 60]:
         try:
