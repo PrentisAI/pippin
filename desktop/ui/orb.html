@@ -2,9 +2,9 @@
 <html><head><meta charset="utf-8"><title>Pippin</title>
 <style>
 html,body{margin:0;background:transparent;overflow:hidden;user-select:none;-webkit-user-select:none}
-.orb{position:absolute;inset:8px;border-radius:50%;background:#1c1c1c;
+.orb{position:absolute;inset:8px;border-radius:50%;background:#fffdf8;
   box-shadow:0 4px 14px rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .25s}
-.orb svg{width:62%;height:62%}
+.orb svg{width:74%;height:74%}
 .orb.over{transform:scale(1.18)}
 .orb.swallow{animation:swallow 1.2s ease-in-out infinite}
 @keyframes swallow{0%{transform:scale(1)}40%{transform:scale(1.22)}100%{transform:scale(1)}}
@@ -15,7 +15,7 @@ html,body{margin:0;background:transparent;overflow:hidden;user-select:none;-webk
 </style></head>
 <body>
 <div class="orb" id="orb" title="Pippin: drop a link, a selection or a file to save it; click for your notebook; hold ⌥⇧Space to talk; right click for settings">
-  <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M38 82V50A17 17 0 1 1 43 62" stroke="#f6f3ea" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 40c-1-9-7-15-16-15 0 9 7 14 16 15z" fill="#f6f3ea"/></svg>
+  <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 20C31 15 30 12 27 9" fill="none" stroke="#6b4a2b" stroke-width="2.6" stroke-linecap="round"/><path d="M32 15C35 8 43 6 49 8C46 15 38 18 32 15Z" fill="#79a86a"/><path d="M32 20C26 15 12 15 9 28C6 41 13 55 23 57C27 58 29 56 32 56C35 56 37 58 41 57C51 55 58 41 55 28C52 15 38 15 32 20Z" fill="#c4553b"/><path d="M15 31C16 25 20 21.5 25 21" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2.6" stroke-linecap="round"/><circle cx="25.5" cy="36" r="2.3" fill="#2a1c15"/><circle cx="38.5" cy="36" r="2.3" fill="#2a1c15"/><path d="M29 41.5Q32 44 35 41.5" fill="none" stroke="#2a1c15" stroke-width="1.8" stroke-linecap="round"/></svg>
 </div><div class="dot" id="dot"></div>
 <script>
 const { invoke } = window.__TAURI__.core
