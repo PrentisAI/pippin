@@ -129,7 +129,12 @@ def has_speech(wav: bytes) -> bool:
     if not levels:
         return False
     floor = sorted(levels)[len(levels) // 5]
-    return sum(1 for x in levels if x > -40 and x > floor + 12) >= 12
+    loud = sum(1 for x in levels if x > -40 and x > floor + 12)
+    _last_levels.update(seconds=round(len(pcm) / rate, 1), peak=round(max(levels)), floor=round(floor), loud=loud)
+    return loud >= 12
+
+
+_last_levels: dict[str, Any] = {}      # how the last recording sounded: why one may come back with no words
 
 
 def hint_words(user: Any = None) -> list[str]:
@@ -213,7 +218,16 @@ async def _hear_by_model(wav: bytes, key: str, hints: list[str]) -> str:
         raise ValueError(f"the hearing model answered {r.status_code}: {r.text[:300]}")
     text = ((r.json().get("choices") or [{}])[0].get("message") or {}).get("content") or ""
     text = " ".join(str(text).split()).strip("\"“”")
-    return "" if re.fullmatch(r"(?i)\(?(no words( are)? spoken|silence|nothing)[.)]*|[。.…\s]*", text) else text
+    return "" if _no_words(text) else text
+
+
+def _no_words(text: str) -> bool:
+    """What a recogniser writes for a recording without words: "No speech detected.", "(silence)", a bare
+    timestamp ("[00:00.00]"), dots."""
+    t = text.strip().strip("[]()（）")
+    return bool(re.fullmatch(r"(?i)(no (words|speech)( (are|is|was))?( spoken| detected| heard)?|silence|nothing|"
+                             r"(inaudible|blank|empty)([ _]audio)?)[.!。]*", t)
+                or re.fullmatch(r"[\[\]\d:.,\s\-–>。…]*", text))
 
 
 async def _hear_locally(path: Path, *, live: bool, fast: bool) -> str:
@@ -230,7 +244,8 @@ async def _hear_locally(path: Path, *, live: bool, fast: bool) -> str:
     if p.returncode != 0:
         raise ValueError(f"speech recognition failed: {err.decode(errors='replace')[-300:]}")
     text = re.sub(r"\[\d\d:\d\d[:.\d]*\s*-->\s*[\d:.]+\]\s*", "", out.decode(errors="replace"))
-    return " ".join(text.split())
+    text = " ".join(text.split())
+    return "" if _no_words(text) else text
 
 
 async def transcribe(data: bytes, suffix: str = ".wav", *, live: bool = False, fast: bool = False) -> str:
@@ -247,10 +262,15 @@ async def transcribe(data: bytes, suffix: str = ".wav", *, live: bool = False, f
         path = await _to_wav(data, suffix, tmp)
         wav = path.read_bytes() if path.suffix == ".wav" else b""
         if wav and not has_speech(wav):
+            if not live:
+                logger.warning("a recording came back with no words: no speech in it (%s)", _last_levels)
             return ""
         if key and wav and not (live and _local_ok()):
             try:
-                return await _hear_by_model(wav, key, hint_words())
+                said = await _hear_by_model(wav, key, hint_words())
+                if not said and not live:
+                    logger.warning("a recording came back with no words: the hearing model heard none (%s)", _last_levels)
+                return said
             except Exception as exc:
                 if not _local_ok():
                     raise ValueError(f"speech recognition failed: {exc}") from None
@@ -609,7 +629,7 @@ async def _note(access: Any, models: dict[str, str], owner: str, said: str, thou
         res["speech"] += " " + w["question"]
     else:
         res["speech"] += " " + _say(zh, "只记在 Pippin 里；要同时写进 Zotero 笔记，在账号按钮 → Pippin 可以写什么 里打开。",
-                                   "Kept in Pippin only; to write it to Zotero as well, allow it under the account button → What Pippin may write.")
+                                   "Kept in Pippin only; to write it to Zotero as well, allow it in Connectors → Zotero.")
     return res
 
 
