@@ -692,6 +692,7 @@ def _experiment_config(campaign: CampaignState, run_id: str, req: StartExperimen
         raw.setdefault("human", {})["frontdesk"] = req.frontdesk
     if req.based_on:
         raw["objective"] = req.instruction + _prior_runs_note(campaign, req.based_on)
+        raw["based_on"] = list(req.based_on)
     if req.inputs or req.data_paths:
         from aurora.api.routes.files import resolve_input  # project:<path> -> the project's files
         raw["inputs"] = list(raw.get("inputs", [])) + [resolve_input(campaign.campaign_id, x)

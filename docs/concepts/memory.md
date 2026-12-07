@@ -3,8 +3,11 @@
 The **Notebook** page keeps your research's own record: a page for every run, written from the run; clips from
 papers with your words; notes you write at length; and everything you saved, from a paper on arXiv to a thread on
 Zhihu, X, Reddit or Xiaohongshu. Every entry point uses it: the console, the browser extension, the desktop app and
-the chat apps. On the left: every project with its runs, your clips, your notes and what you saved; on the right,
-the one open.
+the chat apps. In the console it is **Notes** (under Knowledge in the left bar): one list, the latest first, of
+run records, clips and your notes, filtered by kind (*Run records*, *Clips*, *Your notes*) and by project. A run
+record shows the idea, the hypothesis, what the run expected and what it found; **The whole record** opens the run's
+page, **Open at p. 4** opens a clip's paper at its page, **Keep writing** opens a note. **Saved links** shows what
+you saved, by claim.
 
 What you save is kept by **claim**, not by document. A claim that three sources make is one *idea unit* with three
 sources. Two units that say opposite things are linked as a **conflict**.
@@ -127,7 +130,7 @@ worth interrupting me for** moves that kind to the digest from then on.
 ## Your own notes
 
 Your notes are the most telling source: they say what you already think. Point the console at an Obsidian vault (or
-any folder of Markdown files) on the Notebook page → *How things come in on their own* → **Your notes**, naming the subfolders to read and those never to
+any folder of Markdown files) in Connectors → **Obsidian**, naming the subfolders to read and those never to
 read (a journal, private notes), or let the [Obsidian plugin](../guide/obsidian.md) send them. A note's claims are
 marked as yours and aligned with what you saved; a paper that disagrees with your own note is the conflict shown
 first. An edited note is read again (its old version's evidence goes), a deleted one leaves the notebook. Any unit

@@ -118,6 +118,16 @@ function ConnectStep({ ob, onBack, onNext, onExamples }: { ob: Onboarding; onBac
       api.onboarding.get().then(setOnboarding).catch(() => {})
     } catch (e) { setError(describeError(e)) } finally { setBusy(false) }
   }
+  const installing = !!setup?.checks.some((c) => c.key === 'agent_reach' && c.action === 'installing')
+  useEffect(() => {          // Agent Reach installing from the extras: check until it is done
+    if (!installing) return
+    const t = setInterval(() => { api.setup.get().then(setSetup).catch(() => {}) }, 5000)
+    return () => clearInterval(t)
+  }, [installing])
+  const installReach = async () => {
+    setError(null)
+    try { setSetup(await api.setup.installAgentReach()) } catch (e) { setError(describeError(e)) }
+  }
   const machine = (setup?.checks ?? []).filter((c) => c.required && c.key !== 'model_key')
   const optional = (setup?.checks ?? []).filter((c) => !c.required)
   const keyWhere = keyCheck?.detail ?? ''
@@ -170,6 +180,13 @@ function ConnectStep({ ob, onBack, onNext, onExamples }: { ob: Onboarding; onBac
               <div key={c.key} className="wiz-extra">
                 <b>{c.label}</b>
                 <span className="wiz-dim">{c.ok ? c.detail : c.fix}</span>
+                {c.key === 'agent_reach' && (c.action === 'install' || c.action === 'installing') && (
+                  <span className="wiz-dim">
+                    <button className="link-btn" disabled={c.action === 'installing'} onClick={installReach}>
+                      {c.action === 'installing' ? 'Installing… (a minute or two)' : 'Install'}</button>{' '}{c.note}
+                    {c.error && c.action === 'install' ? ` The last try failed: ${c.error.slice(-160)}` : ''}
+                  </span>
+                )}
               </div>
             ))}
             <div className="wiz-extra">

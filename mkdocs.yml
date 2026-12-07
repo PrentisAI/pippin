@@ -36,9 +36,11 @@ nav:
   - Guides:
       - Command line: guide/cli.md
       - Web console: guide/web-console.md
+      - Chat with Pip: guide/chat.md
       - Results, reports and runs: guide/results.md
       - Accounts and sharing: guide/accounts.md
       - The feed: guide/feed.md
+      - Connectors: guide/connectors.md
       - Zotero: guide/zotero.md
       - Browser extension and desktop app: guide/extension-and-desktop.md
       - Obsidian and note apps: guide/obsidian.md

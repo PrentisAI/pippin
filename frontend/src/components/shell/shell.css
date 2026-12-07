@@ -1,0 +1,112 @@
+/* The left bar (prototype v24): Ask Pip, folding groups, projects with their status dots, Settings & team below.
+   White paper, black ink; apple red (--decide) only for what waits on you. */
+
+.sidebar { width: 236px; }
+/* the brand as in the prototype: Pip the apple, and the name in the reading face */
+.sidebar-brand .home-link { gap: 4px; }
+.sidebar-brand .name { font-family: var(--font-read); font-weight: 500; font-size: 22px; letter-spacing: -0.02em; }
+
+.nask { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0 0 8px; padding: 7px 10px; border: 1px solid var(--border);
+  background: var(--bg-raised); border-radius: 8px; color: var(--fg-muted); font: inherit; font-size: 13px; text-align: left; cursor: pointer; flex: none; }
+.nask:hover { border-color: var(--fg-dim); color: var(--fg-bright); }
+.nask-ico svg, .nl-ico svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.nask-ico { display: none; }
+.nask-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nask kbd { font-family: var(--font-mono); font-size: 11px; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; color: var(--fg-dim); }
+
+.sidebar-list { border-top: 0; padding: 0 0 8px; }
+.ngroup { display: flex; flex-direction: column; }
+.gtoggle { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; background: none; text-align: left; border-radius: 6px; cursor: pointer;
+  font: inherit; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-dim); padding: 14px 8px 4px; }
+.ngroup:first-child .gtoggle { padding-top: 4px; }
+.gtoggle:hover { color: var(--fg-bright); }
+.gtoggle .chev { display: inline-block; width: 10px; transition: transform .15s; font-size: 10px; }
+.gtoggle[aria-expanded="false"] .chev { transform: rotate(-90deg); }
+.gsum { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; text-transform: none; letter-spacing: 0; }
+.gbody { display: flex; flex-direction: column; gap: 1px; }
+
+.nlink { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 10px 6px 18px; border: 0; border-radius: 7px; background: none;
+  font: inherit; font-size: 13.5px; color: var(--fg-bright); text-align: left; cursor: pointer; }
+.nlink:hover { background: var(--bg-hover); }
+.nlink.on { background: var(--bg-hover); font-weight: 600; }
+.nl-ico { display: none; }
+.nl-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ncount { font-size: 12px; color: var(--fg-dim); font-weight: 400; }
+.ncount.dark { font-size: 11px; font-weight: 600; color: var(--bg); background: var(--fg-muted); border-radius: 9px; padding: 0 6px; line-height: 17px; }
+.nbadge { font-size: 11px; font-weight: 600; background: var(--decide); color: #fff; border-radius: 999px; padding: 0 7px; line-height: 18px; }
+
+/* the Chat group: its own title is the group's */
+.ngroup .chat-group { border-bottom: 0; margin: 0; padding: 0; }
+.ngroup .chat-group-h { display: none; }
+
+/* projects: a status dot (blue working, red waiting on you) and one line on where each stands */
+.ngroup .camp-item { padding: 6px 8px 6px 10px; gap: 8px; }
+.ngroup .camp-name { font-size: 13.5px; }
+.ngroup .camp-meta { font-size: 11.5px; color: var(--fg-dim); }
+.camp-dot { width: 8px; height: 8px; }
+.camp-dot.running { background: var(--run); box-shadow: 0 0 0 3px var(--run-soft); }
+.camp-dot.attention { background: var(--decide); box-shadow: 0 0 0 3px var(--decide-soft); animation: none; }
+.camp-dot.idle { background: var(--fg-dim); }
+.gsum .camp-dot { margin: 0; }
+.ngroup .sidebar-empty { padding: 4px 10px 8px 18px; }
+
+.nfoot { position: relative; display: flex; align-items: center; gap: 6px; padding: 8px 0 10px; border-top: 1px solid var(--border-subtle); flex: none; }
+.nfoot .account-btn { width: 28px; height: 28px; border-radius: 50%; background: var(--bg-hover); color: var(--fg-bright); font-size: 11px; font-weight: 600; }
+.nfoot-btn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: 0; background: none; border-radius: 7px; padding: 6px 8px;
+  font: inherit; font-size: 13px; color: var(--fg-muted); text-align: left; cursor: pointer; }
+.nfoot-btn:hover, .nfoot-btn.on { background: var(--bg-hover); color: var(--fg-bright); }
+.nfoot-menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); z-index: 70; padding: 5px; background: var(--bg-raised); border: 1px solid var(--border);
+  border-radius: 9px; box-shadow: 0 10px 28px rgba(0,0,0,.18); display: flex; flex-direction: column; }
+.nfoot-menu button { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 0; background: none; border-radius: 6px; padding: 7px 9px;
+  font: inherit; font-size: 13.5px; color: var(--fg); text-align: left; cursor: pointer; }
+.nfoot-menu button:hover, .nfoot-menu button:focus-visible { background: var(--bg-hover); }
+.nfoot-menu button.on { font-weight: 600; }
+
+/* narrowed to its icons (the brainstorm's own columns need the room) */
+.sidebar.rail .nask { justify-content: center; padding: 7px; }
+.sidebar.rail .nask-t, .sidebar.rail .nask kbd, .sidebar.rail .gtoggle, .sidebar.rail .nl-t, .sidebar.rail .ncount,
+.sidebar.rail .nfoot-btn, .sidebar.rail .proj-new .nl-t { display: none; }
+.sidebar.rail .nask-ico, .sidebar.rail .nl-ico { display: block; }
+.sidebar.rail .nlink { justify-content: center; padding: 8px; position: relative; }
+.sidebar.rail .nbadge { position: absolute; top: 2px; right: 4px; padding: 0 5px; line-height: 15px; font-size: 10px; }
+.sidebar.rail .ngroup + .ngroup { border-top: 1px solid var(--border-subtle); margin-top: 4px; padding-top: 4px; }
+.sidebar.rail .gbody { display: flex !important; }
+.sidebar.rail .nfoot { justify-content: center; }
+
+/* a phone: the bar is one row along the top, scrolled sideways (chats, the feed, knowledge, the projects by name) */
+@media (max-width: 720px) {
+  .shell { flex-direction: column; }
+  .shell > .resize-handle { display: none; }
+  .shell > .sidebar, .shell > .sidebar.rail { width: auto !important; min-width: 0 !important; flex: none; flex-direction: row; align-items: center; gap: 2px;
+    overflow-x: auto; overflow-y: hidden; padding: 6px max(10px, env(safe-area-inset-left, 0px)); border-right: 0; border-bottom: 1px solid var(--border-subtle);
+    scrollbar-width: none; }
+  .shell > .sidebar::-webkit-scrollbar { display: none; }
+  .shell > .sidebar .sidebar-brand { padding: 0 8px 0 0; flex: none; }
+  .shell > .sidebar .sidebar-brand .name { display: block; }
+  .shell > .sidebar .nask, .shell > .sidebar .nfoot, .shell > .sidebar .rail-toggle, .shell > .sidebar .sidebar-brand .new-btn,
+  .shell > .sidebar .sidebar-others, .shell > .sidebar .sidebar-empty, .shell > .sidebar .camp-meta, .shell > .sidebar .camp-time,
+  .shell > .sidebar .exp-list, .shell > .sidebar .item-menu, .shell > .sidebar .nl-ico, .shell > .sidebar .gsum { display: none !important; }
+  .shell > .sidebar .sidebar-list { flex: none; display: flex; flex-direction: row; align-items: center; overflow: visible; padding: 0; border: 0; }
+  .shell > .sidebar .ngroup { flex-direction: row; align-items: center; }
+  .shell > .sidebar .gbody { flex-direction: row; align-items: center; }
+  .shell > .sidebar .gtoggle { display: flex; width: auto; white-space: nowrap; padding: 7px 8px; }
+  .shell > .sidebar .nlink, .shell > .sidebar .camp-item { width: auto; white-space: nowrap; padding: 7px 10px; justify-content: flex-start; }
+  .shell > .sidebar .nl-t { display: inline; overflow: visible; }
+  .shell > .sidebar .camp-body { display: block; }
+  .shell > .sidebar .camp-dot { margin-top: 0; align-self: center; }
+  .shell > .sidebar .camp-item { align-items: center; }
+  .shell > .sidebar .chat-group { flex-direction: row; align-items: center; }
+  .shell > .sidebar .chat-body { display: flex; }
+  .shell > .sidebar .chat-body small { display: none; }
+  .shell > .sidebar .chat-item, .shell > .sidebar .chat-new { width: auto; white-space: nowrap; padding: 7px 10px; }
+  .shell > .sidebar .chat-name { max-width: 180px; }
+  .shell > .sidebar .chat-new .chat-name { display: inline; }
+  .shell > .sidebar .nbadge { margin-left: 2px; }
+}
+
+/* a new question starts under Projects (+ New question), so the brand needs no + of its own */
+.sidebar-brand .new-btn { display: none; }
+
+/* ── Knowledge pages: the header line under a page title ── */
+.lib-sub, .kn-sub { margin: 4px 0 0; font-size: 14px; color: var(--muted, var(--fg-muted)); line-height: 1.5; }
+.fd-one { margin-top: 12px; min-width: 0; }

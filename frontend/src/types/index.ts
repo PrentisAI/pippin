@@ -994,6 +994,11 @@ export interface FeedView {
   following_anything: boolean
 }
 
+/** One change Pip proposes to the dailies (Sources, Tell Pip). */
+export interface FeedChange { op: 'look' | 'unlook' | 'on' | 'off' | 'times' | 'skip'; value?: string | boolean; at?: string; at2?: string; label: string
+  /** in a draft: false when unticked */
+  on?: boolean }
+
 export interface FeedRss { url: string; title: string; state: 'ok' | 'error'; last_ok: number | null; error: string }
 
 export interface Following {
@@ -1007,12 +1012,53 @@ export interface Following {
   rss: FeedRss[]
   digest: FeedDigest
   x_key: boolean
-  /** where new things come from: arxiv, hf, x, and more (scholar, social, blogs, code, video, discussions) */
+  /** where new things come from: arxiv, hf, x, and more (scholar, social, blogs, code, video, discussions, forums) */
   sources: string[]
+  /** forums read through Agent Reach, when it is installed */
+  reach?: ReachFollow[]
   /** X pages the browser extension reads as you */
   x_pages: string[]
-  /** when the extension last read them */
-  x_read: { at?: number; page?: string; posts?: number; error?: string }
+  /** when the extension last read them (the last round: every page, and in all) */
+  x_read: { at?: number; posts?: number; papers?: number; error?: string; pages?: Record<string, { posts: number; papers?: number; error?: string }> }
+  /** whether Pippin also searches X, and for what */
+  x_search: boolean
+  x_searches: { q: string; why: string; url: string }[]
+  /** searches on X at most each time it is read */
+  x_max_searches: number
+  /** the last time X was read: each search Pippin ran and what it found */
+  x_round: { at?: number; finished?: boolean; budget?: number;
+    searches?: { q: string; url: string; why: string; posts: number; papers: number; new: number; error: string }[] }
+  /** what you are into lately, each with the searches Pip made from it */
+  interests: FeedInterest[]
+  /** your accounts and what Pip reads on each (X: the browser extension; the others: Agent Reach) */
+  accounts: Record<FeedSite, FeedAccount>
+  /** what the last refresh read and searched, and what each brought */
+  round: { at?: number; rows?: FeedRoundRow[] }
+}
+
+export interface FeedInterest {
+  id: string
+  text: string
+  /** false: paused, Pip does not look for it */
+  on: boolean
+  /** the searches; mine: added by you rather than read from the text */
+  terms: { k: string; mine?: boolean }[]
+  at: number
+  paused_at: number
+}
+export type FeedSite = 'x' | 'bilibili' | 'xiaohongshu' | 'youtube' | 'reddit'
+/** on, and each read (feed, search, hot) as on or off */
+export type FeedAccount = { on: boolean } & Partial<Record<'feed' | 'search' | 'hot', boolean>>
+export interface FeedRoundRow {
+  /** arxiv, hf, scholar, or a site read through Agent Reach */
+  site: string
+  /** new (a source's new papers), search, hot, subreddit, node */
+  what: string
+  q: string
+  found: number
+  /** not seen before (null: not counted) */
+  new: number | null
+  error: string
 }
 
 export interface PersonCandidate {
@@ -1110,6 +1156,8 @@ export interface RunOverview {
   report: string | null
   cluster_jobs: number
   forked_from: { run_id: string; name?: string; point: string } | null
+  /** Runs of the project this one was started to build on (IDs). */
+  based_on?: string[]
 }
 
 export interface RunReport {
@@ -1153,7 +1201,31 @@ export interface SetupCheck {
   link_dir?: string
   /** what went wrong in the last install from the console */
   error?: string
+  /** Agent Reach: what installing does (shown beside the button), and where its skill went in other AI tools */
+  note?: string
+  homepage?: string
+  skills?: ReachSkillPlace[]
 }
+/** Agent Reach's skill in another AI tool's skills folder (its own link or copy) */
+export interface ReachSkillPlace { folder: string; path: string; kind: 'link' | 'copy' }
+export interface ReachChannel {
+  channel: string; name: string
+  /** ready, search_ready, needs_login, needs_setup, not_added, broken, cooldown, needs_user_action, unverified */
+  status: string; problems: string[]; hint?: string; login: boolean; level?: string
+  /** a change the console started: adding | removing | failed */
+  job?: string; job_error?: string
+}
+export interface ReachStatus {
+  installed: boolean; version: string; pinned: string; homepage: string; local: boolean
+  /** the install from the setup checklist: running | failed | '' */
+  install: string; install_error: string
+  channels: ReachChannel[]; login_channels: string[]
+  /** which of Pippin's keys could go to it for transcription (names only) */
+  keys: string[]
+  skills: ReachSkillPlace[]; note: string
+}
+/** a forum the feed reads through Agent Reach */
+export interface ReachFollow { channel: 'reddit' | 'v2ex' | 'xiaohongshu'; what: 'search' | 'subreddit' | 'node' | 'hot'; value: string }
 export interface SetupStatus { checks: SetupCheck[]; ready: boolean; dismissed: boolean; local: boolean }
 
 // ---------------------------------------------------------------------------
@@ -1670,6 +1742,31 @@ export interface NbClip {
 }
 export interface NbNoteSummary { note_id: string; title: string; campaign_id: string; preview: string; created_at: number; updated_at: number }
 export interface NbNote extends NbNoteSummary { html: string; text: string; run_id: string }
+/** A page shared with the Notion integration, as Notes shows it: read only, edited in Notion. */
+export interface NbNotionPage {
+  id: string; title: string; url: string; at: number
+  /** where it sits in Notion: "Lab notebook / Week 49" */
+  path: string; excerpt: string
+  /** the project and run it names, and papers in the Library it cites */
+  campaign_id: string; run: { campaign_id: string; run_id: string; name: string } | null; papers: { paper_id: string; title: string }[]
+}
+/** Notion in Notes (GET /notebook/notion). */
+export interface NbNotion {
+  connected: boolean; reading: boolean; level: WriteLevel
+  /** the page notes go under */
+  where: string
+  pages: NbNotionPage[]; at: number; error: string; checking: boolean
+  /** note_id → when it was last sent */
+  sent: Record<string, number>
+}
+/** A run's record in short, for the list of notes (GET /notebook/records). */
+export interface NbRecord {
+  campaign_id: string; project: string; run_id: string; name: string; status: string; started_at: number | null
+  idea: string; hypothesis: string; expected: string[]; found: string[]; you_said: string
+  /** How the hypothesis held, if it was already judged. */
+  held: Verdict | null
+  report: boolean; has_note: boolean; clips: number
+}
 export interface NbOverview {
   projects: { campaign_id: string; name: string; example: boolean; runs: { run_id: string; name: string; status: string; started_at: number }[] }[]
   clips: number
@@ -1682,4 +1779,78 @@ export interface KbStatus {
   obsidian: KbTarget
   notion: KbTarget
   notion_settings: { page: string; page_title: string; token: boolean; hint: string }
+}
+
+export interface BriefingItem {
+  item_id: string
+  kind: string
+  title: string
+  url: string
+  /** what it does, in a sentence */
+  gist: string
+  /** why it is worth your time */
+  why: string
+  /** where it was seen: "arXiv cs.AI · HF 34 upvotes · on X: …" */
+  seen: string
+  links: { label: string; url: string }[]
+  saved: boolean
+  hidden: boolean
+  is_paper: boolean
+  /** a paper or a blog post: it opens in the reader with Pippin's notes */
+  readable: boolean
+}
+
+export interface Briefing {
+  id: string
+  at: number
+  title: string
+  headline: string
+  /** sent to the chat app or a channel (else written here only) */
+  sent: boolean
+  lang: 'en' | 'zh'
+  sections: { title: string; items: BriefingItem[] }[]
+}
+
+// ---------------------------------------------------------------------------
+// Connectors: everything Pippin connects to, set up in one place
+// ---------------------------------------------------------------------------
+
+export type ConnectorState = 'on' | 'need' | 'off'
+export interface ConnectorRow {
+  id: string
+  group: string
+  mark: string
+  name: string
+  via: string
+  what: string
+  /** the parts of Pippin that use it */
+  used: string[]
+  /** the kinds of write it carries (What Pippin may write) */
+  writes: string[]
+  state: ConnectorState
+  /** what waits on you, when state is need */
+  need: string
+  /** the last thing it did, and when */
+  last: string
+  at: number
+  /** what Pip may read there (the sites Pip reads) */
+  reads?: { key: string; label: string; on: boolean }[]
+  login?: boolean
+  /** an install in progress: running | failed | '' */
+  job?: string
+  error?: string
+  /** chat apps: your own account is linked */
+  linked?: boolean
+  linked_as?: string
+  /** the browser extension's folder (to load it in Chrome) */
+  folder?: string
+  host?: string
+  where?: string
+}
+export interface ConnectorsView {
+  groups: { id: string; title: string; note: string }[]
+  connectors: ConnectorRow[]
+  needs: number
+  local: boolean
+  env_key: boolean
 }

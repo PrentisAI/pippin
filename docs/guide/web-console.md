@@ -8,10 +8,14 @@ aurora serve              # then open http://localhost:8000
 
 ## Finding your way
 
-The left bar lists your projects and their runs, and the places of the console, one open at a time: **Home**,
-**Brainstorm**, **Library**, **Notebook** and **Analytics**, then **Skills**, **Team** (with accounts) and
-**Settings**. **Search** (⌘K) opens over whatever page is open, and **Help** is a drawer beside it, so neither
-replaces the page you are on.
+The left bar has four groups, each folded or opened with its title (a folded group shows a one-line summary):
+**Chats** (your conversations with Pip and their side chats), **Feed** (**Briefing**, **Project updates**, **News
+daily**, **Paper daily** and **Sources**), **Knowledge** (**Library**, **Skills** and **Notes**, each with how many it
+holds) and **Projects** (each with its runs and a dot: blue while a run works, red when one waits on you), ending
+with **+ New question**. At the top, **Ask Pip or jump to…** (⌘K). At the bottom, **Settings & team** opens a menu
+with Settings, Team (with accounts), Analytics, Brainstorm, Examples and Help, and your account. On a phone the bar
+becomes a row along the top that scrolls sideways. **Search** (⌘K) opens over whatever page is open, and **Help** is
+a drawer beside it, so neither replaces the page you are on.
 
 **⌘K, anywhere.** A box that knows what you are looking at: the project, the run, the text you selected. Type and
 press Enter to ask Pippin about it (the same conversation as the orb's and the browser's side panel; what is in
@@ -30,11 +34,11 @@ key is there, what you type is read by a model, so *no idea yet* brings the Ment
 taken for a research question. It says what the next page is for and takes you there. The conversation is kept in
 this browser; a question you typed survives the setup.
 
-**Today.** Once you have a project of your own, Home opens on Today (the start conversation is one click away,
-**New question**): one sentence on how things stand; what waits for you from every project, answered right there
-(a run's decision — continue, reply with an instruction, stop, or open the run to choose a direction —, what the
-notebook flagged such as a retraction or a paper close to your aim, a skill to approve); what changed since
-yesterday; the papers most worth reading; and a box to ask Pippin.
+**The briefing.** Once you have a project of your own, Home opens on the **Briefing** (the start conversation is one
+click away, **+ New question**): a greeting and the edition (morning or evening), three ways in (**The Orchard**,
+project updates; **Fresh Picks**, the paper daily; **Over the Fence**, the news daily, each with how much is in it),
+what waits for you, the paper to read first, the news most worth your time, and one line per project on what it did
+and what comes next. **Past editions** shows the briefings that were written and sent. See [The feed](feed.md#the-feed-pages).
 
 **Examples.** A console comes with finished runs to look at: *Citi Bike usage patterns*, a real run from question
 to report (with a screening decision and the live auditor stopping the agent), and the scripted demo. An example is
@@ -77,13 +81,23 @@ agents of each phase, the ideation seats and chair, both auditors and the front 
 and memory. The card also shows what the run will likely cost and take
 ([Estimate](results.md#estimate-before-a-run)).
 
-A project opens like a document, its **Overview**: its question, where it stands (a sentence or two from what its
-runs are doing), what waits for you (answered there), what its runs found (the claims each run kept, with how they
-stand) and its runs. Its other views are tabs: **Chat** (the project's front desk), **Literature**, and **Compare**
-once it has several runs.
+A project opens like a document, its **Overview**: its question as the title (the whole objective one click away),
+a line with its runs, what it spent, how its claims stand and what waits for you (answered there), then **what the
+runs have found** as a board (*Supported*, *Tentative*, *Refuted or in doubt*; each claim names the run behind it)
+and its **runs**: direction, status, cost and what each was based on. Its other views are tabs: **Runs** (the table,
+with **Compare** and **New run**), **Thinking** (the chats linked to the project, a new one, a chat on its own linked
+here, and the brainstorm), **Reading** (its literature), **Notes** (Knowledge / Notes filtered to the project) and
+**Chat** (the project's front desk). A project with no run yet opens on Thinking.
+
+**Planning a run.** **New run** opens the project's chat. When the front desk drafts a proposal, the card sits
+beside the conversation (below it on a narrow screen) and is replaced as you talk, so you never scroll up to find
+the latest one.
 
 An **experiment** (a run) is one campaign. Its page has no tabs: the left bar goes to the project's other runs and
-the header back to the project. It shows
+the header back to the project. At the top: the run's direction as its title, four meters (**Status**, **Cost**
+against its limit, how long it has run, **Decisions**: *Wait for me* or *Decide and tell me*, a click to switch while
+it runs), a quieter line (phase, tool calls, model, front desk on or off), and the **phase rail** (seven phases:
+done, now, skipped, to come). A decision it waits for sits right under it. It shows
 
 - the **phase pipeline** and the current phase;
 - the **live stream**: the ideation meeting as it happens (each seat's presentation and remarks appear while they
@@ -98,7 +112,7 @@ the header back to the project. It shows
 - **Report**, once there is one: every number traced to the script that computed it, downloads, a script that
   reproduces it, and *Put into Overleaf*; **Fork...** starts a new run from any phase or job of this one. See
   [Results, reports and runs](results.md);
-- a link to the run's page in the [Notebook](../concepts/memory.md#a-page-for-every-run): its idea, hypothesis,
+- a link to the run's page in [Notes](../concepts/memory.md#a-page-for-every-run): its idea, hypothesis,
   expected against actual, and your notes on it.
 
 ## Talking to an experiment
@@ -179,13 +193,19 @@ files 200 GB (`uploads.max_file_gb`, `uploads.max_project_gb`, also in
 ## Literature and the Library
 
 A project's **Literature** tab lists the papers the agents cited, the references that could not be found in any
-index (with what to do about each), and every search the agents ran. The **Library** opens on your **feed**: new
-papers, posts, blogs and discussions from the people and sources you follow, ranked against your projects, one at a
-time if you like (see [The feed](feed.md)); its top line says what it follows, with a box to follow more. Its
-**Saved** tab holds your papers and web pages (each page kept as a snapshot), what you saved from the feed and the
+index (with what to do about each), and every search the agents ran. The **Library** opens on what you saved; its
+**All new items** tab lists the papers, posts, blogs and discussions from the people and sources you follow, ranked
+against your projects, one at a time if you like (see [The feed](feed.md)). Its **Saved** tab holds your papers and web pages (each page kept as a snapshot), what you saved from the feed and the
 literature of the projects you can see; **Search** searches the scholarly indexes. Any paper or page opens in the
 reader, where you and the agents write notes beside the words (see [Literature](../concepts/literature.md#reading-with-pippin)).
 In a project's chat, **+ → From the Library** attaches a saved item for the front desk to read.
+
+## Chat
+
+**Chat** opens a conversation with Pip. From any message, **↳ Side chat** follows a tangent on the right without
+losing your place; bring back a summary, everything, or single messages, or nothing. **Overview** shows the whole
+conversation as a canvas. Your chats, and their side chats, are listed under *Chats* in the left bar. See
+[Chat with Pip](chat.md).
 
 ## Brainstorm
 
@@ -196,7 +216,7 @@ questions, next steps), and turn one into an experiment proposal. See
 
 ## Analytics and Settings
 
-The left bar also opens:
+**Settings & team**, at the bottom of the left bar, opens:
 
 - **Analytics** — what the experiments cost and how they went over the last 7,
   30, 90 or 365 days: total cost, runs, the share completed, mean duration, cost

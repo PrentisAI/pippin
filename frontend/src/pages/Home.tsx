@@ -15,8 +15,9 @@ import { ShareDialog } from '../components/ShareDialog'
 import { TeamView } from '../components/TeamView'
 import { LiteratureView, RULE_HINTS, RULE_LABELS, RuleSelect } from '../components/LiteratureView'
 import { LibraryView } from '../components/LibraryView'
-import { TodayView } from '../components/TodayView'
 import { ProjectOverview } from '../components/ProjectOverview'
+import { RunRail, useRunOverview } from '../components/run/RunRail'
+import { ProjectNotes, ProjectThinking } from '../components/project/ProjectTabs'
 import { CommandPalette, type PaletteGo } from '../components/CommandPalette'
 import { NotebookView, openNotebook } from '../components/notebook/NotebookView'
 import { CiteProvider, CiteText } from '../components/Cite'
@@ -24,6 +25,8 @@ import { CompareView } from '../components/results/CompareView'
 import { ReportView } from '../components/results/ReportView'
 import { ForkDialog } from '../components/results/ForkDialog'
 import { BrainstormView } from '../components/brainstorm/BrainstormView'
+import { ChatView, type ChatOpen } from '../components/chat/ChatView'
+import { ChatSidebar } from '../components/chat/ChatSidebar'
 import { AccountButton } from '../components/AccountMenu'
 import { useAuth } from '../auth'
 import { ClusterJobsPanel } from '../components/ClusterJobsPanel'
@@ -66,6 +69,14 @@ import { turnKey, type StreamEvent } from '../types/chat'
 import type { ReadRequest } from '../components/reader/PaperReader'
 import type { MapRequest } from '../components/review/FieldMapView'
 import PippinMark from '../components/PippinMark'
+import { BriefHub } from '../components/feed/daily/BriefHub'
+import { ProjectUpdates } from '../components/feed/daily/ProjectUpdates'
+import { NewsDaily, PaperDaily } from '../components/feed/daily/Dailies'
+import { SourcesPage } from '../components/feed/daily/SourcesPage'
+import { ConnectorsPage } from '../components/connectors/ConnectorsPage'
+import { setCurrentPage, useConnectorNeeds } from '../components/connectors/go'
+import { AskButton, FootMenu, NAV_ICONS, NavGroup, NavLink, useFolded, useNavCounts } from '../components/shell/Nav'
+import { SkillsHead, skillAppliesTo, skillFrom, useProjectNames } from '../components/knowledge/SkillsHead'
 
 // the paper reader (and pdf.js) load when a paper is first opened
 const PaperReader = lazy(() => import('../components/reader/PaperReader'))
@@ -146,37 +157,13 @@ function ErrorBanner({ message, onDismiss }: { message: string | null; onDismiss
 // SVG Icons
 // ---------------------------------------------------------------------------
 
-const HomeIcon = () => (
-  <svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/></svg>
-)
 const FolderIcon = () => (
   <svg viewBox="0 0 24 24"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
-)
-const SearchIcon = () => (
-  <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-)
-const ChartIcon = () => (
-  <svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
-)
-const SettingsIcon = () => (
-  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
-)
-const TeamIcon = () => (
-  <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0111 0"/><path d="M16 5.2a3 3 0 010 5.6M17.5 14a5 5 0 013.5 5"/></svg>
-)
-const BulbIcon = () => (
-  <svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0012 3z"/></svg>
-)
-const WaveIcon = () => (
-  <svg viewBox="0 0 24 24"><path d="M3 9c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 3 2M3 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 3 2"/></svg>
 )
 const BooksIcon = () => (
   <svg viewBox="0 0 24 24"><path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="M16.5 4.6l3.8-1 3.7 15.5-3.8.9z" transform="translate(-2 1)"/></svg>
 )
 const ShareIcon = () => svgIcon(<><circle cx="18" cy="5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="19" r="2.5" /><path d="M8.2 10.9l7.6-4.4M8.2 13.1l7.6 4.4" /></>)
-const SkillsIcon = () => (
-  <svg viewBox="0 0 24 24"><path d="M20 16V8a2 2 0 00-2-2h-3a3 3 0 00-6 0H6a2 2 0 00-2 2v3a3 3 0 000 6v3a2 2 0 002 2h3a3 3 0 006 0h3a2 2 0 002-2v-3a3 3 0 000-6z"/></svg>
-)
 const SendSvgIcon = () => (
   <svg viewBox="0 0 24 24" style={{ width: 16, height: 16, stroke: 'currentColor', fill: 'none', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
     <line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" />
@@ -211,7 +198,8 @@ const FileIcon = () => svgIcon(<><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2
 const ClipIcon = () => svgIcon(<path d="M21 11.5 12.5 20a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9" />)
 
 /** A page that takes the main area instead of a project. */
-type MainPage = 'team' | 'library' | 'brainstorm' | 'examples' | 'memory' | 'analytics' | 'skills' | 'settings' | 'search' | null
+type MainPage = 'team' | 'library' | 'chat' | 'brainstorm' | 'examples' | 'memory' | 'analytics' | 'skills' | 'settings' | 'search'
+  | 'brief' | 'feed' | 'feed-news' | 'feed-papers' | 'sources' | 'connectors' | null
 // what used to open beside the page and is now a page of its own
 const AS_PAGE = ['analytics', 'skills', 'settings', 'search']
 
@@ -250,47 +238,64 @@ interface NavProps {
   onSearch: () => void
 }
 
-function NavItem({ icon, label, active, onClick, badge, title, drawer }: {
-  icon: React.ReactNode; label: string; active: boolean; onClick: () => void; badge?: React.ReactNode; title?: string
-  /** A drawer it opens is open (shown quieter than the page you are on). */
-  drawer?: boolean
-}) {
+// Every item is a place, and one place is open at a time: the page in the main area. Ask Pip is ⌘K (a box over the
+// page, not a place) and Help a drawer beside whatever page is open, so neither stays highlighted as a page does.
+function SidebarNav({ onSearch }: NavProps) {
+  return <AskButton onClick={onSearch} />
+}
+
+/** The Feed group: a briefing, then each daily on its own page, then where they come from. */
+function FeedLinks({ page, onOpenPage, waiting, atBrief }: NavProps & { waiting: number; atBrief: boolean }) {
+  const go = (p: MainPage) => onOpenPage(p)
   return (
-    <button className={`nav-item${active ? ' active' : ''}${drawer ? ' drawer-open' : ''}`} title={title} data-nav={label}
-      aria-current={active ? 'page' : undefined} aria-expanded={drawer} onClick={onClick}>
-      {icon}<span className="nav-label">{label}</span>{badge}
-    </button>
+    <>
+      <NavLink label="Briefing" icon={NAV_ICONS.brief} active={page === 'brief' || atBrief} onClick={() => go('brief')} title="The briefing: what waits on you, today's papers and news, your projects" />
+      <NavLink label="Project updates" icon={NAV_ICONS.orchard} active={page === 'feed'} onClick={() => go('feed')} badge={waiting}
+        title="What waits on you, what is running, what changed since yesterday" />
+      <NavLink label="News daily" icon={NAV_ICONS.fence} active={page === 'feed-news'} onClick={() => go('feed-news')} />
+      <NavLink label="Paper daily" icon={NAV_ICONS.picks} active={page === 'feed-papers'} onClick={() => go('feed-papers')} />
+      <NavLink label="Sources" icon={NAV_ICONS.sources} active={page === 'sources'} onClick={() => go('sources')} title="What Pip reads for you, and how often" />
+    </>
   )
 }
 
-// Every item is a place, and one place is open at a time: the page in the main area. Search is ⌘K (a box over the
-// page, not a place) and Help a drawer beside whatever page is open, so neither stays highlighted as a page does.
-function SidebarNav({ page, onOpenPage, onHome, atHome, onSearch }: NavProps) {
+/** The Knowledge group: what was read and kept, what the agents learned, what you and Pip wrote down. */
+function KnowledgeLinks({ page, onOpenPage, counts }: NavProps & { counts: { library: number | null; skills: number | null; notes: number | null } }) {
   return (
-    <nav className="sidebar-nav" aria-label="Main">
-      <NavItem icon={<SearchIcon />} label="Search" active={false} onClick={onSearch}
-        title="Ask Pippin, or go to a page, project or run" badge={<span className="nav-key">⌘K</span>} />
-      <NavItem icon={<HomeIcon />} label="Home" active={atHome} onClick={onHome} title="Home, where a new question begins" />
-      <NavItem icon={<BulbIcon />} label="Brainstorm" active={page === 'brainstorm'} onClick={() => onOpenPage(page === 'brainstorm' ? null : 'brainstorm')} />
-      <NavItem icon={<BooksIcon />} label="Library" active={page === 'library'} onClick={() => onOpenPage(page === 'library' ? null : 'library')} />
-      <NavItem icon={<WaveIcon />} label="Notebook" active={page === 'memory'} onClick={() => onOpenPage(page === 'memory' ? null : 'memory')} />
-      <NavItem icon={<ChartIcon />} label="Analytics" active={page === 'analytics'} onClick={() => onOpenPage(page === 'analytics' ? null : 'analytics')} />
-    </nav>
+    <>
+      <NavLink label="Library" icon={NAV_ICONS.library} active={page === 'library'} onClick={() => onOpenPage('library')} count={counts.library} />
+      <NavLink label="Skills" icon={NAV_ICONS.skills} active={page === 'skills'} onClick={() => onOpenPage('skills')} count={counts.skills} />
+      <NavLink label="Notes" icon={NAV_ICONS.notes} active={page === 'memory'} onClick={() => onOpenPage('memory')} count={counts.notes} />
+    </>
   )
 }
 
 function SidebarFoot({ helpOpen, page, onToggleHelp, onOpenPage, helpBadge }: NavProps) {
+  const needs = useConnectorNeeds()
   return (
-    <div className="sidebar-foot">
-      <NavItem icon={<SkillsIcon />} label="Skills" active={page === 'skills'} onClick={() => onOpenPage(page === 'skills' ? null : 'skills')} />
-      <NavItem icon={<TeamIcon />} label="Team" active={page === 'team'} onClick={() => onOpenPage(page === 'team' ? null : 'team')} />
-      <NavItem icon={<SettingsIcon />} label="Settings" active={page === 'settings'} onClick={() => onOpenPage(page === 'settings' ? null : 'settings')} />
-      <NavItem icon={<span className="nav-q" aria-hidden="true">?</span>} label="Help" active={false} drawer={helpOpen} onClick={onToggleHelp}
-        title="Help, the getting-started checklist and the tours"
-        badge={helpBadge > 0 ? <span className="nav-count" aria-label={`${helpBadge} things to try`}>{helpBadge}</span> : undefined} />
-      <div className="sidebar-account"><AccountButton onOpenTeam={() => onOpenPage('team')} /></div>
+    <>
+    <div className="nav-conn">
+      <NavLink label="Connectors" icon={NAV_ICONS.connectors} active={page === 'connectors'} onClick={() => onOpenPage('connectors')} badge={needs || undefined}
+        title={needs ? `Connectors: ${needs} need${needs === 1 ? 's' : ''} you` : 'Everything Pippin connects to, set up in one place'} />
     </div>
+    <FootMenu account={<AccountButton onOpenTeam={() => onOpenPage('team')} />} items={[
+      { label: 'Settings', on: page === 'settings', onSelect: () => onOpenPage('settings') },
+      { label: 'Team', on: page === 'team', onSelect: () => onOpenPage('team') },
+      { label: 'Analytics', on: page === 'analytics', onSelect: () => onOpenPage('analytics') },
+      { label: 'Brainstorm', on: page === 'brainstorm', onSelect: () => onOpenPage('brainstorm') },
+      { label: 'Examples', on: page === 'examples', onSelect: () => onOpenPage('examples') },
+      { label: helpOpen ? 'Close help' : 'Help', badge: helpBadge, onSelect: onToggleHelp },
+    ]} />
+    </>
   )
+}
+
+/** One line under a project's name: whether it waits on you, what is running, how many runs. */
+function projectLine(c: CampaignSummary): string {
+  const runs = c.experiment_count ? `${c.experiment_count} run${c.experiment_count === 1 ? '' : 's'}` : 'Thinking · no runs yet'
+  if (c.needs_attention) return `${runs} · waiting on you`
+  if (c.active_experiments) return `${runs} · ${c.active_experiments} working`
+  return runs
 }
 
 // ---------------------------------------------------------------------------
@@ -349,6 +354,8 @@ function SidebarPanel({
   activeExperimentId,
   experiments,
   collapsed,
+  rail = false,
+  onToggleRail,
   sidebarRef,
   onSelectCampaign,
   onNewProject,
@@ -362,6 +369,11 @@ function SidebarPanel({
   onOpenFiles,
   onShare,
   nav,
+  chats,
+  feed,
+  knowledge,
+  waiting = 0,
+  onNewQuestion,
   foot,
 }: {
   campaigns: CampaignSummary[]
@@ -369,6 +381,9 @@ function SidebarPanel({
   activeExperimentId: string | null
   experiments: ExperimentSummary[]
   collapsed: boolean
+  /** narrowed to its icons (the brainstorm's own columns need the room) */
+  rail?: boolean
+  onToggleRail?: () => void
   sidebarRef: React.RefObject<HTMLDivElement | null>
   onSelectCampaign: (id: string) => void
   onNewProject: () => void
@@ -381,10 +396,20 @@ function SidebarPanel({
   onDeleteExperiment: (campaignId: string, exp: ExperimentSummary) => void
   onOpenFiles: (campaignId: string) => void
   onShare: (campaign: CampaignSummary) => void
-  /** Where to go, above the projects; tools and the account, below them. */
+  /** Ask Pip (⌘K), above the groups; Settings & team and the account, below them. */
   nav?: React.ReactNode
+  /** The Chat group: your chats with their side chats. */
+  chats?: React.ReactNode
+  /** The Feed and Knowledge groups' links. */
+  feed?: React.ReactNode
+  knowledge?: React.ReactNode
+  /** things waiting on you (the folded Feed group still shows it) */
+  waiting?: number
+  /** + New question, under the projects */
+  onNewQuestion?: () => void
   foot?: React.ReactNode
 }) {
+  const [folded, fold] = useFolded()
   const auth = useAuth()
   const accounts = auth.accounts
   // the project or run whose name is being edited ("c:<id>" or "e:<id>")
@@ -399,17 +424,31 @@ function SidebarPanel({
     api.others().then(setOthers).catch(() => setOthers([]))
   }, [accounts, auth.user.team_role, memberCount])
   return (
-    <div className={`sidebar${collapsed ? ' collapsed' : ''}`} ref={sidebarRef} data-tour="sidebar">
+    <div className={`sidebar${collapsed ? ' collapsed' : ''}${rail ? ' rail' : ''}`} ref={sidebarRef} data-tour="sidebar">
       <div className="sidebar-brand">
         <button className="home-link" title="Home" onClick={onNewProject}>
-          <PippinMark className="logo" />
+          <PippinMark className="logo" size={30} />
           <div className="name">Pippin</div>
         </button>
         <button className="new-btn" title="New project" aria-label="New project" onClick={onNewProject}>+</button>
       </div>
+      {onToggleRail && (
+        <button className="rail-toggle" onClick={onToggleRail} aria-pressed={rail}
+          title={rail ? 'Show the sidebar' : 'Narrow the sidebar to its icons'} aria-label={rail ? 'Show the sidebar' : 'Narrow the sidebar'}>
+          {rail ? '»' : '«'}
+        </button>
+      )}
       {nav}
       <div className="sidebar-list">
-        <div className="sidebar-section">Projects</div>
+        <NavGroup id="chat" title="Chat" folded={folded.has('chat')} onToggle={fold}>{chats}</NavGroup>
+        <NavGroup id="feed" title="Feed" folded={folded.has('feed')} onToggle={fold}
+          sum={waiting ? <span className="nbadge" aria-label={`${waiting} waiting on you`}>{waiting}</span> : null}>{feed}</NavGroup>
+        <NavGroup id="knowledge" title="Knowledge" folded={folded.has('knowledge')} onToggle={fold}>{knowledge}</NavGroup>
+        <NavGroup id="projects" title="Projects" folded={folded.has('projects')} onToggle={fold}
+          sum={campaigns.some((c) => c.needs_attention || c.active_experiments > 0) ? <>
+            {campaigns.filter((c) => c.needs_attention).slice(0, 3).map((c) => <span key={c.campaign_id} className="camp-dot attention" title={`${c.name}: waiting on you`} />)}
+            {campaigns.filter((c) => !c.needs_attention && c.active_experiments > 0).slice(0, 3).map((c) => <span key={c.campaign_id} className="camp-dot running" title={`${c.name}: working`} />)}
+          </> : null}>
         {campaigns.length === 0 && (
           <div className="sidebar-empty">
             <span>No projects yet. A project holds the runs on one question.</span>
@@ -436,7 +475,7 @@ function SidebarPanel({
                   )}
                   {c.example
                     ? <div className="camp-meta"><span className="camp-example">example · read-only</span></div>
-                    : <div className="camp-meta">{c.objective || 'No objective'}</div>}
+                    : <div className="camp-meta">{projectLine(c)}</div>}
                 </div>
                 <div className="camp-time">{relativeTime(c.updated_at)}</div>
                 {c.example ? <ItemMenu label="Example actions" items={[
@@ -482,6 +521,9 @@ function SidebarPanel({
             </div>
           )
         })}
+        {onNewQuestion && <NavLink label="+ New question" icon={NAV_ICONS.plus} active={false} onClick={onNewQuestion}
+          title="A new question: Pip helps you shape it into a project" />}
+        </NavGroup>
         {others.length > 0 && (
           <>
             <button className="sidebar-section sidebar-others" aria-expanded={showOthers} onClick={() => setShowOthers(!showOthers)}>
@@ -967,6 +1009,9 @@ function LibraryRefCards({ refs, onRemove }: { refs: LibraryRef[]; onRemove?: (r
   )
 }
 
+/** The project's own views (tabs that are not a run's chat). */
+const PROJECT_VIEWS = ['overview', 'runs', 'thinking', 'literature', 'notes', 'compare']
+
 function ChatArea({
   campaignId,
   experimentId,
@@ -987,6 +1032,13 @@ function ChatArea({
   const [sendError, setSendError] = useState<string | null>(null)
   const [pendingDecisions, setPendingDecisions] = useState<(PendingDecision & { experiment_id: string })[]>([])
   const [activeTab, setActiveTab] = useState<string>(() => experimentId ?? 'overview')
+  // a project whose question is still open (no run yet) opens on its thinking space
+  const openedOn = useRef<string | null>(null)
+  useEffect(() => {
+    if (experimentId || !campaign || openedOn.current === campaignId) return
+    openedOn.current = campaignId
+    if (!campaign.experiment_count && !campaign.example) setActiveTab((t) => (t === 'overview' ? 'thinking' : t))
+  }, [experimentId, campaign, campaignId])
   const [showSkillForm, setShowSkillForm] = useState(false)
   const [skillName, setSkillName] = useState('')
   const [skillRule, setSkillRule] = useState('')
@@ -1038,7 +1090,7 @@ function ChatArea({
 
   const fetchHistory = useCallback(async () => {
     try {
-      if (activeTab === 'literature' || activeTab === 'compare' || activeTab === 'overview') return
+      if (PROJECT_VIEWS.includes(activeTab)) return
       if (!isProjectTab) {
         const history = await api.expChat.history(campaignId, activeTab)
         setMessages(history)
@@ -1145,6 +1197,8 @@ function ChatArea({
     : deskOff ? `Front desk off: messages go straight to the research agent of ${tabTaskName}`
     : tabRunning ? `Message ${tabTaskName}...` : `Ask about ${tabTaskName}...`
   const pendingDecision = pendingDecisions[0]
+  // the latest proposal of the project's chat, shown beside the conversation
+  const sideProposal = isProjectTab ? [...messages].reverse().find((m) => m.proposal) : undefined
 
   // Files attached to the message: in the project chat they go to the project's files, in an
   // experiment's chat to its inputs/ (the agents' /app/inputs); they are sent with the message
@@ -1172,8 +1226,8 @@ function ChatArea({
       {/* the project's own views; a run's page has none: the sidebar goes to other runs, the header back to the project */}
       {!experimentId && (
         <div className="context-bar" data-tour="tabs" role="tablist">
-          {([['overview', 'Overview'], ['project', 'Chat'], ['literature', 'Literature'], ...(experiments.length > 1 ? [['compare', 'Compare']] : [])] as [string, string][]).map(([k, l]) => (
-            <button key={k} role="tab" aria-selected={activeTab === k} className={`context-tab${activeTab === k ? ' active' : ''}`}
+          {([['overview', 'Overview'], ['runs', 'Runs'], ['thinking', 'Thinking'], ['literature', 'Reading'], ['notes', 'Notes'], ['project', 'Chat']] as [string, string][]).map(([k, l]) => (
+            <button key={k} role="tab" aria-selected={activeTab === k || (k === 'runs' && activeTab === 'compare')} className={`context-tab${activeTab === k || (k === 'runs' && activeTab === 'compare') ? ' active' : ''}`}
               onClick={() => { if (k === 'project' && activeTab !== 'project') setMessages([]); setActiveTab(k) }}>
               {l}{k === 'overview' && pendingDecisions.length > 0 && <span className="tab-count">{pendingDecisions.length}</span>}
             </button>
@@ -1181,9 +1235,14 @@ function ChatArea({
         </div>
       )}
 
-      {activeTab === 'overview' ? <ProjectOverview campaignId={campaignId} campaign={campaign} experiments={experiments} decisions={pendingDecisions}
+      {activeTab === 'overview' || activeTab === 'runs' ? <ProjectOverview campaignId={campaignId} campaign={campaign} experiments={experiments} decisions={pendingDecisions}
+          mode={activeTab === 'runs' ? 'runs' : 'overview'} onCompare={() => setActiveTab('compare')}
+          onNewRun={campaign?.example ? undefined : () => { setMessages([]); setActiveTab('project'); setTimeout(() => textareaRef.current?.focus(), 50) }}
           onOpenRun={(id) => { setActiveTab(id); onSelectExperiment(id) }} onDecided={fetchStatus}
           onTalk={() => { setActiveTab('project'); setTimeout(() => textareaRef.current?.focus(), 50) }} />
+        : activeTab === 'thinking' ? <ProjectThinking campaignId={campaignId} name={campaign?.name ?? ''} readOnly={!!campaign?.example}
+          onNewRun={() => { setMessages([]); setActiveTab('project'); setTimeout(() => textareaRef.current?.focus(), 50) }} />
+        : activeTab === 'notes' ? <ProjectNotes campaignId={campaignId} onOpenRun={(id) => { setActiveTab(id); onSelectExperiment(id) }} />
         : activeTab === 'compare' ? <CompareView campaignId={campaignId} onOpenRun={(id) => { setActiveTab(id); onSelectExperiment(id) }} />
         : activeTab === 'literature' ? <LiteratureView campaignId={campaignId} /> : <>
       {/* Chat messages (files can be dropped here) */}
@@ -1194,6 +1253,8 @@ function ChatArea({
           onPick={(picked) => att.addExisting(picked.map((x) => x.replace(/^project:/, '')))}
           onClose={() => { setShowFiles(null); fetchHistory() }} />
       )}
+      {/* the project's chat: the conversation on the left, the latest proposal beside it (below it on a narrow screen) */}
+      <div className={`nr-wrap${sideProposal ? ' has-side' : ''}`}><div className="nr-main">
       <div className={`chat-area${chatDragging ? ' dragging' : ''}`} ref={chatAreaRef}
         onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setChatDragging(true) } }}
         onDragLeave={(e) => { if (e.currentTarget === e.target) setChatDragging(false) }}
@@ -1235,8 +1296,11 @@ function ChatArea({
                 {msg.library && msg.library.length > 0 && <LibraryRefCards refs={msg.library} />}
                 {(msg.text || (!msg.attachments?.length && !msg.library?.length)) && <div className={`msg-bubble ${isUser ? 'user' : 'bot'}`}>{isUser ? msg.text : <CiteText text={msg.text} />}</div>}
                 {msg.attachments && msg.attachments.length > 0 && <SentAttachments paths={msg.attachments} />}
+                {msg.proposal && isProjectTab && msg === sideProposal && (
+                  <div className="nr-pointer">The proposal is on the right; it changes as you talk.</div>
+                )}
                 {msg.proposal && isProjectTab && (
-                  <ProposalCard
+                  <div className={msg === sideProposal ? 'nr-inline' : undefined}><ProposalCard
                     key={msg.proposal.proposal_id}
                     proposal={msg.proposal}
                     campaignId={campaignId}
@@ -1245,7 +1309,7 @@ function ChatArea({
                       setTimeout(fetchHistory, 1000)
                     }}
                     onOpen={onSelectExperiment}
-                  />
+                  /></div>
                 )}
                 <div className="msg-time" style={isUser ? { textAlign: 'right' } : undefined}>
                   {formatTime(msg.timestamp)}
@@ -1333,6 +1397,23 @@ function ChatArea({
             {!isProjectTab && !deskOff && !tabRunning && ' · finished: its front desk answers from its files'}
           </span>
         </div>
+      </div>
+      </div>
+      {sideProposal?.proposal && (
+        <aside className="nr-side" aria-label="The proposal">
+          <div className="nr-side-h">Plan the next run</div>
+          <ProposalCard
+            key={`side-${sideProposal.proposal.proposal_id}`}
+            proposal={sideProposal.proposal}
+            campaignId={campaignId}
+            onConfirmed={(expId) => {
+              onSelectExperiment(expId)
+              setTimeout(fetchHistory, 1000)
+            }}
+            onOpen={onSelectExperiment}
+          />
+        </aside>
+      )}
       </div>
       </>}
     </div>
@@ -1496,64 +1577,37 @@ function ExperimentView({
   const { accounts } = useAuth()
   // an example that comes with Pippin: everything can be looked at, nothing changed
   const example = campaignId.startsWith('ex_')
+  // its direction (the idea it took) and which phases it skips; again when its phase changes
+  const overview = useRunOverview(campaignId, experimentId, PHASES.findIndex((p) => p.key === run?.phase))
 
   return (
     <div className="exp-content">
-      {/* Status strip */}
+      {/* The run's title, four meters, a line of facts, the phase rail */}
+      <div className="run-top">
+      <h1 className="run-h1">{overview?.proposal?.title || run?.task_name || experimentId}</h1>
       <div className={`status-strip${example ? ' read-only' : ''}`} data-tour="status">
         <div className="stat">
           <div className="stat-label">Status</div>
-          <div className="stat-value" style={{ color: isActive ? 'var(--green)' : run?.status === 'failed' ? 'var(--red)' : 'var(--fg-muted)' }}>
-            {run ? statusLabel(run.status) : '—'}
+          <div className="stat-value">
+            {run ? <span className={`run-pill${run.status === 'awaiting_human' || (run.pending_decision && !run.pending_decision.resolved) ? ' decide' : isActive ? ' run' : run.status === 'failed' ? ' bad' : ''}`}>
+              {run.pending_decision && !run.pending_decision.resolved ? 'Waiting for you' : statusLabel(run.status)}</span> : '—'}
           </div>
-        </div>
-        {accounts && run?.started_by && (
-          <div className="stat" title="Their key pays for the run; their notification channels hear about it">
-            <div className="stat-label">Started by</div>
-            <div className="stat-value">{run.started_by}</div>
-          </div>
-        )}
-        <div className="stat">
-          <div className="stat-label">Phase</div>
-          <div className="stat-value">{phaseLabel(run?.phase) || '—'}</div>
-        </div>
-        <div className="stat">
-          <div className="stat-label">Tool calls</div>
-          <div className="stat-value mono">{run?.turn ?? 0}</div>
-        </div>
-        <div className="stat">
-          <div className="stat-label">Elapsed</div>
-          <div className="stat-value mono">{formatDuration(elapsed)}</div>
         </div>
         <BudgetStat campaignId={campaignId} experimentId={experimentId} cost={run?.cost_usd}
           budget={run?.max_cost_usd} estimate={run?.estimate ?? null} onChanged={fetchRun} />
         <div className="stat">
-          <div className="stat-label">Model</div>
-          <div className="stat-value">{run?.model?.split('/').pop() || '—'}</div>
+          <div className="stat-label">{isActive ? 'Running for' : 'Ran for'}</div>
+          <div className="stat-value mono">{formatDuration(elapsed)}</div>
         </div>
         <div className="stat">
-          <div className="stat-label">Mode</div>
+          <div className="stat-label">Decisions</div>
           <div
             className="stat-value"
-            title={isActive ? 'Click to switch between supervised and autonomous' : undefined}
-            style={{ cursor: isActive ? 'pointer' : 'default', color: run?.autonomy_mode === 'supervised' ? 'var(--amber)' : 'var(--green)' }}
+            title={isActive ? 'Click to switch between waiting for you and deciding on its own' : undefined}
+            style={{ cursor: isActive ? 'pointer' : 'default' }}
             onClick={isActive ? handleToggleAutonomy : undefined}
           >
-            {run?.autonomy_mode || '—'}
-          </div>
-        </div>
-        <div className="stat">
-          <div className="stat-label">Front desk</div>
-          <div
-            className="stat-value"
-            title={run?.frontdesk_enabled === false
-              ? 'Off: no model calls for this experiment. Click to switch it on.'
-              : isActive ? 'On: answers your messages and relays them to the agent. Click to switch it off (messages then go straight to the agent).'
-                : 'On: answers questions about this experiment from its files. Click to switch it off.'}
-            style={{ cursor: example ? 'default' : 'pointer', color: run?.frontdesk_enabled === false ? 'var(--fg-dim)' : 'var(--green)' }}
-            onClick={example ? undefined : handleToggleFrontdesk}
-          >
-            {run ? (run.frontdesk_enabled === false ? 'off' : 'on') : '—'}
+            {run ? (run.autonomy_mode === 'supervised' ? 'Wait for me' : 'Decide and tell me') : '—'}
           </div>
         </div>
         {run?.resources?.docker && (
@@ -1600,6 +1654,23 @@ function ExperimentView({
             </button>
           )}
         </div>
+      </div>
+      {run && (
+        <div className="run-facts">
+          {accounts && run.started_by && <span title="Their key pays for the run; their notification channels hear about it">Started by {run.started_by}</span>}
+          <span>Phase: {phaseLabel(run.phase) || '—'}</span>
+          {run.turn > 0 && <span>{run.turn} tool calls</span>}
+          {run.model && <span>Model {run.model.split('/').pop()}</span>}
+          <span>Front desk{' '}
+            <button type="button" disabled={example} onClick={handleToggleFrontdesk}
+              title={run.frontdesk_enabled === false
+                ? 'Off: no model calls for this experiment. Click to switch it on.'
+                : isActive ? 'On: answers your messages and relays them to the agent. Click to switch it off (messages then go straight to the agent).'
+                  : 'On: answers questions about this experiment from its files. Click to switch it off.'}>
+              {run.frontdesk_enabled === false ? 'off' : 'on'}</button></span>
+        </div>
+      )}
+      {run && <RunRail phase={run.phase} status={run.status} skip={overview?.settings.skip_phases ?? []} />}
       </div>
 
       {run?.status === 'failed' && run.error && (
@@ -1827,13 +1898,6 @@ const SKILL_KIND_LABELS: Record<string, string> = {
   correction: 'correction',
 }
 
-const SKILL_ORIGIN_LABELS: Record<string, string> = {
-  human: 'from your corrections',
-  self: 'learned from runs',
-  manual: 'written by hand',
-  catalog: 'from the catalog',
-}
-
 /** Standard sections a skill's text lacks (the template's headings). */
 function missingSections(text: string, sections: string[]): string[] {
   const low = text.toLowerCase()
@@ -1861,6 +1925,7 @@ function SkillsPanel({ collapsed, panelRef, initialSearch = '' }: {
   const [showHistory, setShowHistory] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [browsing, setBrowsing] = useState(false)
+  const names = useProjectNames()
 
   const fetchSkills = useCallback(async () => {
     try {
@@ -1930,15 +1995,18 @@ function SkillsPanel({ collapsed, panelRef, initialSearch = '' }: {
     <div className={`skills-panel${collapsed ? ' collapsed' : ''}`} ref={panelRef}>
       <div className="skills-header">
         <div className="skills-title">
-          {browsing ? 'Skill catalog' : 'Skills'}
+          {browsing ? 'Skill catalog' : 'Knowledge / Skills'}
           <span style={{ display: 'flex', gap: 4 }}>
             <button className={`skills-new${browsing ? ' on' : ''}`} title="Skills others have shared, to add to your library"
               onClick={() => { setBrowsing(!browsing); setCreating(null) }}>{browsing ? '← Library' : 'Browse'}</button>
             {!browsing && <button className="skills-new" title="Write a new skill" onClick={() => setCreating({ name: '', description: '', text: template })}>+ New</button>}
           </span>
         </div>
-        <input className="skills-search" placeholder={browsing ? 'Search the catalog...' : 'Search skills...'} value={search} onChange={(e) => setSearch(e.target.value)} />
+        {browsing && <input className="skills-search" placeholder="Search the catalog..." value={search} onChange={(e) => setSearch(e.target.value)} />}
       </div>
+      {!browsing && <SkillsHead skills={skills} names={names} onChanged={fetchSkills}
+        onEdit={(sk) => { if (openId !== sk.skill_id) open(sk); setTimeout(() => document.getElementById(`sk-${sk.skill_id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30) }} />}
+      {!browsing && skills.length > 0 && <div className="skills-header"><input className="skills-search" placeholder="Search skills..." value={search} onChange={(e) => setSearch(e.target.value)} /></div>}
       {browsing && <SkillCatalogView search={search} onAdded={fetchSkills} />}
       {!browsing && <div className="skills-tabs">
         {(['all', 'human', 'self', 'manual', 'catalog'] as const).map((t) => (
@@ -1949,6 +2017,7 @@ function SkillsPanel({ collapsed, panelRef, initialSearch = '' }: {
       </div>}
       {error && <div className="tl-detail tone-error" style={{ padding: '6px 12px' }}>{error}</div>}
       {!browsing && <div className="skills-list">
+        {filtered.length > 0 && <div className="sk-thead" aria-hidden="true"><span>Skill</span><span>From</span><span>Applies to</span></div>}
         {creating && (
           <div className="skill-card expanded">
             <div className="skill-edit">
@@ -1972,8 +2041,8 @@ function SkillsPanel({ collapsed, panelRef, initialSearch = '' }: {
           const isOpen = openId === sk.skill_id
           const missing = missingSections(isOpen ? draft.text : sk.rule, sections)
           return (
-            <div key={sk.skill_id} className={`skill-card${isOpen ? ' expanded' : ''}`}>
-              <div className="skill-card-top" onClick={() => open(sk)}>
+            <div key={sk.skill_id} id={`sk-${sk.skill_id}`} className={`skill-card${isOpen ? ' expanded' : ''}`}>
+              <div className="skill-card-top sk-row" onClick={() => open(sk)}>
                 <div className="skill-info">
                   <div className="skill-name">
                     {sk.name}
@@ -1986,10 +2055,9 @@ function SkillsPanel({ collapsed, panelRef, initialSearch = '' }: {
                     {sk.approval === 'rejected' && <span className="skill-badge" title="A team admin kept it in the project it was learned in">kept in its project</span>}
                   </div>
                   <div className="skill-desc">{sk.description}</div>
-                  <div className="skill-meta">{sk.origin === 'catalog' && sk.source?.source_name
-                    ? `${sk.source.source_name} · ${sk.source.license}`
-                    : `${SKILL_ORIGIN_LABELS[sk.origin] ?? sk.origin}${sk.source_experiment ? ` · ${sk.source_experiment}` : ''}`}</div>
                 </div>
+                <span className="sk-col">{skillFrom(sk, names)}</span>
+                <span className="sk-col">{skillAppliesTo(sk, names)}</span>
               </div>
               {isOpen && sk.origin === 'catalog' && (
                 <div className="skill-edit">
@@ -2481,13 +2549,14 @@ function CampaignChatView({
       <div className="header">
         <div className="header-title">
           {campaign?.name || campaignId}
+          {/* the question itself heads the Overview; here, one line of it */}
           {campaign?.objective && campaign.name !== campaign.objective && (
-            <div className="header-sub">{campaign.objective}</div>
+            <div className="header-sub pj-oneline" title={campaign.objective}>{campaign.objective}</div>
           )}
         </div>
         {experiments.length > 0 && (
           <span className="badge" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--fg-muted)' }}>
-            {experiments.length} exp
+            {experiments.length} run{experiments.length === 1 ? '' : 's'}
           </span>
         )}
         {campaign?.sharing && (
@@ -2534,8 +2603,10 @@ export default function Home() {
   const [startingNew, setStartingNew] = useState(false)
   const [page, setPage] = useState<MainPage>(() => {
     const p = new URLSearchParams(window.location.search).get('page')
-    return p === 'library' || p === 'memory' || p === 'brainstorm' ? p : null
+    const known: MainPage[] = ['library', 'memory', 'brainstorm', 'chat', 'skills', 'brief', 'feed', 'feed-news', 'feed-papers', 'sources', 'connectors']
+    return known.includes(p as MainPage) ? p as MainPage : p === 'notes' ? 'memory' : null
   })
+  setCurrentPage(page)               // Connectors takes you back here once something is connected
   // a paper open in the reader, over whatever page it was opened from
   const [reading, setReading] = useState<ReadRequest | null>(() => {
     // a paper or page asked for in the address (the browser's side panel: /?read=<id>&quote=<words>)
@@ -2568,6 +2639,13 @@ export default function Home() {
     pageNow.current = page
     if (page !== 'brainstorm' && readingDocked) setReading(null)
   }, [page, readingDocked])
+  // the chat the Chat page shows (from the sidebar's Chat group: a chat, a side chat in it, or a new one)
+  const [chatOpen, setChatOpen] = useState<ChatOpen>({ chat: null, n: 0 })
+  useEffect(() => {
+    const open = (e: Event) => { setChatOpen({ ...(e as CustomEvent<Omit<ChatOpen, 'n'>>).detail, n: Date.now() }); setPage('chat') }
+    window.addEventListener('aurora:open-chat', open)
+    return () => window.removeEventListener('aurora:open-chat', open)
+  }, [])
   // the space the brainstorm page opens on (a project's, from its tab bar; else your own)
   const [bsSpace, setBsSpace] = useState<string | null>(null)
   // what the person said on the start page, for the Mentor to take up
@@ -2619,6 +2697,11 @@ export default function Home() {
   const helpPanelRef = useRef<HTMLDivElement>(null)
   // the brainstorm page has its own list of spaces and conversations
   const sidebarCollapsed = false        // the sidebar is the navigation now: always there
+  // narrowed to its icons: by default on the brainstorm (its own three columns), else open; each remembered
+  const [rails, setRails] = useState<{ brainstorm: boolean; other: boolean }>(() => {
+    try { return { brainstorm: true, other: false, ...JSON.parse(localStorage.getItem('pippin.sidebarRail') || '{}') } }
+    catch { return { brainstorm: true, other: false } }
+  })
 
   // Sync URL → state on URL change
   useEffect(() => {
@@ -2747,17 +2830,25 @@ export default function Home() {
   }, [fetchCampaigns, openProject])
   useEffect(() => {
     const page = (e: Event) => setPage((e as CustomEvent<MainPage>).detail)
+    // a project, or one of its runs, from a page that is not the project's (the Feed's pages)
+    const run = (e: Event) => {
+      const { campaignId, runId } = (e as CustomEvent<{ campaignId: string; runId?: string }>).detail
+      setStartingNew(false); setPage(null)
+      if (runId) openRun(campaignId, runId); else openProject(campaignId)
+    }
     const dup = (e: Event) => { duplicateExample((e as CustomEvent<string>).detail) }
     const changed = () => { fetchCampaigns() }
     window.addEventListener('aurora:open-page', page)
+    window.addEventListener('aurora:open-run', run)
     window.addEventListener('aurora:duplicate-example', dup)
     window.addEventListener('aurora:projects-changed', changed)
     return () => {
       window.removeEventListener('aurora:open-page', page)
+      window.removeEventListener('aurora:open-run', run)
       window.removeEventListener('aurora:duplicate-example', dup)
       window.removeEventListener('aurora:projects-changed', changed)
     }
-  }, [duplicateExample, fetchCampaigns])
+  }, [duplicateExample, fetchCampaigns, openRun, openProject])
   const helpAction = (action: string) => {
     if (action === 'demo') runDemo()
     else if (action === 'start') goHome()
@@ -2874,13 +2965,14 @@ export default function Home() {
   const activeCampaign = campaigns.find((c) => c.campaign_id === activeCampaignId) || null
   // someone with a project of their own starts on Today; a newcomer, on the start conversation
   const hasWork = campaigns.some((c) => !c.example)
+  const counts = useNavCounts()
   const navProps: NavProps = {
     helpOpen, onToggleHelp: () => setHelpOpen((o) => !o), page, onOpenPage: setPage,
     onHome: goHome, atHome: !page && !activeCampaignId, helpBadge: ob ? ob.checklist.filter((c) => !c.done).length : 0,
     onSearch: () => setPaletteOpen(true),
   }
   const runName = activeExperimentId ? experimentName(experiments.find((e) => e.run_id === activeExperimentId)) || activeExperimentId : ''
-  const where = page === 'library' ? 'the Library' : page === 'memory' ? 'their notebook' : page === 'brainstorm' ? 'a brainstorm'
+  const where = page === 'library' ? 'the Library' : page === 'memory' ? 'their notebook' : page === 'brainstorm' ? 'a brainstorm' : page === 'chat' ? 'a chat with Pip'
     : page === 'team' ? 'the team page' : activeCampaign ? `the project “${activeCampaign.name}”${runName ? `, its run “${runName}”` : ''}` : ''
   const paletteGo: PaletteGo = {
     page: (p) => { setStartingNew(false); setPage(p) },
@@ -2903,6 +2995,13 @@ export default function Home() {
         activeExperimentId={activeExperimentId}
         experiments={experiments}
         collapsed={sidebarCollapsed}
+        rail={page === 'brainstorm' ? rails.brainstorm : rails.other}
+        onToggleRail={() => setRails((r) => {
+          const k = page === 'brainstorm' ? 'brainstorm' : 'other'
+          const next = { ...r, [k]: !r[k] }
+          try { localStorage.setItem('pippin.sidebarRail', JSON.stringify(next)) } catch { /* private window */ }
+          return next
+        })}
         sidebarRef={sidebarRef}
         onSelectCampaign={selectCampaign}
         onNewProject={() => {
@@ -2921,6 +3020,11 @@ export default function Home() {
         onOpenFiles={setFilesFor}
         onShare={setSharing}
         nav={<SidebarNav {...navProps} />}
+        chats={<ChatSidebar active={page === 'chat'} />}
+        feed={<FeedLinks {...navProps} waiting={counts.waiting} atBrief={!page && !activeCampaignId && hasWork && !startingNew} />}
+        knowledge={<KnowledgeLinks {...navProps} counts={counts} />}
+        waiting={counts.waiting}
+        onNewQuestion={() => { goHome(); setStartingNew(true) }}
         foot={<SidebarFoot {...navProps} />}
       />
       {sharing && <ShareDialog campaignId={sharing.campaign_id} projectName={sharing.name}
@@ -2942,7 +3046,7 @@ export default function Home() {
         />
       )}
 
-      <ResizeHandle targetRef={sidebarRef} side="right" />
+      {!(page === 'brainstorm' ? rails.brainstorm : rails.other) && <ResizeHandle targetRef={sidebarRef} side="right" />}
 
 
       <div className="main" style={{ position: 'relative' }}>
@@ -2966,16 +3070,21 @@ export default function Home() {
           onOpenProject={(cid) => { setPage(null); openProject(cid) }} onOpenRun={(cid, rid) => { setPage(null); openRun(cid, rid) }}
           onOpenSkill={(name) => { setSkillQuery(name); setPage('skills') }} /></div>}
         {view === 'memory' && <NotebookView onOpenRun={(cid, rid, report) => { if (report) reportFor = rid; setPage(null); openRun(cid, rid) }} />}
+        {view === 'chat' && <ChatView open={chatOpen} onOpenProject={(cid) => { setPage(null); selectCampaign(cid) }} />}
         {view === 'brainstorm' && <BrainstormView initialSpace={bsSpace ?? activeCampaignId}
           opening={bsOpening} onOpeningSent={() => setBsOpening(null)}
           reader={reading && readingDocked ? reading : null} onCloseReader={() => setReading(null)} onOpenProject={(cid) => { setPage(null); selectCampaign(cid) }}
           onOpenLibrary={() => setPage('library')} />}
         {view === 'library' && <LibraryView onOpenProject={(cid) => { setPage(null); selectCampaign(cid) }} />}
+        {view === 'brief' && <BriefHub />}
+        {view === 'feed' && <ProjectUpdates />}
+        {view === 'feed-news' && <NewsDaily />}
+        {view === 'feed-papers' && <PaperDaily />}
+        {view === 'sources' && <SourcesPage />}
+        {view === 'connectors' && <ConnectorsPage />}
         {view === 'examples' && <ExamplesView onOpen={(cid, run) => { setPage(null); openRun(cid, run) }} onDemo={runDemo}
           onDuplicated={async (cid, brief) => { await fetchCampaigns(); setPage(null); toProject(cid, { draft: brief, tab: 'project' }); openProject(cid) }} />}
-        {view === 'welcome' && hasWork && !startingNew && (
-          <TodayView onOpenRun={openRun} onNewQuestion={() => setStartingNew(true)} />
-        )}
+        {view === 'welcome' && hasWork && !startingNew && <BriefHub />}
         {view === 'welcome' && (!hasWork || startingNew) && (
           <WelcomeView onSend={handleNewProject} onOpenRun={openRun} onOpenExample={() => openExample(true)}
             onBrainstorm={(opening) => { setBsOpening(opening); setBsSpace(null); setPage('brainstorm') }} />

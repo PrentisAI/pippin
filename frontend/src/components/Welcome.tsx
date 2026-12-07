@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, describeError } from '../api/client'
 import type { SetupStatus } from '../types'
+import { ReachSkills } from './feed/daily/AgentReach'
 
 /** Research briefs to start from: the parts in [brackets] are yours to fill in. */
 export const TEMPLATES: { id: string; title: string; blurb: string; phases: string; text: string }[] = [
@@ -41,6 +42,12 @@ export function SetupCard({ onDemo }: { onDemo: () => void }) {
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   useEffect(() => { api.setup.get().then((x) => { setS(x); setOpen(!x.ready) }).catch(() => {}) }, [])
+  const installing = !!s?.checks.some((c) => c.action === 'installing')
+  useEffect(() => {          // an install from the list: check until it is done
+    if (!installing) return
+    const t = setInterval(() => { api.setup.get().then(setS).catch(() => {}) }, 5000)
+    return () => clearInterval(t)
+  }, [installing])
   const run = async (what: string, fn: () => Promise<SetupStatus | void>) => {
     setBusy(what)
     setError(null)
@@ -77,6 +84,15 @@ export function SetupCard({ onDemo }: { onDemo: () => void }) {
                 )}
                 {c.action === 'pull' && <button className="btn-sm lit-btn" disabled={busy !== null} onClick={() => run('pull', () => api.setup.pull())}>{busy === 'pull' ? 'Pulling (a few minutes)…' : 'Pull it now'}</button>}
                 {c.action === 'settings' && <button className="link-btn" onClick={() => window.dispatchEvent(new CustomEvent('aurora:open-panel', { detail: 'settings' }))}>Open Settings</button>}
+                {c.key === 'agent_reach' && (c.action === 'install' || c.action === 'installing') && (
+                  <div className="bs-row setup-reach">
+                    <button className="btn-sm lit-btn" disabled={busy !== null || c.action === 'installing'} onClick={() => run('reach', () => api.setup.installAgentReach())}>
+                      {c.action === 'installing' ? 'Installing… (a minute or two)' : 'Install'}</button>
+                    {c.note && <span className="lit-sub">{c.note}</span>}
+                  </div>
+                )}
+                {c.key === 'agent_reach' && c.error && c.action === 'install' && <div className="lit-sub">The last try failed: {c.error.slice(-200)}</div>}
+                {c.key === 'agent_reach' && c.ok && (c.skills?.length ?? 0) > 0 && <ReachSkills places={c.skills ?? []} onChanged={() => run('check', () => api.setup.get())} />}
               </div>
             </li>
           ))}

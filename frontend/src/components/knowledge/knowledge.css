@@ -1,0 +1,70 @@
+/* Knowledge pages (Skills, Notes): the prototype's page header, review cards, the skills table and the notes list. */
+.kn-head { padding: 6px 24px 4px; display: grid; gap: 10px; }
+.kn-head h1, .kn-page h1 { margin: 0; font-family: 'Newsreader', var(--font-serif, Georgia), serif; font-weight: 400; font-size: 30px; letter-spacing: -0.015em; line-height: 1.15; color: var(--fg-bright); }
+.kn-err { margin: 0; font-size: 13px; color: var(--red, #c0432b); }
+.kn-review { border: 1px solid var(--border); border-left: 3px solid var(--decide); border-radius: 12px; padding: 14px 16px; background: var(--bg-raised); display: grid; gap: 6px; }
+.kn-review h3 { margin: 0; font-size: 15.5px; font-weight: 600; color: var(--fg-bright); }
+.kn-review p { margin: 0; font-size: 13.5px; color: var(--fg); line-height: 1.5; }
+.kn-review-meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 12.5px; color: var(--fg-muted); }
+.kn-pill { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--decide-soft); color: var(--decide); }
+.kn-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.kn-btn { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--fg-bright); cursor: pointer; white-space: nowrap; }
+.kn-btn:hover { background: var(--bg-hover, var(--bg-raised)); }
+.kn-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.kn-btn:disabled { opacity: .5; cursor: default; }
+.kn-btn.on { background: var(--fg-bright); border-color: var(--fg-bright); color: var(--bg); }
+
+/* the skills as a table: Skill · From · Applies to */
+.sk-thead, .sk-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 190px) minmax(0, 150px); gap: 14px; align-items: start; }
+.sk-thead { padding: 8px 14px 6px; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-dim); border-bottom: 1px solid var(--border-subtle); }
+.sk-row .sk-col { font-size: 13px; color: var(--fg-muted); line-height: 1.45; padding-top: 1px; overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  .sk-thead { display: none; }
+  .sk-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .kn-head { padding: 6px 14px 4px; }
+  .kn-head h1, .kn-page h1 { font-size: 25px; }
+}
+
+/* Notes: one list of run records, clips and your notes */
+.kn-page { max-width: 760px; margin: 0 auto; padding: 22px 28px 60px; display: grid; gap: 18px; min-width: 0; color: var(--fg); }
+.kn-crumbs { font-size: 12.5px; color: var(--fg-dim); }
+.kn-hub { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; }
+.kn-hub > div:first-child { display: grid; gap: 6px; min-width: 0; }
+.kn-filters { display: grid; gap: 8px; }
+.kn-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.kn-chip { font: inherit; font-size: 12.5px; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--border); background: none; color: var(--fg-muted); cursor: pointer; }
+.kn-chip:hover { color: var(--fg-bright); }
+.kn-chip.on { background: var(--fg-bright); border-color: var(--fg-bright); color: var(--bg); }
+.kn-list { display: grid; }
+.kn-calm { margin: 6px 0; color: var(--fg-muted); font-family: 'Newsreader', Georgia, serif; font-size: 17px; line-height: 1.5; }
+.kn-card { display: grid; gap: 10px; padding: 22px 0; border-top: 1px solid var(--border-subtle); min-width: 0; }
+.kn-card:first-child { border-top: 0; padding-top: 4px; }
+.kn-nk { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--fg-dim); }
+.kn-kind { font-weight: 600; letter-spacing: .06em; text-transform: uppercase; font-size: 11.5px; color: var(--fg-muted); }
+.kn-card h3 { margin: 0; font-family: 'Newsreader', Georgia, serif; font-weight: 400; font-size: 23px; line-height: 1.25; letter-spacing: -0.015em; color: var(--fg-bright); overflow-wrap: anywhere; }
+.kn-dek { margin: 0; font-size: 15px; line-height: 1.6; color: var(--fg); overflow-wrap: anywhere; }
+.kn-rec { margin: 0; display: grid; gap: 6px; }
+.kn-rec > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; }
+.kn-rec dt { font-size: 12.5px; color: var(--fg-dim); padding-top: 2px; }
+.kn-rec dt.you { color: var(--fg-bright); font-weight: 600; }
+.kn-rec dd { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--fg); overflow-wrap: anywhere; }
+.kn-foot { margin: 0; font-size: 12.5px; color: var(--fg-dim); }
+.kn-foot:empty { display: none; }
+.kn-clip { margin: 0; padding: 2px 0 2px 16px; border-left: 2px solid var(--border); }
+.kn-clip p { margin: 0; font-family: 'Newsreader', Georgia, serif; font-size: 18px; line-height: 1.5; color: var(--fg-bright); overflow-wrap: anywhere; }
+.kn-clip cite { display: block; margin-top: 6px; font-style: normal; font-size: 12.5px; color: var(--fg-dim); }
+.kn-mine { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--fg); }
+.kn-mine b { display: block; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-dim); margin-bottom: 2px; }
+.kn-acts { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+.kn-q { font: inherit; font-size: 13.5px; border: 0; background: none; padding: 0; color: var(--fg-muted); cursor: pointer; white-space: nowrap; }
+.kn-q.strong { color: var(--fg-bright); font-weight: 600; }
+.kn-q:hover { text-decoration: underline; }
+.kn-back { font: inherit; font-size: 13px; border: 0; background: none; padding: 14px 28px 0; color: var(--fg-muted); cursor: pointer; text-align: left; }
+.kn-back:hover { color: var(--fg-bright); }
+.kn-detail { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; background: var(--bg); }
+@media (max-width: 720px) {
+  .kn-page { padding: 16px 14px 40px; }
+  .kn-hub { flex-direction: column; }
+  .kn-rec > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .kn-back { padding: 12px 14px 0; }
+}

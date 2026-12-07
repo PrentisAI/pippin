@@ -789,6 +789,11 @@ class AuroraConfig(_Section):
                     "no Docker. The mock models replay a scripted materials-science study whatever "
                     "the objective; use it to try the pipeline and in tests.",
     )
+    based_on: list[str] = Field(
+        default_factory=list,
+        description="Runs of the same project this run builds on (their IDs). Their results are summarised into the "
+                    "objective when the run starts; the list itself is kept for the project page.",
+    )
     inputs: list[str] = Field(
         default_factory=list,
         description="Files or directories the agents should work with (data, code, papers). They are "

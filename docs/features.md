@@ -5,7 +5,7 @@ feature does, how you reach it, and the settings that matter; the linked pages g
 
 | Area | In short |
 |---|---|
-| [Getting started](#getting-started) | quickstart, offline demo, a start page you talk to, Today, examples, tour, help |
+| [Getting started](#getting-started) | quickstart, offline demo, a start page you talk to, the Briefing, examples, tour, help |
 | [Projects and experiments](#projects-and-experiments) | a project chat that drafts a proposal; one experiment = one campaign |
 | [The research cycle](#the-research-cycle) | ideation → screening → planning → pre-flight → research → analysis → writing, with follow-up rounds |
 | [Oversight](#oversight-auditors-and-you) | milestone auditor, live auditor, human gates, front desks you talk to while it works |
@@ -13,6 +13,7 @@ feature does, how you reach it, and the settings that matter; the linked pages g
 | [Compute](#compute) | one container per run, SLURM or an SSH GPU machine, agents that pause while jobs run |
 | [Skills](#skills) | know-how carried between runs, learned from runs and from your corrections |
 | [Literature and the Library](#literature-and-the-library) | real papers only, every reference checked |
+| [Chat with Pip](#chat-with-pip) | an ordinary chat; side chats from any message; bring back what helped, or nothing; undo; an overview canvas |
 | [Brainstorm](#brainstorm) | Skeptic, Methods, Librarian and Mentor; ideas as arguments; drafts and your own versions |
 | [Zoom out, zoom in](#zoom-out-zoom-in) | a map of a field as a chain; a deep read of a paper in twelve questions |
 | [Reading with Pippin](#reading-with-pippin) | a paper or page with notes in the margin, Pippin's notes and figures, gaps to write in, clips |
@@ -20,6 +21,7 @@ feature does, how you reach it, and the settings that matter; the linked pages g
 | [Zotero](#zotero) | two-way sync, annotations both ways, and a Zotero 7 plugin |
 | [The shared notebook](#the-shared-notebook) | a page per run, clips, long notes; everything you save, kept by claim |
 | [Where you read and write](#where-you-read-and-write) | browser extension, Overleaf, macOS orb, Obsidian, voice |
+| [Connectors](#connectors) | every account, key and tool Pippin connects to, set up on one page |
 | [What Pippin may write](#what-pippin-may-write) | every write into your tools off by default, logged, undoable |
 | [Accounts and sharing](#accounts-and-sharing) | sign-in, roles, sharing, own keys, confidential projects, team rules |
 | [Notifications](#notifications) | WeCom, Feishu, Slack, WeChat, webhooks; answer decisions from the phone; talk to Pippin in Feishu, WeCom, Slack or WhatsApp, typed or spoken |
@@ -38,7 +40,7 @@ feature does, how you reach it, and the settings that matter; the linked pages g
 | **`aurora doctor`** | Checks Claude Code, Docker, the API key and a config. Every campaign runs the same checks at start and stops with instructions if something is missing. |
 | **`aurora init`** | Writes a commented starter `aurora.yaml`. |
 | **A start page you talk to** | *What would you like to do?* — start an experiment, work out the question with the Mentor, or see how it works. It sets the machine up for that one thing at a time: the model key (pasted and checked), Claude Code (installed in the background), Docker (you install it; the page notices, or takes the path of `docker`). With a key, what you type is read by a model, so *no idea yet* brings the Mentor rather than a project. Kept in this browser. |
-| **Today** | Home once you have a project: one sentence on how things stand; what waits for you from every project, answered in place (decisions, what the notebook flagged, skills to approve); what changed since yesterday; the papers most worth reading; a box to ask Pippin. **New question** goes back to the start conversation. |
+| **Briefing** | Home once you have a project: the front page of the Feed. Three ways in (project updates, the paper daily, the news daily, each with how much it holds), what waits for you, the paper to read first, the news most worth your time, each project's last steps and next one; **Past editions**. **+ New question** goes back to the start conversation. |
 | **Examples** | Finished runs to look at, read-only: *Citi Bike usage patterns* (a real run, with a screening decision and the live auditor stopping the agent) and the scripted demo. **Duplicate** makes a project of your own with the same question. Each person can hide them; an admin can withdraw one. |
 | **The tour** | Three chapters of spotlights: *A finished run*, *Around Pippin* (every place in the left bar, ⌘K included), *Your own research*. Arrow keys move, Esc ends. |
 | **⌘K** | On any page: ask Pippin about what you are looking at (the project, the run, the selected text), or jump to a page, project, run, report, conversation or skill. |
@@ -52,8 +54,13 @@ See [Installation](getting-started/installation.md), [Your first campaign](getti
 ## Projects and experiments
 
 - **A project** groups related experiments. Type what you want to investigate on the start page to create one. It
-  opens as a document (**Overview**): its question, where it stands, what waits for you, what its runs found (their
-  claims and how they stand) and its runs; **Chat**, **Literature** and **Compare** are tabs.
+  opens as a document (**Overview**): its question as the title, a line on where it stands, what waits for you, a
+  board of what its runs found (*Supported*, *Tentative*, *Refuted or in doubt*, each claim with its run) and its runs
+  (direction, status, cost, based on). Tabs: **Runs** (with **Compare** and **New run**), **Thinking** (linked chats
+  and the brainstorm; where a project with no run opens), **Reading**, **Notes** and **Chat**.
+- **A run's page** leads with its direction, four meters (status, cost against its limit, time, how decisions are
+  made) and a seven-phase rail; a decision it waits for comes right under them.
+- **Planning a run**: the latest proposal card sits beside the project's conversation and changes as you talk.
 - **The project front desk** asks what is unclear, then shows a **proposal card**: the instruction the agents
   will get, a summary, and the phases to run. On the card you can:
   - tick or untick phases, choose *Round table* or *Independent* ideation, set the budget (US$20 by default;
@@ -247,7 +254,10 @@ See [Sandbox and security](guide/sandbox.md) and [GPU jobs](guide/cluster-jobs.m
   decision does not).
 - **From the agents' runs**: after every job and every passed phase, up to three procedures or diagnosed failures
   are proposed, or revisions of existing skills.
-- **Written by you**: in the *Skills* panel (from a template), with `aurora skills add`, or as files in
+- **The Skills page** (Knowledge → Skills): how many skills came from your corrections, the agents' runs, shared
+  catalogs and your own hand; the skills waiting for an admin, each with *Add to all projects*, *Only its project*
+  and *Edit first*; then every skill with where it came from and which projects it applies to.
+- **Written by you**: on the *Skills* page (from a template), with `aurora skills add`, or as files in
   `skills_dirs`.
 - **You decide**: each proposal is a card (a revision side by side with the current text); *Edit first*, choose
   where it applies (this run, this project, selected projects, all projects), *Add* or *Dismiss*. A team rule can
@@ -279,6 +289,19 @@ See [Skills](concepts/skills.md).
   page** takes any link; *Saved* lists both, with a *Pages* filter; **Search** the indexes; the **feed** (below).
 
 See [Literature](concepts/literature.md).
+
+## Chat with Pip
+
+| Feature | What it does |
+|---|---|
+| **A chat** | **Chat** in the left bar, **+ New chat**: talk to Pip like any chat; Pip names it after your first message. On its own, or linked to a project (Pip then reads its runs and papers). **You lead** (Pip asks and challenges) or **Pip leads** (it pushes ahead and suggests side chats). |
+| **Side chats** | **↳ Side chat** on any message opens a side conversation on the right while the main one stays put; side chats can have their own. Each shows, in grey, the conversation it grew from (two messages, or all of it across every level); Pip sees exactly that plus the side chat. Rename by clicking the title. |
+| **Bring back, or not** | **↩ Bring to …** on one message (messages brought one after another share a card), **Bring back a summary** (Pip drafts, you edit), or **Bring back everything** (one folded card). To where the side chat started, or **change** to any other chat. Pip then picks its earlier question back up. Statuses: *3 messages*, *brought back ✓*, *brought back · 2 more since*. |
+| **Undo, not dialogs** | Every bring-back, **Remove** (on a brought-back card; the side chat is untouched) and **Hide** (a side chat) shows **Undo** for five seconds. Hidden side chats stay in Overview and behind *N hidden*. Nothing is deleted. |
+| **Overview** | The conversation as a canvas: a card per chat, a row per message, lines to where side chats started, dashed arrows for what was brought back. Drag, scroll, zoom, Fit; click a row to jump to it. |
+| **In the left bar** | Your chats, each with its side chats indented under it (✓ when all brought back, the open one in bold); on a phone, the chats only. |
+
+See [Chat with Pip](guide/chat.md).
 
 ## Brainstorm
 
@@ -367,6 +390,12 @@ See [Reading with Pippin](concepts/literature.md#reading-with-pippin).
 
 - New papers, posts, blogs and discussions from the people and sources you follow, ranked against every project
   you can see, each with **Why for <project>** and how well it fits.
+- **Five pages in the left bar's Feed group**: the **Briefing** (the front page), **Project updates**, the **News
+  daily** (three sentences *In short* with numbered jumps, the items worth your time, the rest one line each), the
+  **Paper daily** (the paper to read first, then the rest by project) and **Sources**.
+- **Tell Pip** what you want from a daily in your own words, as a short conversation. Pip asks what it needs to
+  know, with quick replies. A draft of changes (a topic, a source, when it is written, quiet days) updates every
+  turn and is applied only when you apply it. Undo is on Pip's *Done* message.
 - **People**: by name (pick the right one among namesakes), profile link, ORCID or handle; Pippin searches the web
   for their places (homepage, blog, X, Bluesky, Mastodon, OpenAlex, arXiv, GitHub, their YouTube channel, talks),
   checks each one and shows each step as it goes; you choose what to follow (papers, posts, blog, code, videos,
@@ -382,9 +411,22 @@ See [Reading with Pippin](concepts/literature.md#reading-with-pippin).
 - **Sources**: arXiv (every new paper in your categories), HF Daily Papers and X (read by the browser extension
   as you; a post linking a paper adds who posted it to that paper) by default; more on demand. A paper seen in
   several places is one item with all its signals.
+- **Sources page**: only what to read. One line says which connections Pip reads through (X through the extension;
+  Bilibili, Xiaohongshu, YouTube and Reddit through Agent Reach), with their logins in Connectors and a flag when
+  one needs you; **What you're into lately**, a list in
+  your own words that Pip turns into searches you can see, drop, add to, pause or edit; **What Pip did lately**,
+  each read and search of the last round with what it found; papers, when Pip writes, and the forums you name
+  (*Connect Reddit, then follow* when that site is not connected). Every change can be undone.
+- **More sources through Agent Reach** (optional, installed from Connectors with one click): Reddit, V2EX and
+  Xiaohongshu; X searches when the extension has not read X lately; and the subtitles or transcripts of the videos
+  and podcast episodes the feed picks, so the briefing says what they cover. Each site's state, **Add**/**Remove**,
+  and **Log in** (you log in in its own browser; Pippin never handles passwords). Login sites are asked at most once
+  per refresh period.
 - **A briefing twice a day**, chosen and written up by a model: what bears on your work and what your field is
   talking about, each item with what it does, why it is worth your time and its links, in English or Chinese, to
-  your chat app or a notification channel; reply **read 2** in the chat app to read one with Pippin.
+  your chat app or a notification channel; reply **read 2** in the chat app to read one with Pippin. **Past editions**
+  on the Briefing page keeps the last two weeks of them, with read, save and not-interested on each item, and writes
+  one on demand.
 
 See [The feed](guide/feed.md).
 
@@ -404,7 +446,9 @@ See [Zotero](guide/zotero.md).
 
 ## The shared notebook
 
-The **Notebook** page holds a **page for every run**, written from the run (the idea, the hypothesis and what
+The **Notes** page (Knowledge → Notes) lists, in one stream filtered by kind and project, a short **record of every
+run** (its idea, hypothesis, what it expected and what it found, how the hypothesis held), your clips and your notes;
+each opens in full. It holds a **page for every run**, written from the run (the idea, the hypothesis and what
 would refute it, why it was worth trying, what it expected set against what it found, then your notes), your
 **clips** (passages cut from papers with their page and your words), **notes** written at length (a clip goes in
 as the piece of the page, set side by side with others), and everything you save.
@@ -427,13 +471,21 @@ unit** with several sources, each with its own words found again in a snapshot; 
 | **In a brainstorm** | **Bring to a brainstorm** as evidence; in your private brainstorms the Librarian and the Skeptic search your notebook themselves. |
 | **This week** | A weekly report: what merged, new units and conflicts, what changed your view, your answers, what to archive. |
 | **Interruptions** | Only an experiment **waiting for your decision**, a **retraction** of a paper you rely on (memory, Library, a manuscript you checked; OpenAlex and Crossref daily), or a new paper that **overlaps** a question you settled with its plan or a manuscript you checked (at most two overlaps a day, quiet hours respected). Banner, orb dot, notifications; **Not worth interrupting me for** moves that kind to the digest. |
-| **Your own notes** | An Obsidian vault (or any Markdown folder) read by the console or sent by the plugin; claims marked as yours; a paper disagreeing with your note shown first; edited notes re-read, deleted ones removed. |
+| **Your own notes** | An Obsidian vault (or any Markdown folder) read by the console or sent by the plugin, or the Notion pages you share; claims marked as yours; a paper disagreeing with your note shown first; edited notes re-read, deleted ones removed. |
 | **Copy as Markdown** | Any unit, with its sources' words and conflicts, for any note app. |
 | **Forget** | Take a saved thing out (**forget** in the list of what you saved; units left without a source go too). |
 | **Language** | Explanations in the language of what you read, Chinese, or English. |
 | **Personal** | Only you see your notebook. |
 
-See [The shared notebook](concepts/memory.md).
+**Notes and Notion.** With Notion connected, the pages you share with its integration (a lab notebook, meeting
+notes, a reading list) show up in Notes as **From Notion** cards, with their own filter: the title, the start of the
+page, where it sits in Notion, **Open in Notion ↗**, and the run, project and Library papers it names. They are read
+only (you edit them in Notion), looked up again every two hours or with **Check now**, and read into the notebook so
+Chat and the Reader use them. Your own notes go under the page you chose, as far as Connectors › Notion allows:
+**Send to Notion** on each note (*When I do it*), or a little after each change (*Also on its own*). A strip under the
+Notes header says what is connected, or offers **Connect Notion**.
+
+See [The shared notebook](concepts/memory.md) and [Connectors](guide/connectors.md#notion).
 
 ## Where you read and write
 
@@ -515,15 +567,26 @@ See [Browser extension and desktop app](guide/extension-and-desktop.md) and [Voi
 ### Connecting entry points
 
 Without accounts nothing beyond the console's address; with accounts a **device token** per entry point (Notebook
-page → *How things come in on their own* → **Make a token**), revocable, with when it was last used.
+Connectors → Browser extension → **Make a token**), revocable, with when it was last used.
+
+## Connectors
+
+- One page, at the bottom of the left bar, for everything Pippin connects to: the accounts Pip reads through (X,
+  Xiaohongshu, Bilibili, YouTube, Reddit), Zotero, Obsidian, Notion, the browser extension, Overleaf, the chat apps
+  (Feishu, WeCom, Slack, WhatsApp), the OpenRouter key, a GPU machine over SSH, Agent Reach, Claude Code and Docker.
+- Each row: what it lets Pip do, *Used by*, and **Connected**, **Needs you** (red, pinned to the top, counted in the
+  left bar) or **Not connected**. **Manage** shows what Pip may read and write there, the last thing it did, and
+  **Disconnect**; **Connect** is a few steps. Elsewhere you only use them, with a link here when one is not set up.
+  See [Connectors](guide/connectors.md).
 
 ## What Pippin may write
 
 - Reading your pages, Zotero, notes and manuscripts needs no permission; **every kind of write is off** until you
-  change it under the account button → **What Pippin may write**.
+  change it in **Connectors**, on the connector it belongs to.
 - Levels: **Off** (you get what it would write, to copy), **When I do it**, **Also on its own**.
 - Kinds: save papers and PDFs to Zotero; write notes on Zotero items; send PDF notes as Zotero annotations; mark
-  items to read; insert citations in Overleaf; add `.bib` entries; create notes in Obsidian; append to a note.
+  items to read; insert citations in Overleaf; add `.bib` entries; create notes in Obsidian; append to a note; write
+  your notes, and what you keep from a paper, as Notion pages.
 - **Every write is logged** with what undoing it takes; Zotero writes are undone from the log, others say how
   (⌘Z in Overleaf, the note in Obsidian). Changing a manuscript's text is never offered.
 
@@ -602,5 +665,5 @@ In a terminal, decisions are asked at the prompt. See [Command line](guide/cli.m
 - The notebook is personal; sharing idea units with a team comes later.
 - Embeddings come from an API (OpenRouter `text-embedding-3-large`); a local model may follow.
 - Mobile entry points (headphones, lock screen) come after the desktop.
-- Notion is not connected; Logseq works as a Markdown folder.
+- Logseq works as a Markdown folder; it has no connector of its own.
 - Writing into Zotero needs a key with write access.

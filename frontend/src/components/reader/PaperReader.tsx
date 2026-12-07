@@ -374,7 +374,7 @@ export default function PaperReader({ req, onClose, docked, full, onToggleFull }
             {z.state === 'ok' && <span className="rd-text-2">[{p.key}] is in your Zotero ({z.library}). Your notes, and the agents’ notes you keep,
               become annotations on its PDF there: same place, same colour. Replies go into the note’s comment. Notes you make in Zotero show up here too.</span>}
             {z.state === 'off' && <span className="rd-text-2">Connect Zotero and your notes become annotations on the paper’s PDF in your library (and the ones you make in Zotero come here).</span>}
-            {z.state === 'writes_off' && <span className="rd-note-warn">Writing to Zotero is off, so these notes stay in Pippin. Turn on “Send the notes you keep on a PDF as Zotero annotations” under the account button → What Pippin may write.</span>}
+            {z.state === 'writes_off' && <span className="rd-note-warn">Writing to Zotero is off, so these notes stay in Pippin. Turn on “Send the notes you keep on a PDF as Zotero annotations” in Connectors → Zotero.</span>}
             {z.state === 'read_only' && <span className="rd-note-warn">Your Zotero key can only read, so these notes stay in Pippin for now. Connect a key that can write and they go to Zotero at the next sync.</span>}
             {(z.state === 'not_in_zotero' || z.state === 'no_pdf') && <span className="rd-note-warn">
               {z.state === 'not_in_zotero' ? 'This paper is not in your Zotero' : 'Your Zotero has this paper but not its PDF'}, so the notes stay in Pippin.

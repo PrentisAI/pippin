@@ -15,10 +15,11 @@ import { FirstTip } from '../onboarding/FirstTip'
 const KINDS: [FeedKind | 'all', string][] = [['all', 'All'], ['paper', 'Papers'], ['post', 'Posts'], ['blog', 'Blogs'], ['code', 'Code'], ['video', 'Videos'], ['discussion', 'Discussions']]
 const SOURCE_ORDER = ['arxiv', 'openalex', 's2', 'hf', 'bluesky', 'mastodon', 'rss', 'x', 'discussion']
 
-/** The Library: today's feed, picked for your projects; what you saved; searching the indexes. */
+/** The Library: what you saved (the default), searching the indexes, checking references, and every new item the
+ *  feed brought in (the dailies under Feed are written from the same items). */
 export function LibraryView({ onOpenProject }: { onOpenProject: (campaignId: string) => void }) {
   const [sub, setSub] = useState<null | 'following' | { person: string } | { find: string }>(null)
-  const [tab, setTab] = useState<'feed' | 'saved' | 'search' | 'refs'>('feed')
+  const [tab, setTab] = useState<'feed' | 'saved' | 'search' | 'refs'>('saved')
   const [feed, setFeed] = useState<FeedView | null>(null)
   const [lib, setLib] = useState<Library | null>(null)
   const [kind, setKind] = useState<FeedKind | 'all'>('all')
@@ -122,25 +123,27 @@ export function LibraryView({ onOpenProject }: { onOpenProject: (campaignId: str
       {/* the title, its buttons and the tabs stay in view while the page scrolls */}
       <div className="lib-top">
       <div className="lib-head">
-        <h1>Library</h1>
+        <div><h1>Library</h1>
+          <p className="lib-sub">Papers and pages you saved, from the feed, the browser extension or Zotero.{lib ? ` ${lib.papers.length} item${lib.papers.length === 1 ? '' : 's'}, ${lib.papers.filter((p) => (p.kind ?? 'paper') === 'paper' && p.found_in.length).length} verified.` : ''}</p></div>
         <div className="bs-row">
           <button className="btn-sm lit-btn" onClick={() => setAdding(true)}>Add a paper or page</button>
           <button className="btn-sm lit-btn" onClick={() => setZotero(true)}>Zotero</button>
         </div>
       </div>
       <div className="team-tabs" role="tablist">
-        <button role="tab" aria-selected={tab === 'feed'} className={tab === 'feed' ? 'on' : ''} onClick={() => setTab('feed')}>Feed</button>
         <button role="tab" aria-selected={tab === 'saved'} className={tab === 'saved' ? 'on' : ''} onClick={() => setTab('saved')}>Saved · {savedCount}</button>
         <button role="tab" aria-selected={tab === 'search'} className={tab === 'search' ? 'on' : ''} onClick={() => setTab('search')}>Search</button>
         <button role="tab" aria-selected={tab === 'refs'} className={tab === 'refs' ? 'on' : ''} onClick={() => setTab('refs')}
           title="Before you submit: whether each reference of a manuscript exists, was retracted, and says what you cite it for">Check references</button>
+        <button role="tab" aria-selected={tab === 'feed'} className={tab === 'feed' ? 'on' : ''} onClick={() => setTab('feed')}
+          title="Every item the feed brought in, with filters; the News and Paper dailies under Feed are written from them">All new items</button>
       </div>
       </div>
       {zotero && <ZoteroDialog onClose={() => { setZotero(false); loadSaved() }} />}
       {adding && <AddToLibrary onClose={() => setAdding(false)} onAdded={() => { loadSaved(); toast({ text: 'Added to your library.' }) }} />}
       {error && <div className="panel-message error" style={{ margin: '8px 0' }}>{error}</div>}
 
-      <div className="fd-cols">
+      <div className={tab === 'feed' ? 'fd-cols' : 'fd-one'}>
         <div className="fd-main">
           {tab === 'feed' && (
             <>
@@ -200,7 +203,7 @@ export function LibraryView({ onOpenProject }: { onOpenProject: (campaignId: str
           {tab === 'refs' && <ReferenceCheck />}
         </div>
 
-        <aside className="fd-side">
+        {tab === 'feed' && <aside className="fd-side">
           <section className="fd-box">
             <div className="fd-box-head"><h3>Following</h3><button className="link-btn" onClick={() => setSub('following')}>Manage</button></div>
             {(feed?.people ?? []).map((p) => (
@@ -234,7 +237,7 @@ export function LibraryView({ onOpenProject }: { onOpenProject: (campaignId: str
               {Object.entries(feed.problems).map(([k, v]) => <div key={k} className="fd-warn">! {v}</div>)}
             </section>
           )}
-        </aside>
+        </aside>}
       </div>
       {toastNode}
     </div>

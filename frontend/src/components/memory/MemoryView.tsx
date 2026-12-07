@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, describeError } from '../../api/client'
 import type { MemFollow, MemQuestion, MemReport, MemSource } from '../../types'
 import { MemoryPanel } from './MemoryPanel'
+import { goConnector } from '../connectors/go'
 
 const PLATFORM: Record<string, string> = {
   paper: 'Paper', arxiv: 'arXiv', zhihu: 'Zhihu', x: 'X', reddit: 'Reddit', xiaohongshu: 'Xiaohongshu', blog: 'Blog',
@@ -36,10 +37,10 @@ export function MemoryView({ embedded = false }: {
           : tab === 'bears' ? <MemoryPanel refreshKey={refresh} bare />
           : <Report />}
         <details className="nb-setup">
-          <summary>How things come in on their own <span className="lit-sub">the extension and the orb, people you follow, your Obsidian notes, the language</span></summary>
-          <Connect />
+          <summary>How things come in on their own <span className="lit-sub">people you follow, the language; the extension and your notes are in Connectors</span></summary>
+          <p className="lit-sub nb-conn">The browser extension, the desktop app and your Obsidian vault are set up in{' '}
+            <button className="link-btn" onClick={() => goConnector('extension')}>Connectors</button>.</p>
           <Follows />
-          <Notes />
           <Settings />
         </details>
       </div>
@@ -168,7 +169,7 @@ function Settings() {
         <select value={lang} onChange={async (e) => { setLang(e.target.value); await api.memory.setSettings(e.target.value) }}>
           <option value="auto">the language of what you read</option><option value="zh">Chinese</option><option value="en">English</option>
         </select></label>
-      <span className="lit-sub">What Pippin may write into Zotero, Overleaf or your notes is set under the account button (all off until you allow it).</span>
+      <span className="lit-sub">What Pippin may write into Zotero, Overleaf or your notes is set in Connectors, per connector (all off until you allow it).</span>
     </section>
   )
 }
@@ -227,8 +228,8 @@ function Follows() {
   )
 }
 
-/** Connecting the browser extension and the desktop app: a token for each, shown once. */
-function Connect() {
+/** Connecting the browser extension and the desktop app: a token for each, shown once. Lives in Connectors. */
+export function DeviceTokens() {
   const [devices, setDevices] = useState<{ device_id: string; name: string; last_used: number | null }[]>([])
   const [name, setName] = useState('')
   const [token, setToken] = useState<string | null>(null)
@@ -250,8 +251,9 @@ function Connect() {
   )
 }
 
-/** Your own notes: an Obsidian vault (or any folder of Markdown files) read by the console, or sent by the plugin. */
-function Notes() {
+/** Your own notes: an Obsidian vault (or any folder of Markdown files) read by the console, or sent by the plugin.
+ *  Lives in Connectors. */
+export function VaultSettings({ onChanged }: { onChanged?: () => void } = {}) {
   const [v, setV] = useState<{ path: string; folders: string; exclude: string; on: boolean; notes: number } | null>(null)
   const [msg, setMsg] = useState('')
   useEffect(() => {
@@ -265,6 +267,7 @@ function Notes() {
     try {
       await api.memory.setVault({ path: v.path.trim(), folders: list(v.folders), exclude: list(v.exclude), on })
       setV({ ...v, on })
+      onChanged?.()
       if (on) { const r = await api.memory.scanVault(); setMsg(`Reading ${r.read} notes now; the rest follow every few minutes.`) }
     } catch (e) { setMsg(e instanceof Error ? e.message : String(e)) }
   }

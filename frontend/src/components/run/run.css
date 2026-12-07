@@ -1,0 +1,31 @@
+/* A run's page (prototype v24): its title, four meters, a quieter line of facts, the phase rail. */
+.run-top { padding: 18px 22px 10px; display: grid; gap: 10px; border-bottom: 1px solid var(--border-subtle); background: var(--bg); }
+.run-h1 { margin: 0; font-family: 'Newsreader', Georgia, serif; font-weight: 400; font-size: 26px; line-height: 1.2; letter-spacing: -0.015em; color: var(--fg-bright); overflow-wrap: anywhere; }
+.run-top .status-strip { border: 0; padding: 0; background: none; }
+.run-facts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--fg-dim); }
+.run-facts button { font: inherit; border: 0; background: none; padding: 0; color: var(--fg-muted); cursor: pointer; text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px; }
+.run-facts button:hover { color: var(--fg-bright); }
+.run-facts button:disabled { cursor: default; text-decoration: none; }
+.run-pill { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--bg-raised); color: var(--fg); }
+.run-pill.decide { background: var(--decide-soft); color: var(--decide); }
+.run-pill.run { background: var(--run-soft); color: var(--run); }
+.run-pill.bad { color: var(--fg-muted); }
+.rr { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; }
+.rr-ph { display: grid; gap: 3px; padding: 4px 10px 2px 0; min-width: 0; }
+.rr-bar { height: 5px; border-radius: 3px; background: var(--bg-raised); box-shadow: inset 0 0 0 1px var(--border-subtle); }
+.rr-ph.done .rr-bar { background: var(--fg-muted); box-shadow: none; }
+.rr-ph.now .rr-bar { background: var(--run); box-shadow: none; }
+.rr-ph.skip .rr-bar { background: repeating-linear-gradient(90deg, var(--border) 0 4px, transparent 4px 8px); box-shadow: none; }
+.rr-ph b { font-size: 12.5px; font-weight: 600; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rr-ph.todo b, .rr-ph.skip b { color: var(--fg-dim); font-weight: 500; }
+.rr-st { font-size: 11.5px; color: var(--fg-dim); min-height: 1em; }
+.rr-ph.now .rr-st { color: var(--run); font-weight: 600; }
+@media (max-width: 720px) {
+  .run-top { padding: 14px 14px 8px; }
+  .run-h1 { font-size: 22px; }
+  .rr { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 6px; }
+}
+.run-pill::first-letter { text-transform: uppercase; }
+.rep-checks .fd-small { display: flex; align-items: center; gap: 8px; }
+.rep-check { display: inline-block; min-width: 26px; text-align: center; font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--bg-raised); color: var(--fg); box-shadow: inset 0 0 0 1px var(--border-subtle); }
+.rep-check.warn { background: var(--decide-soft); color: var(--decide); box-shadow: none; }

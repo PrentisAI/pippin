@@ -58,6 +58,7 @@ def create_app(*, cors_origins: list[str] | None = None) -> FastAPI:
     from aurora.api.routes.assistant import router as assistant_router
     from aurora.api.routes.today import router as today_router
     from aurora.api.routes.brainstorm import router as brainstorm_router
+    from aurora.api.routes.chat import router as chat_router
     from aurora.api.routes.campaigns import campaign_router, settings_router, store
     from aurora.api.routes.feed import router as feed_router
     from aurora.api.routes.files import router as files_router
@@ -72,6 +73,8 @@ def create_app(*, cors_origins: list[str] | None = None) -> FastAPI:
     from aurora.api.routes.review import router as review_router
     from aurora.api.routes.run_results import router as results_router
     from aurora.api.routes.setup import router as setup_router
+    from aurora.api.routes.reach import router as reach_router
+    from aurora.api.routes.connectors import router as connectors_router
     from aurora.api.routes.skills import router as skills_router
     from aurora.api.routes.zotero import router as zotero_router
     from aurora.auth.guard import guard
@@ -90,7 +93,7 @@ def create_app(*, cors_origins: list[str] | None = None) -> FastAPI:
                    me_router, team_router, access_router, project_router, library_router,
                    zotero_router, brainstorm_router, feed_router, links_router, results_router, setup_router,
                    onboarding_router, reader_router, review_router, memory_router, assistant_router, today_router,
-                   im_router, notebook_router):
+                   im_router, notebook_router, chat_router, reach_router, connectors_router):
         app.include_router(router, dependencies=[Depends(guard)])
 
     @app.on_event("startup")

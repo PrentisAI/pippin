@@ -43,6 +43,34 @@ user can run `docker info` without `sudo` (on Linux: add yourself to the
 `docker` group). You can run without Docker (`sandbox.docker: false`), but then
 the agents can only read and write files — see [Sandbox and security](../guide/sandbox.md).
 
+### Optional: Agent Reach, for more feed sources
+
+[Agent Reach](https://github.com/Panniantong/Agent-Reach) (MIT) is a separate command-line tool that lets the feed
+read Reddit, V2EX and Xiaohongshu, search X without an X key, and fetch the words of videos and podcast episodes
+(YouTube and Bilibili subtitles, Xiaoyuzhou transcriptions). Pippin works without it.
+
+To install it, open **Feed → Sources** in the console and click **Install Agent Reach** (on a console without
+accounts, on the machine it runs on). Nothing is installed until you click. The install runs in the background:
+
+1. it installs [uv](https://docs.astral.sh/uv/) first if it is missing (into your home folder; no admin password);
+2. it runs `uv tool install` with the pinned GitHub release that Pippin is tested with
+   (`https://github.com/Panniantong/Agent-Reach/releases/download/v1.6.1/agent-reach.zip`). It never installs
+   from PyPI: the `agent-reach` package there is a different project;
+3. it runs `agent-reach setup`.
+
+The setup checklist (`GET /api/setup`) lists it as recommended, not required. It counts as there when
+`agent-reach version` prints its JSON. The log is in `~/.aurora/logs/install-agent-reach.log`.
+
+Installing it changes three things on your machine:
+
+- it creates `~/.agent-reach/` for its settings;
+- it copies a site's login from Chrome only when you turn that site's login channel on;
+- it puts its skill into other AI tools' skills folders (for example `~/.claude/skills` and `~/.cursor/skills`) so
+  they can use it too. The Sources page lists those folders, and **Take it out** removes Agent Reach's own link or
+  copy from the folder you choose. With version 1.6.1, an `agent-reach update` may put it back.
+
+To install it yourself instead, use the same three steps in a terminal, with the same pinned release.
+
 ## 3. Add your API key
 
 Create a `.env` file with your OpenRouter key, in the directory you run Pippin

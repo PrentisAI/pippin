@@ -101,6 +101,10 @@ def test_a_new_run_builds_on_earlier_ones(client):
     prior = run.campaign_dir / "prior_runs" / f"{first}.md"
     assert prior.exists() and "## Report" in prior.read_text()
     assert "Earlier runs this experiment builds on" in run.engine._config.objective
+    # the project page says what it was based on
+    assert run.engine._config.based_on == [first]
+    runs = client.get(f"/api/campaigns/{cid}/compare?runs={first},{second}").json()["runs"]
+    assert [r["based_on"] for r in runs] == [[], [first]]
 
 
 def test_two_runs_started_at_once_get_their_own_ids(client):

@@ -52,9 +52,11 @@ experiment:
   a superseded result says so and names the newer one;
 - every reference (`[Lee2021]`) is a chip that opens the paper's card from the
   [Library](../concepts/literature.md);
-- next to it: *What was done* (the setup and the chosen direction), *Key
-  results* (the current results), *Conclusions* (the claims the analysis made)
-  and *Figures*.
+- next to it: *Checks* (how many results the report cites and whether each is
+  still the latest value of its name; how many references it cites and whether
+  each was found in an index), *What was done* (the setup and the chosen
+  direction), *Key results* (the current results), *Conclusions* (the claims the
+  analysis made) and *Figures*.
 
 Earlier drafts of the report stay in `phases/writing/`.
 

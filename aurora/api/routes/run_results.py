@@ -117,6 +117,7 @@ def overview(run: Any) -> dict[str, Any]:
         "proposal": _proposal(run), "claims": _claims(run), "results": ledger.all(current=True),
         "results_all": len(ledger.all()), "report": str(report.relative_to(run.campaign_dir)) if report else None,
         "cluster_jobs": len(_jobs(run)), "forked_from": _fork(run),
+        "based_on": [str(x) for x in cfg.get("based_on") or []],
     }
 
 

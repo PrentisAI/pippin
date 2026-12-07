@@ -1,4 +1,5 @@
-import type { AssistantAction, KbStatus, ChatApp, NbClip, NbNote, NbOverview, NbRunPage, ChatAppSettings, PdfProgress, DeepRead, IdeaVersion, MemAlert, MemVault, MemVoiceTurn, MemAudit, MemCite, MemDissent, MemDigest, MemFollow, MemAsk, MemQuestion, MemReport, MemSource, MemSurface, MemUnit, WriteLevel, WriteSettings, PlanInsight, ResearchPlan, FieldMap, FieldMapSummary, LitPaper, NotePlace, ReaderAgent, ReaderNote, ReaderView, Onboarding, WizardStep, ExampleCard, HelpPage, HelpAnswer, SetupStatus, ForkPoints, RunEstimate, RunReport, RunResult, RunComparison, FeedView, FeedItem, Following, PersonCandidate, FeedIdentity, FeedPerson, ScholarPage, LibraryRef, ReportLink, OtherProject, BsAttachment, BsLink, Activity, BsCard, BsChat, BsChatView, BsMessage, BsSpace, CardType, Relation, ZoteroCollection, ZoteroMapping, ZoteroOptions, ZoteroStatus, AddFound, LibraryView, LitCheck, LitSearch, ProjectLiterature, ActivityEntry, AuthStatus, AuthUser, InviteInfo, KeyStatus, Person, ProjectAccess, TeamGroup, TeamRules, ClusterJobs, GpuUsage, NotificationSettings, NotifyChannel, ProjectFileEntry, ProjectFileListing, Analytics, EditableSetting, SearchHit, SuggestionOutcome,
+import type { ConnectorsView, NbNotion, FeedAccount, FeedInterest, FeedSite, ReachFollow, ReachStatus } from '../types'
+import type { AssistantAction, Briefing, KbStatus, ChatApp, NbClip, NbNote, NbOverview, NbRecord, NbRunPage, ChatAppSettings, PdfProgress, DeepRead, IdeaVersion, MemAlert, MemVault, MemVoiceTurn, MemAudit, MemCite, MemDissent, MemDigest, MemFollow, MemAsk, MemQuestion, MemReport, MemSource, MemSurface, MemUnit, WriteLevel, WriteSettings, PlanInsight, ResearchPlan, FieldMap, FieldMapSummary, LitPaper, NotePlace, ReaderAgent, ReaderNote, ReaderView, Onboarding, WizardStep, ExampleCard, HelpPage, HelpAnswer, SetupStatus, ForkPoints, RunEstimate, RunReport, RunResult, RunComparison, FeedView, FeedItem, FeedChange, Following, PersonCandidate, FeedIdentity, FeedPerson, ScholarPage, LibraryRef, ReportLink, OtherProject, BsAttachment, BsLink, Activity, BsCard, BsChat, BsChatView, BsMessage, BsSpace, CardType, Relation, ZoteroCollection, ZoteroMapping, ZoteroOptions, ZoteroStatus, AddFound, LibraryView, LitCheck, LitSearch, ProjectLiterature, ActivityEntry, AuthStatus, AuthUser, InviteInfo, KeyStatus, Person, ProjectAccess, TeamGroup, TeamRules, ClusterJobs, GpuUsage, NotificationSettings, NotifyChannel, ProjectFileEntry, ProjectFileListing, Analytics, EditableSetting, SearchHit, SuggestionOutcome,
   AutonomyMode,
   CampaignDetail,
   CampaignSummary,
@@ -18,6 +19,7 @@ import type { AssistantAction, KbStatus, ChatApp, NbClip, NbNote, NbOverview, Nb
   KeptPage,
 } from '../types'
 import type { BrowserPage } from '../components/memory/browserPage'
+import type { ChatBrought, ChatListing, ChatView } from '../types/pipChat'
 
 const BASE_URL = '/api'
 
@@ -120,6 +122,12 @@ const experimentPath = (campaignId: string, expId: string) => `/campaigns/${camp
 const put = (body: unknown): RequestInit => ({ method: 'PUT', body: JSON.stringify(body) })
 const del: RequestInit = { method: 'DELETE' }
 
+/** a change to the feed settings: only what is given changes */
+export type FeedSettings = Partial<Pick<Following, 'topics' | 'keywords' | 'from_objectives' | 'hf' | 'discussions' | 'sources' | 'x_pages' | 'x_search' | 'x_max_searches'>>
+  & { reach?: ReachFollow[] }
+  & { digest?: Partial<{ to: string; at: string; at2: string; top: number; skip: boolean; chat: boolean; lang: 'en' | 'zh' }> }
+  & { interests?: Partial<FeedInterest>[]; accounts?: Partial<Record<FeedSite, Partial<FeedAccount>>> }
+
 export const api = {
   /** Today: what waits for you, what changed, what is worth reading. */
   today: { get: () => request<TodayView>('/today') },
@@ -127,6 +135,7 @@ export const api = {
   notebook: {
     get: () => request<NbOverview>('/notebook'),
     run: (cid: string, rid: string) => request<NbRunPage>(`/notebook/runs/${cid}/${rid}`),
+    records: () => request<NbRecord[]>('/notebook/records'),
     saveRunNote: (cid: string, rid: string, html: string, text: string) =>
       request<{ html: string; updated_at: number }>(`/notebook/runs/${cid}/${rid}/note`, put({ html, text })),
     clips: (q: { paper?: string; campaign_id?: string; run_id?: string } = {}) =>
@@ -141,6 +150,10 @@ export const api = {
     saveNote: (id: string, body: { title?: string; html?: string; text?: string; campaign_id?: string }) =>
       request<NbNote>(`/notebook/notes/${id}`, put(body)),
     deleteNote: (id: string) => request<void>(`/notebook/notes/${id}`, del),
+    /** Notion in Notes: the pages you shared (looked up again when the copy is old), and which notes went there */
+    notion: () => request<NbNotion>('/notebook/notion'),
+    notionRefresh: () => request<NbNotion>('/notebook/notion/refresh', post()),
+    sendToNotion: (id: string) => request<{ note_id: string; page: string; where: string; created: boolean; under: string }>(`/notebook/notes/${id}/notion`, post()),
   },
   im: {
     me: () => request<{ links: { app: ChatApp; name: string; at: number }[]; ready: ChatApp[] }>('/im/me'),
@@ -459,6 +472,7 @@ export const api = {
     /** Where what you keep can go (Obsidian, Notion). */
     kb: () => request<KbStatus>('/reader/kb'),
     kbNotion: (body: { token: string; page: string }) => request<KbStatus>('/reader/kb/notion', put(body)),
+    kbNotionOff: () => request<KbStatus>('/reader/kb/notion', del),
     kbNote: (paper: string) => request<{ title: string; markdown: string; count: number; sent: Partial<Record<'obsidian' | 'notion', { at: number; ref: string }>> }>(`/reader/papers/${encodeURIComponent(paper)}/kb`),
     kbSend: (paper: string, target: 'obsidian' | 'notion') => request<{ target: string; where: string; count: number }>(`/reader/papers/${encodeURIComponent(paper)}/kb`, post({ target })),
     pdfUrl: (paper: string, space: string) => `${BASE_URL}/reader/papers/${encodeURIComponent(paper)}/pdf?space=${encodeURIComponent(space)}`,
@@ -557,6 +571,24 @@ export const api = {
       request<{ proposal_id: string; campaign_id: string }>(`/brainstorm/cards/${cardId}/promote`, post(body)),
     setActivity: (activity: Activity) => request<{ activity: Activity }>('/brainstorm/settings', put({ activity })),
   },
+  /** Chat with Pip: side chats, and bringing back what helped (no git words on the surface; see aurora/brainstorm/chat.py). */
+  pipChat: {
+    list: () => request<ChatListing[]>('/chat/chats'),
+    create: (project = '') => request<ChatView>('/chat/chats', post({ project })),
+    get: (chatId: string) => request<ChatView>(`/chat/chats/${chatId}`),
+    change: (chatId: string, body: { title?: string; project?: string; lead?: 'me' | 'pippin'; hidden?: boolean; bring_to?: string }) =>
+      request<ChatView>(`/chat/chats/${chatId}`, { method: 'PATCH', body: JSON.stringify(body) }),
+    say: (chatId: string, text: string) => request<{ msg_id: string; named: string }>(`/chat/chats/${chatId}/messages`, post({ text })),
+    side: (chatId: string, msgId: string, title = '', first = '') =>
+      request<{ chat_id: string; chat: ChatView }>(`/chat/chats/${chatId}/side`, post({ msg_id: msgId, title, first })),
+    notNow: (msgId: string) => request<{ ok: boolean }>(`/chat/messages/${msgId}/not-now`, post()),
+    summary: (chatId: string) => request<{ text: string }>(`/chat/chats/${chatId}/summary`, post()),
+    bring: (chatId: string, body: { mode: 'summary' | 'whole' | 'pick'; text?: string; msg_id?: string }) =>
+      request<ChatBrought>(`/chat/chats/${chatId}/bring`, post(body)),
+    undo: (mergeId: string) => request<{ ok: boolean }>(`/chat/merges/${mergeId}/undo`, post()),
+    remove: (cardId: string) => request<{ ok: boolean; into: string; merges: string[] }>(`/chat/cards/${cardId}/remove`, post()),
+    restore: (cardId: string) => request<{ ok: boolean }>(`/chat/cards/${cardId}/restore`, post()),
+  },
   feed: {
     get: () => request<FeedView>('/feed'),
     refresh: () => request<{ refreshing: boolean; started: boolean }>('/feed/refresh', post()),
@@ -572,13 +604,24 @@ export const api = {
     ask: (itemId: string, campaign_id: string) =>
       request<{ campaign_id: string; ref: LibraryRef; seed: boolean }>(`/feed/items/${itemId}/ask`, post({ campaign_id })),
     following: () => request<Following>('/feed/following'),
-    settings: (body: Partial<Pick<Following, 'topics' | 'keywords' | 'from_objectives' | 'hf' | 'discussions' | 'sources' | 'x_pages'>> & { digest?: Partial<{ to: string; at: string; at2: string; top: number; skip: boolean; chat: boolean; lang: 'en' | 'zh' }> }) =>
-      request<Following>('/feed/settings', put(body)),
+    settings: (body: FeedSettings) => request<Following>('/feed/settings', put(body)),
+    /** the searches Pip would make from something you are into (nothing is saved) */
+    readInterest: (text: string) => request<{ terms: string[]; note: string }>('/feed/interests/read', post({ text })),
     addRss: (url: string) => request<Following>('/feed/rss', post({ url })),
     removeRss: (url: string) => request<Following>(`/feed/rss?url=${encodeURIComponent(url)}`, del),
     setXKey: (key: string) => request<Following>('/feed/x-key', put({ key })),
     removeXKey: () => request<Following>('/feed/x-key', del),
     testDigest: () => request<{ ok: boolean }>('/feed/digest/test', post()),
+    /** what to change in the dailies for what you said (nothing changes until it is applied with settings) */
+    tell: (text: string, daily: 'news' | 'papers') =>
+      request<{ changes: FeedChange[]; note: string }>('/feed/tell', post({ text, daily })),
+    /** one turn of talking the dailies over with Pip: the conversation and the draft in, Pip's reply, quick replies
+     *  and the updated draft out (nothing changes until the draft is applied with settings) */
+    talk: (daily: 'news' | 'papers', msgs: { who: 'me' | 'pip'; text: string }[], draft: FeedChange[]) =>
+      request<{ reply: string; chips: string[]; draft: FeedChange[] }>('/feed/talk', post({ daily, msgs, draft })),
+    briefings: () => request<{ briefings: Briefing[]; lang: 'en' | 'zh' }>('/feed/briefings'),
+    /** a briefing of the last hours, written now, to read here (sent nowhere) */
+    writeBriefing: (hours = 24) => request<Briefing>('/feed/briefings', post({ hours })),
     /** keep an item where it fits and have Pippin read it (the digest's links) */
     read: (itemId: string) =>
       request<{ paper_id: string; space: string; title: string; reading: boolean; project: string }>(`/feed/items/${itemId}/read`, post()),
@@ -604,10 +647,29 @@ export const api = {
     setKey: (key: string) => request<SetupStatus>('/setup/key', put({ key })),
     pull: () => request<SetupStatus>('/setup/pull', post()),
     installClaude: () => request<SetupStatus>('/setup/claude', post()),
+    /** Agent Reach, when the person clicks Install: uv if missing, the pinned release, then its setup */
+    installAgentReach: () => request<SetupStatus>('/setup/agent-reach', post()),
+    /** take Agent Reach's skill out of one AI tool's skills folder */
+    unlinkReachSkill: (folder: string) => request<{ removed: string; remembered: boolean; setup: SetupStatus }>('/setup/agent-reach/unlink-skill', post({ folder })),
     startDocker: () => request<{ ok: boolean }>('/setup/docker', post()),
     linkDocker: () => request<SetupStatus>('/setup/docker/link', post()),
     dockerPath: (path: string) => request<SetupStatus>('/setup/docker/path', put({ path })),
     demo: () => request<{ campaign_id: string; experiment_id: string }>('/demo', post()),
+  },
+  /** Agent Reach on the Sources page: its channels, adding and removing them, logging in, a transcription key */
+  connectors: {
+    /** fresh: ask again what is kept for a short while (after a login or an install) */
+    list: (fresh = false) => request<ConnectorsView>(`/connectors${fresh ? '?fresh=1' : ''}`),
+    overleafToken: (token: string) => request<ConnectorsView>('/connectors/overleaf/token', put({ token })),
+    removeOverleafToken: () => request<ConnectorsView>('/connectors/overleaf/token', del),
+    /** whether Pip reads the pages you shared with Notion */
+    notionReads: (pages: boolean) => request<ConnectorsView>('/connectors/notion/reads', put({ pages })),
+  },
+  reach: {
+    get: () => request<ReachStatus>('/reach'),
+    channel: (channel: string, on: boolean) => request<ReachStatus>('/reach/channel', post({ channel, on })),
+    login: (channel: string, sync = false) => request<{ next: string; sync: boolean; reach: ReachStatus }>('/reach/login', post({ channel, on: !sync })),
+    key: (which: string) => request<ReachStatus>('/reach/key', post({ which })),
   },
   onboarding: {
     get: () => request<Onboarding>('/onboarding'),

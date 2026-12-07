@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api, describeError } from '../api/client'
 import { formatCost } from '../format'
-import { ChatAppsSection } from './ChatApps'
+import { goConnector } from './connectors/go'
 import type { Analytics, ChannelType, ConsoleSettings, EditableSetting, NotificationSettings, NotifyChannel, SearchHit } from '../types'
 
 type PanelProps = { collapsed: boolean; panelRef: React.RefObject<HTMLDivElement | null> }
@@ -278,7 +278,13 @@ export function SettingsPanel({ collapsed, panelRef }: PanelProps) {
           </div>
         )}
         {!collapsed && <NotificationsSection />}
-        {!collapsed && <ChatAppsSection />}
+        {!collapsed && (
+          <div className="settings-group">
+            <div className="search-group-title">Chat apps, keys and other connections</div>
+            <div className="panel-hint">Feishu, WeCom, Slack and WhatsApp, your model key, Zotero, Overleaf and the rest are set up in{' '}
+              <button className="link-btn" onClick={() => goConnector()}>Connectors</button>.</div>
+          </div>
+        )}
         <datalist id="settings-models">
           {settings?.model_suggestions.map((m) => <option key={m} value={m} />)}
         </datalist>

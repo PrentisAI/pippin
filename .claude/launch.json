@@ -4,8 +4,33 @@
     {
       "name": "aurora-console",
       "runtimeExecutable": ".venv/bin/aurora",
-      "runtimeArgs": ["serve", "--port", "8002"],
+      "runtimeArgs": [
+        "serve",
+        "--port",
+        "8002"
+      ],
       "port": 8002
+    },
+    {
+      "name": "aurora-backend",
+      "runtimeExecutable": ".venv/bin/aurora",
+      "runtimeArgs": [
+        "serve",
+        "--port",
+        "8000"
+      ],
+      "port": 8000
+    },
+    {
+      "name": "aurora-frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "run",
+        "dev"
+      ],
+      "port": 3000
     }
   ]
 }
