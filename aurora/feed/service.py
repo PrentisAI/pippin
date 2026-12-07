@@ -9,14 +9,16 @@ each person's digest at the time they chose.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import re
 import time
 from datetime import datetime
 from typing import Any
 
+from aurora.feed import interests
 from aurora.feed import rank as rk
-from aurora.feed.sources import SourceError, Sources, clip, first_line, paper_ids_in, sources
+from aurora.feed.sources import SourceError, Sources, article_links, clip, first_line, paper_ids_in, sources
 from aurora.feed.store import feed_store
 from aurora.literature.records import Paper, family_name, fold
 
@@ -41,12 +43,36 @@ DEFAULTS: dict[str, Any] = {
     # Mastodon), blogs, code (GitHub), video (YouTube), discussions (around your projects' papers)
     "sources": ["arxiv", "hf", "x"],
     "x_pages": ["https://x.com/home"],   # X pages the browser extension reads as you (timeline, lists, people)
+    "x_search": True,             # and searches on X that Pippin works out from what you care about
+    "x_max_searches": 12,         # searches on X at most each time it is read (Pippin decides the next from the results)
+    # forums, read through Agent Reach when it is installed: [{channel: reddit|v2ex|xiaohongshu, what: search|
+    # subreddit|node|hot, value}]
+    "reach": [],
+    # what you are into lately, in your own words, each with the searches Pip made from it (aurora.feed.interests)
+    "interests": [],
+    # your accounts read through Agent Reach, and what Pip reads on each: {bilibili: {on, search, hot}, ...}; and
+    # on X (read by the browser extension) whether it reads your pages: {x: {feed}}
+    "accounts": {},
     "digest": {"to": "console", "at": "08:30", "at2": "20:30", "top": 5, "skip": True, "chat": True, "lang": "en",
                "model": ""},       # empty: brief.MODEL
 }
-SOURCES = ("arxiv", "hf", "x", "scholar", "social", "blogs", "code", "video", "discussions")
+SOURCES = ("arxiv", "hf", "x", "scholar", "social", "blogs", "code", "video", "discussions", "forums")
 X_EVERY_MIN = 60                 # the extension reads the X pages at most this often
 ARXIV_DAILY = 300                # newest submissions read per category and refresh
+# Agent Reach (aurora.feed.reach)
+REACH_FOLLOWS = {"reddit": ("search", "subreddit"), "v2ex": ("hot", "node"), "xiaohongshu": ("search",)}
+REACH_X_SEARCHES = 3             # X searches through Agent Reach, when the browser extension has not read X lately
+REACH_X_AFTER_MIN = 2 * X_EVERY_MIN
+TRANSCRIPTS_PER_REFRESH = 3      # picked videos and episodes whose words are fetched each refresh
+# the accounts on the Sources page that Pip reads through Agent Reach, and what it can read on each (Agent Reach
+# 1.6.1 searches these sites; it has no command for a home feed or the people you follow there)
+ACCOUNT_READS = {"x": ("feed", "search"), "bilibili": ("search", "hot"), "xiaohongshu": ("search",),
+                 "youtube": ("search",), "reddit": ("search",)}
+ACCOUNT_OFF = {"hot"}            # reads that start switched off
+ZH_SITES = ("bilibili", "xiaohongshu")
+SEARCHES_PER_SITE = 2            # interest searches per account and refresh (a different few each time)
+ROUND_ROWS = 40                  # what one refresh did, kept for the Sources page ("What Pip did lately")
+
 
 _running: dict[str, asyncio.Task] = {}
 
@@ -59,6 +85,16 @@ def settings(user_id: str) -> dict[str, Any]:
     out = {**DEFAULTS, **{k: v for k, v in saved.items() if k in DEFAULTS}}
     out["digest"] = {**DEFAULTS["digest"], **(saved.get("digest") or {})}
     return out
+
+
+def account(cfg: dict[str, Any], site: str) -> dict[str, Any]:
+    """One account's settings: {on, <read>: bool...}.  X is on when it is a source; the others once connected."""
+    saved = (cfg.get("accounts") or {}).get(site) or {}
+    on = "x" in (cfg.get("sources") or []) if site == "x" else bool(saved.get("on"))
+    reads = {r: bool(saved.get(r, r not in ACCOUNT_OFF)) for r in ACCOUNT_READS.get(site, ())}
+    if site == "x":
+        reads["search"] = bool(cfg.get("x_search", True))
+    return {"on": on, **reads}
 
 
 def save_settings(user_id: str, value: dict[str, Any]) -> dict[str, Any]:
@@ -199,7 +235,7 @@ async def _gather(user_id: str, src: Sources, cfg: dict[str, Any], derived: dict
     jobs: list[tuple[str, Any, dict[str, Any]]] = []      # (source key, coroutine, what to tie the items to)
     on = set(cfg.get("sources") or [])
     cats = list(dict.fromkeys(cfg["topics"] or derived.get("categories", [])))
-    kws = list(dict.fromkeys([*cfg["keywords"], *derived.get("keywords", [])]))[:10]
+    kws = list(dict.fromkeys([*interests.terms(cfg)[0], *cfg["keywords"], *derived.get("keywords", [])]))[:12]
     if "arxiv" in on:
         if cats:          # every new paper of the categories: the ranking, not the query, picks
             jobs.append(("arxiv", src.arxiv_recent(cats, [], days=2, limit=ARXIV_DAILY), {}))
@@ -425,14 +461,25 @@ async def _refresh(user: Any, src: Sources) -> dict[str, Any]:
         auth_store.set_pref(uid, "feed_topics", cache)
     people = feed_store.people(uid)
     items, counts, problems = await _gather(uid, src, cfg, derived, people)
+    round_rows: list[dict[str, Any]] = []
+    r_items, r_counts, r_problems = await _reach_gather(user, src, cfg, round_rows)
+    items += r_items
+    for k, v in r_counts.items():
+        counts[k] = (counts[k] if isinstance(counts.get(k), int) else 0) + v
+    problems.update({k: v for k, v in r_problems.items() if k not in problems})
     save_settings(uid, {**(auth_store.get_pref(uid, "feed") or {}), "rss": cfg["rss"]})
     added = 0
     new_papers = []
+    new_media = []
+    fresh: set[str] = set()
     for it in items:
         _mark_people(it, people)
         row, new = feed_store.add_item(uid, it)
         if new:
             added += 1
+            fresh.add(it.get("ukey", ""))
+            if row["kind"] == "video":
+                new_media.append(row)
             if row["kind"] == "paper":
                 new_papers.append(row)
             if row["kind"] == "post" and it.get("links"):
@@ -455,6 +502,10 @@ async def _refresh(user: Any, src: Sources) -> dict[str, Any]:
         except Exception:
             logger.warning("feed: gathering discussions failed", exc_info=True)
     ranked = await rank_new(user, profiles, access, forced)
+    try:
+        await _transcripts(uid, src, new_media, access)
+    except Exception:
+        logger.warning("feed: fetching transcripts failed", exc_info=True)
     feed_store.prune(uid, time.time() - KEEP_DAYS * 86400)
     day = datetime.now().strftime("%Y-%m-%d")
     old = status(uid)
@@ -463,7 +514,31 @@ async def _refresh(user: Any, src: Sources) -> dict[str, Any]:
               for k, v in counts.items()}
     merged = {**{k: v for k, v in today.items() if k not in merged}, **merged}
     _set_status(uid, date=day, counts=merged, problems=problems, last=time.time())
+    _save_round(uid, cfg, counts, problems, round_rows, fresh)
     return {"added": added, "ranked": ranked, "counts": counts, "problems": problems}
+
+
+def _save_round(uid: str, cfg: dict[str, Any], counts: dict[str, Any], problems: dict[str, str],
+                rows: list[dict[str, Any]], fresh: set[str]) -> None:
+    """What this refresh read and searched, and what each brought (new: not seen before), for the Sources page.
+    X is not here: the browser extension reads it on its own clock (``xsearch.last_round``)."""
+    from aurora.auth.store import auth_store
+    on = set(cfg.get("sources") or [])
+    out: list[dict[str, Any]] = []
+    for key, site in (("arxiv", "arxiv"), ("hf", "hf"), ("openalex", "scholar"), ("s2", "scholar")):
+        if site in on and (key in counts or key in problems):
+            n = counts.get(key, 0)
+            out.append({"site": site, "what": "new", "q": "", "found": n if isinstance(n, int) else 0, "new": None,
+                        "error": problems.get(key, "")})
+    for r in rows:
+        out.append({"site": r["site"], "what": r["what"], "q": r["q"], "found": r["found"],
+                    "new": sum(1 for k in r["ukeys"] if k in fresh), "error": r["error"]})
+    auth_store.set_pref(uid, "feed_round", {"at": time.time(), "rows": out[:ROUND_ROWS]})
+
+
+def last_round(uid: str) -> dict[str, Any]:
+    from aurora.auth.store import auth_store
+    return auth_store.get_pref(uid, "feed_round") or {}
 
 
 def _mention(post: dict[str, Any]) -> dict[str, Any]:
@@ -474,18 +549,28 @@ def _mention(post: dict[str, Any]) -> dict[str, Any]:
 
 async def _papers_in_posts(uid: str, src: Sources, items: list[dict[str, Any]]) -> int:
     """X posts that link a paper (arXiv, HF papers, alphaXiv; through t.co) make that paper an item, or add to
-    it, with who posted and what they said: being talked about is a signal of its own."""
+    it, with who posted and what they said: being talked about is a signal of its own.  Returns how many are new."""
+    return (await _papers_named(uid, src, items))[0]
+
+
+async def _papers_named(uid: str, src: Sources, items: list[dict[str, Any]]) -> tuple[int, list[dict[str, Any]]]:
+    """(how many papers are new to the feed, [{arxiv, title, who, new}] for each paper the posts name)."""
     posts = [it for it in items if it.get("src") == "x" and it.get("kind") == "post"]
     named: dict[str, list[dict[str, Any]]] = {}
+    linking: dict[str, list[dict[str, Any]]] = {}       # an article's link -> the posts that share it
     for post in posts:
         links = await src.resolve(list(post.get("links") or []))
-        aid, _ = paper_ids_in(links + re.findall(r"https?://\S+", post.get("summary") or ""))
+        links += re.findall(r"https?://\S+", post.get("summary") or "")
+        aid, _ = paper_ids_in(links)
         if aid:
             named.setdefault(aid, []).append(_mention(post))
+        else:
+            for u in article_links(links)[:1]:
+                linking.setdefault(u, []).append(_mention(post))
+    added, found = await _blogs_named(uid, src, linking)
     if not named:
-        return 0
+        return added, found
     known = {r["ukey"][6:]: r for r in feed_store.items(uid, 0, hidden=None) if r["ukey"].startswith("arxiv:")}
-    added = 0
     try:
         fetched = await src.arxiv_ids([a for a in named if a not in known])
     except Exception:
@@ -496,10 +581,160 @@ async def _papers_in_posts(uid: str, src: Sources, items: list[dict[str, Any]]) 
         it["signals"] = {**it.get("signals", {}), "x": named.get(aid, [])}
         if feed_store.add_item(uid, it)[1]:
             added += 1
+        found.append({"kind": "paper", "arxiv": aid, "title": it["title"], "who": [m["who"] for m in named[aid]], "new": True})
     for aid, row in known.items():
         if aid in named:
             feed_store.add_item(uid, {"ukey": row["ukey"], "signals": {"x": named[aid]}})
-    return added
+            found.append({"kind": "paper", "arxiv": aid, "title": row["title"], "who": [m["who"] for m in named[aid]], "new": False})
+    return added, found
+
+
+ARTICLES_PER_PAGE = 12
+LONG_POST = 400                  # characters: a post that says something at length (a thread, a write-up); X also
+                                 # marks one it shortened ("Show more"), which the extension passes on
+
+
+async def _blogs_named(uid: str, src: Sources, linking: dict[str, list[dict[str, Any]]]) -> tuple[int, list[dict[str, Any]]]:
+    """Blog posts and articles that posts share (what is not a paper): each an item with who shared it on X."""
+    if not linking:
+        return 0, []
+    known = {r["url"]: r for r in feed_store.items(uid, 0, hidden=None) if r["kind"] == "blog" and r["src"] == "web"}
+    added, found = 0, []
+    todo = [u for u in linking if u not in known][:ARTICLES_PER_PAGE]
+    got = await asyncio.gather(*(src.article(u) for u in todo), return_exceptions=True)
+    for u, it in zip(todo, got, strict=True):
+        if not isinstance(it, dict):
+            continue
+        it["signals"] = {"x": linking[u], "site": it["source"]}
+        row, new = feed_store.add_item(uid, it)
+        added += int(new)
+        known[u] = row
+        found.append({"kind": "blog", "title": it["title"], "site": it["source"], "who": [m["who"] for m in linking[u]], "new": new})
+    for u, row in known.items():
+        if u in linking and u not in todo:
+            feed_store.add_item(uid, {"ukey": row["ukey"], "signals": {"x": linking[u]}})
+            found.append({"kind": "blog", "title": row["title"], "site": row["source"], "who": [m["who"] for m in linking[u]], "new": False})
+    return added, found
+
+
+async def _reach_gather(user: Any, src: Sources, cfg: dict[str, Any], rows: list[dict[str, Any]] | None = None,
+                        ) -> tuple[list[dict[str, Any]], dict[str, int], dict[str, str]]:
+    """What Agent Reach reads, when it is installed: the searches of what you are into on the accounts you connected
+    (a different few each refresh; Chinese ones on Bilibili and Xiaohongshu), Bilibili's trending when asked, the
+    forums followed (Reddit, V2EX, Xiaohongshu), and X searches when there is no X key and the browser extension has
+    not read X lately (the extension comes first).  The channels that act as a logged-in person (X, Reddit,
+    Xiaohongshu) are asked at most once per refresh period.  *rows* gets one row per thing asked, for the Sources
+    page: {site, what, q, found, ukeys, error}."""
+    from aurora.feed import reach
+    from aurora.feed.sources import REACH_SRC
+    if not reach.installed():
+        return [], {}, {}
+    from aurora.auth.store import auth_store
+    uid = user.user_id
+    on = set(cfg.get("sources") or [])
+    wanted: list[tuple[str, str, str]] = []
+    if "forums" in on:
+        for f in cfg.get("reach") or []:
+            ch, what, value = str(f.get("channel") or ""), str(f.get("what") or ""), " ".join(str(f.get("value") or "").split())
+            if what in REACH_FOLLOWS.get(ch, ()) and (value or what == "hot"):
+                wanted.append((ch, what, value))
+    plain, zh = interests.terms(cfg)
+    turn = int(time.time() // (EVERY_HOURS * 3600))
+    for site in ACCOUNT_READS:
+        a = account(cfg, site)
+        if site == "x" or not a["on"]:
+            continue
+        if a.get("search"):
+            if site in ZH_SITES:          # Chinese searches first there, English ones to fill up
+                qs = interests.rotate(zh, SEARCHES_PER_SITE, turn)
+                qs += interests.rotate(plain, SEARCHES_PER_SITE - len(qs), turn) if len(qs) < SEARCHES_PER_SITE else []
+            else:
+                qs = interests.rotate(plain or zh, SEARCHES_PER_SITE, turn)
+            wanted += [(site, "search", q) for q in qs]
+        if a.get("hot"):
+            wanted.append((site, "hot", ""))
+    wanted = list(dict.fromkeys(wanted))
+    if "x" in on and cfg.get("x_search", True) and not x_key(uid):
+        read = auth_store.get_pref(uid, "feed_x_read") or {}
+        if time.time() - read.get("at", 0) > REACH_X_AFTER_MIN * 60 or (read.get("error") and not read.get("posts")):
+            from aurora.feed import brief
+            try:
+                searches = await brief.x_searches(user, cfg)
+            except Exception:
+                searches = []
+            wanted += [("twitter", "search", x["q"]) for x in searches[:REACH_X_SEARCHES] if x.get("q")]
+    every = EVERY_HOURS * 3600 * 0.9
+    allowed = {ch for ch, _, _ in wanted if reach.may_call(uid, ch, every)}
+    wanted = [w for w in wanted if w[0] in allowed]
+    if not wanted:
+        return [], {}, {}
+    for ch in allowed:                    # counted when asked, so a failing login channel is not asked again at once
+        reach.called(uid, ch)
+    results = await asyncio.gather(*(src.reach_posts(ch, what, value, limit=10) for ch, what, value in wanted),
+                                   return_exceptions=True)
+    items: list[dict[str, Any]] = []
+    counts: dict[str, int] = {}
+    problems: dict[str, str] = {}
+    for (ch, what, value), res in zip(wanted, results, strict=True):
+        key = REACH_SRC.get(ch, ch)
+        if isinstance(res, BaseException):
+            if not isinstance(res, SourceError):
+                logger.warning("feed: Agent Reach %s failed", ch, exc_info=res)
+            problems.setdefault(key, str(res) if isinstance(res, SourceError) else type(res).__name__)
+            if rows is not None:
+                rows.append({"site": ch, "what": what, "q": value, "found": 0, "ukeys": [],
+                             "error": clip(str(res) if isinstance(res, SourceError) else "it failed", 160)})
+            continue
+        if rows is not None:
+            rows.append({"site": ch, "what": what, "q": value, "found": len(res), "ukeys": [it["ukey"] for it in res], "error": ""})
+        counts[key] = counts.get(key, 0) + len(res)
+        items += res
+    return items, counts, problems
+
+
+async def _transcripts(uid: str, src: Sources, rows: list[dict[str, Any]], access: Any) -> int:
+    """The words of the new videos and episodes the feed picked (ranked worth a look), through Agent Reach, so the
+    briefing summarises what is said rather than a title.  A few per refresh; with a model key, a gist of them."""
+    from aurora.feed import reach
+    if not rows or not reach.installed():
+        return 0
+    ranks = feed_store.ranks([r["item_id"] for r in rows])
+    best = sorted(((max((int(x.get("rel") or 0) for x in ranks.get(r["item_id"]) or []), default=0), r) for r in rows),
+                  key=lambda x: -x[0])
+    picked = [r for rel, r in best if rel >= 3][:TRANSCRIPTS_PER_REFRESH]
+    done = 0
+    for r in picked:
+        try:
+            words = await src.transcript(r.get("url") or "")
+        except SourceError as exc:
+            logger.info("feed: no transcript for %s: %s", r.get("url"), exc)
+            continue
+        if len(words) < 200:
+            continue
+        gist = await _gist(uid, r.get("title") or "", words, access)
+        feed_store.update_item(r["item_id"], summary=gist or clip(words, 1600),
+                               extra=(r.get("extra") + " · " if r.get("extra") else "") + "from its transcript")
+        done += 1
+    return done
+
+
+async def _gist(uid: str, title: str, words: str, access: Any) -> str:
+    """What a video or episode says, in a few sentences, from its transcript; '' without a model or calls left."""
+    if access is None or not getattr(access, "api_key", "") or _calls_left(uid) <= 0:
+        return ""
+    _calls_left(uid, spend=1)
+    from aurora.brainstorm.agents import _client
+    try:
+        r = await _client(access).chat.completions.create(
+            model=access.model, temperature=0.2, max_tokens=500,
+            messages=[{"role": "user", "content": (
+                "Below is the transcript of a video or podcast episode titled " + json.dumps(title, ensure_ascii=False) + ". In 4 to 6 plain "
+                "sentences, say what it actually covers: the claims, results, methods or papers it discusses. No "
+                "preamble, no praise; write in the transcript's language.\n\n" + words[:24000])}])
+        return clip(r.choices[0].message.content or "", 1600)
+    except Exception:
+        logger.info("feed: the gist of a transcript could not be written", exc_info=True)
+        return ""
 
 
 async def take_x(user: Any, posts: list[dict[str, Any]], page: str = "") -> dict[str, Any]:
@@ -512,16 +747,33 @@ async def take_x(user: Any, posts: list[dict[str, Any]], page: str = "") -> dict
             continue
         who = str(p.get("author") or "").strip()
         items.append({"ukey": f"x:{pid or url}", "kind": "post", "src": "x", "source": f"X · {who}" if who else "X",
-                      "url": url, "title": first_line(text), "summary": clip(text, 1200), "people": [[who, ""]],
-                      "links": [str(u) for u in p.get("links") or []][:20], "published_at": time.time()})
+                      "url": url, "title": first_line(text), "summary": clip(text, 2400), "people": [[who, ""]],
+                      "links": [str(u) for u in p.get("links") or []][:20], "published_at": time.time(),
+                      "signals": {"long": True} if len(text) >= LONG_POST or p.get("title") == "long" else {}})
     taken = 0
     for it in items:
         if feed_store.add_item(user.user_id, it)[1]:
             taken += 1
-    papers = await _papers_in_posts(user.user_id, sources(), items)
+    added, found = await _papers_named(user.user_id, sources(), items)
+    note_x_read(user.user_id, page, posts=len(items), papers=len(found))
+    return {"posts": taken, "posts_read": len(items), "papers": added, "named": found,
+            "handles": [m.group(1) for it in items if (m := re.match(r"https://(?:x|twitter)\.com/([^/]+)/status/", it["url"]))]}
+
+
+def note_x_read(user_id: str, page: str, *, posts: int = 0, papers: int = 0, error: str = "") -> None:
+    """How reading X went: per page, and in all for the last round (pages read within a few minutes)."""
     from aurora.auth.store import auth_store
-    auth_store.set_pref(user.user_id, "feed_x_read", {"at": time.time(), "page": page, "posts": len(items)})
-    return {"posts": taken, "papers": papers}
+    now = time.time()
+    r = auth_store.get_pref(user_id, "feed_x_read") or {}
+    if now - r.get("at", 0) > 15 * 60:
+        r = {"pages": {}}
+    r.setdefault("pages", {})[page] = {"posts": posts, "papers": papers, "error": error[:300]}
+    r["at"] = now
+    r["posts"] = sum(p["posts"] for p in r["pages"].values())
+    r["papers"] = sum(p.get("papers", 0) for p in r["pages"].values())
+    errors = [p["error"] for p in r["pages"].values() if p.get("error")]
+    r["error"] = errors[0] if errors and not r["posts"] else ""
+    auth_store.set_pref(user_id, "feed_x_read", r)
 
 
 def start_refresh(user: Any) -> bool:
@@ -569,6 +821,28 @@ def activity(user_id: str, person: dict[str, Any]) -> tuple[str, int]:
 READ_WORD = re.compile(r"^(?:读|看|存|保存|打开|read|open|save|keep)\s*(?:第\s*)?(\d{1,2})\s*(?:个|篇|条)?$", re.I)
 
 
+BRIEFS_KEPT = 14
+
+
+def _keep_brief(user_id: str, got: dict[str, Any], *, sent: bool) -> dict[str, Any]:
+    """Keep a briefing for the console (the latest first, the last two weeks of them)."""
+    import uuid as _uuid
+
+    from aurora.auth.store import auth_store
+    rec = {"id": _uuid.uuid4().hex[:10], "at": time.time(), "sent": sent,
+           **{k: got[k] for k in ("title", "headline", "sections", "lang")}}
+    briefs = [rec, *(auth_store.get_pref(user_id, "feed_briefs") or [])][:BRIEFS_KEPT]
+    auth_store.set_pref(user_id, "feed_briefs", briefs)
+    return rec
+
+
+async def write_briefing(user: Any, hours: int = 24) -> dict[str, Any] | None:
+    """A briefing of the last *hours*, written now and kept for the console, sent nowhere."""
+    from aurora.feed import brief
+    got = await brief.write(user, settings(user.user_id), time.time() - hours * 3600, chat=False, base=_console())
+    return _keep_brief(user.user_id, got, sent=False) if got else None
+
+
 async def digest_note(user: Any, *, since: float | None = None, chat: bool = False) -> tuple[str, str] | None:
     """(title, text) of the briefing: what came in since the last one, chosen and written up by a model, each item
     with its links; None when nothing is worth sending.  The items are numbered and remembered, for "read 2"."""
@@ -578,7 +852,7 @@ async def digest_note(user: Any, *, since: float | None = None, chat: bool = Fal
     if since is None:
         last = float(auth_store.get_pref(user.user_id, "feed_digest_at") or 0)
         since = max(last, time.time() - 86400) if last else time.time() - 86400
-    got = await brief.compose(user, cfg, since, chat=chat, base=_console())
+    got = await brief.write(user, cfg, since, chat=chat, base=_console())
     try:                          # what came into the person's notebook goes along
         from aurora.memory.relate import digest_text as memory_part
         memory = memory_part(user.user_id)
@@ -586,12 +860,16 @@ async def digest_note(user: Any, *, since: float | None = None, chat: bool = Fal
         memory = ""
     if got is None and not memory:
         return None
-    title, text, numbered = got or (brief.WORDS[cfg["digest"].get("lang", "en")]["title"].format(
-        day=brief._day(cfg["digest"].get("lang", "en")), half=brief._half(cfg["digest"].get("lang", "en"))), "", [])
+    lang = cfg["digest"].get("lang", "en")
+    title = got["title"] if got else brief.WORDS[lang]["title"].format(day=brief._day(lang), half=brief._half(lang))
+    text = got["text"] if got else ""
+    numbered = got["numbered"] if got else []
     if memory:
         text = f"{text}\n\n{memory}".strip()
     auth_store.set_pref(user.user_id, "feed_digest_items", numbered)
     auth_store.set_pref(user.user_id, "feed_brief", {"title": title, "text": text, "at": time.time(), "items": numbered})
+    if got:
+        _keep_brief(user.user_id, got, sent=True)
     return title, text
 
 

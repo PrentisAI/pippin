@@ -1,0 +1,21 @@
+/* Agent Reach on the Sources page */
+.fp .ar .beyond-note a { color: var(--ink); text-underline-offset: 3px; text-decoration-color: var(--line); }
+.fp .ar .src-yield .pill { white-space: nowrap; }
+.fp .ar-install { display: flex; align-items: flex-start; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
+.fp .ar-install small { flex: 1 1 280px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.fp .ar-log { white-space: pre-wrap; font-size: 12px; color: var(--muted); background: var(--soft); border-radius: 8px; padding: 8px 10px;
+  max-height: 160px; overflow: auto; margin: 8px 0 0; }
+.fp .ar-login { margin-top: 10px; }
+.fp .ar-next { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-top: 10px; display: flex; gap: 12px;
+  align-items: center; flex-wrap: wrap; }
+.fp .ar-next p { margin: 0; flex: 1 1 260px; font-size: 13.5px; }
+.fp .ar-forums, .fp .ar-key, .fp .ar-skills { margin-top: 18px; }
+.fp .ar-add { display: flex; gap: 8px; flex-wrap: wrap; }
+.fp .ar-add select { font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px;
+  background: var(--surface); color: var(--ink); }
+.fp .ar-add input { flex: 1 1 160px; min-width: 0; }
+.fp .ar code, .setup-list .ar-skills code { font-size: 12px; background: var(--soft, var(--bg-hover)); padding: 1px 5px; border-radius: 4px; word-break: break-all; }
+.fp .ar-skills ul, .setup-list .ar-skills ul { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; }
+.fp .ar-skills li, .setup-list .ar-skills li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.fp .ar-key .btn { margin: 6px 6px 0 0; }
+.fp .ar-add { max-width: 640px; }

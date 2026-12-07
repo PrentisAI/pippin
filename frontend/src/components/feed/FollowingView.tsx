@@ -7,8 +7,10 @@ const WANTS: [keyof FeedPerson['wants'], string][] = [['papers', 'Papers'], ['po
 const CATEGORY = /^[a-z-]+\.[A-Za-z-]+$|^(hep-th|hep-ph|hep-ex|hep-lat|gr-qc|quant-ph|nucl-th|nucl-ex|math-ph)$/
 
 /** The people and sources the feed follows, and the daily digest. */
-export function FollowingView({ onBack, onPerson, find = '' }: {
+export function FollowingView({ onBack, onPerson, find = '', backLabel = '← Library' }: {
   onBack: () => void
+  /** where the back link goes (the Library, Sources) */
+  backLabel?: string
   onPerson: (personId: string) => void
   /** Someone to look for straight away (typed into the feed's Follow box). */
   find?: string
@@ -27,7 +29,7 @@ export function FollowingView({ onBack, onPerson, find = '' }: {
       if (ok) toast({ text: ok })
     } catch (e) { setError(describeError(e)) }
   }
-  if (!f) return <div className="team-page fd-page"><button className="link-btn" onClick={onBack}>← Library</button><div className="lit-sub">{error ?? 'Loading…'}</div></div>
+  if (!f) return <div className="team-page fd-page"><button className="link-btn" onClick={onBack}>{backLabel}</button><div className="lit-sub">{error ?? 'Loading…'}</div></div>
 
   const unfollow = (p: FeedPerson) => act(async () => {
     await api.feed.unfollow(p.person_id)
@@ -36,7 +38,7 @@ export function FollowingView({ onBack, onPerson, find = '' }: {
 
   return (
     <div className="team-page fd-page">
-      <div><button className="link-btn" onClick={onBack}>← Library</button></div>
+      <div><button className="link-btn" onClick={onBack}>{backLabel}</button></div>
       <h1>Sources and people you follow</h1>
       <div className="team-note">One feed for all projects; each item is ranked against every project and shown under the ones it fits.</div>
       {error && <div className="panel-message error" style={{ margin: '8px 0' }}>{error}</div>}
@@ -165,6 +167,8 @@ function Sources({ f, act }: { f: Following; act: (fn: () => Promise<unknown>, o
   const [pages, setPages] = useState(f.x_pages.join('\n'))
   useEffect(() => { setPages(f.x_pages.join('\n')) }, [f.x_pages])
   const [more, setMore] = useState(MORE.some(([k]) => on.has(k)))
+  const [maxS, setMaxS] = useState(String(f.x_max_searches))
+  useEffect(() => { setMaxS(String(f.x_max_searches)) }, [f.x_max_searches])
   const r = f.x_read
   return (
     <section className="fd-box">
@@ -180,10 +184,39 @@ function Sources({ f, act }: { f: Following; act: (fn: () => Promise<unknown>, o
           <div className="lit-sub">Pages the browser extension reads as you, every hour (your timeline, a list, a person), one a line:</div>
           <textarea className="fd-input" rows={2} value={pages} onChange={(e) => setPages(e.target.value)}
             onBlur={() => pages.trim() !== f.x_pages.join('\n') && act(() => api.feed.settings({ x_pages: pages.split('\n').map((x) => x.trim()).filter(Boolean) }))} />
+          <label className="modal-check"><input type="checkbox" checked={f.x_search} onChange={(e) => act(() => api.feed.settings({ x_search: e.target.checked }))} />
+            {' '}And searches: Pippin starts from what you care about, looks at what comes up, and decides what to search next</label>
+          {f.x_search && (
+            <div className="bs-row fd-small">
+              <label htmlFor="x-max">At most</label>
+              <input id="x-max" className="fd-input" style={{ width: 50, flex: 'none' }} inputMode="numeric" value={maxS}
+                onChange={(e) => setMaxS(e.target.value)}
+                onBlur={() => Number(maxS) !== f.x_max_searches && act(() => api.feed.settings({ x_max_searches: Number(maxS) || 12 }))} />
+              <span>searches each time</span>
+            </div>
+          )}
+          {f.x_search && (f.x_round.searches?.length ?? 0) > 0 && (
+            <>
+              <div className="lit-sub">Last time ({ago(f.x_round.at ?? 0)}{f.x_round.finished ? '' : ', still going'}):</div>
+              <ul className="fd-searches">
+                {f.x_round.searches!.map((x) => (
+                  <li key={x.q}><a href={x.url} target="_blank" rel="noreferrer" title={x.why}><code>{x.q}</code></a>
+                    {' '}<span className="lit-sub">{x.error ? `! ${x.error}` : `${x.papers} papers${x.new ? `, ${x.new} new` : ''}`}</span></li>
+                ))}
+              </ul>
+            </>
+          )}
+          {f.x_search && !(f.x_round.searches?.length) && f.x_searches.length > 0 && (
+            <ul className="fd-searches">
+              {f.x_searches.map((x) => (
+                <li key={x.q}><a href={x.url} target="_blank" rel="noreferrer" title={x.why}><code>{x.q}</code></a></li>
+              ))}
+            </ul>
+          )}
           <div className="lit-sub">
             {r.error ? <span className="fd-warn">! {r.error}</span>
-              : r.at ? <span className="lit-ok">✓ read {ago(r.at)}, {r.posts ?? 0} posts</span>
-              : 'Not read yet: the Pippin extension does it while this browser is open and signed in to X.'}
+              : r.at ? <span className="lit-ok">✓ read {ago(r.at)}: {r.posts ?? 0} posts, {r.papers ?? 0} papers</span>
+              : 'Not read yet: the Pippin extension does it every hour while this browser is open and signed in to X.'}
           </div>
           <XKey on={f.x_key} act={act} />
         </>

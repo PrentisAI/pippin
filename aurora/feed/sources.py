@@ -7,6 +7,8 @@
 * Bluesky and Mastodon: a followed person's posts (their public APIs);
 * RSS and Atom: blogs and newsletters;
 * X: a followed account's posts, only with an X API key (X has no free API);
+* through Agent Reach, when it is installed (``aurora.feed.reach``): Reddit, V2EX and Xiaohongshu, X searches when
+  the browser extension has not read X, and the words of videos and podcast episodes;
 * for discussions around a paper: Bluesky posts and Hacker News threads that link it, and its
   OpenReview forum.
 
@@ -41,7 +43,8 @@ _ATOM = {"a": "http://www.w3.org/2005/Atom", "arxiv": "http://arxiv.org/schemas/
 BSKY = "https://api.bsky.app/xrpc"
 SOURCE_NAMES = {"arxiv": "arXiv", "openalex": "OpenAlex", "s2": "Semantic Scholar", "hf": "HF Daily",
                 "bluesky": "Bluesky", "mastodon": "Mastodon", "rss": "RSS", "x": "X", "discussion": "Discussions",
-                "github": "GitHub", "youtube": "YouTube"}
+                "github": "GitHub", "youtube": "YouTube", "reddit": "Reddit", "v2ex": "V2EX",
+                "xiaohongshu": "Xiaohongshu", "bilibili": "Bilibili"}
 
 
 class SourceError(Exception):
@@ -191,6 +194,32 @@ class Sources:
             it["signals"] = {"arxiv": "arXiv"}
             out.append(it)
         return out
+
+    async def article(self, url: str) -> dict[str, Any] | None:
+        """A blog post or article a post links to, as a feed item (its title, what it says, the site); None when
+        the page is not an article (a home page, a profile, too little text)."""
+        from urllib.parse import urlparse
+
+        from aurora.memory.fetch import html_text
+        try:
+            r = await self.get(url, what="the linked page", timeout=httpx.Timeout(20.0, connect=8.0))
+        except Exception:
+            return None
+        if "html" not in r.headers.get("content-type", "html"):
+            return None
+        title, text, meta = html_text(r.text[:2_000_000])
+        final = str(r.url)
+        u = urlparse(final)
+        if not title or len(text) < 1200 or u.path in ("", "/"):
+            return None
+        site = re.sub(r"^www\.", "", u.netloc)
+        summary = meta.get("og:description") or meta.get("description") or ""
+        if len(summary) < 80:
+            summary = text[:900]
+        return {"ukey": "url:" + final.split("#")[0].split("?utm_")[0].rstrip("/"), "kind": "blog", "src": "web",
+                "source": site, "url": final, "title": " ".join(title.split())[:300], "summary": clip(summary, 900),
+                "people": [[meta["author"], ""]] if meta.get("author") else [],
+                "published_at": _ts(meta.get("article:published_time"))}
 
     async def resolve(self, urls: list[str]) -> list[str]:
         """Short links (t.co) as where they lead; others as they are."""
@@ -540,6 +569,86 @@ class Sources:
                 return f"https://openreview.net/forum?id={n.get('forum') or n.get('id')}"
         return ""
 
+    # ------------------------------------------------------------------ through Agent Reach (when installed)
+
+    async def reach(self, channel: str, action: str, *params: str, limit: int | None = None,
+                    timeout: float = 90) -> list[dict[str, Any]]:
+        """Agent Reach's items for ``agent-reach <channel> <action> <params…>``.
+
+        Raises :class:`ReachMissing` (a SourceError) when it is not installed, SourceError with its hint when it
+        answers ``ok: false`` or does not answer in time."""
+        from aurora.feed import reach
+        try:
+            return await reach.items(channel, action, *params, limit=limit, timeout=timeout)
+        except reach.ReachMissing as exc:
+            raise ReachMissing(str(exc)) from None
+        except reach.ReachFailed as exc:
+            raise SourceError(str(exc)) from None
+
+    async def reach_posts(self, channel: str, action: str, value: str = "", limit: int = 10) -> list[dict[str, Any]]:
+        """Posts and threads from Reddit, V2EX, Xiaohongshu or X (a search, a subreddit, a node), as feed items."""
+        rows = await self.reach(channel, action, *([value] if value else []), limit=limit)
+        label = reach_label(channel, action, value)
+        return [it for r in rows if (it := reach_item(channel, r, label))]
+
+    async def transcript(self, url: str) -> str:
+        """A video's or podcast episode's words, through Agent Reach: subtitles on YouTube and Bilibili, a
+        transcription on Xiaoyuzhou (that one needs a speech key in Agent Reach).  Raises SourceError."""
+        host = urlparse(url).netloc.lower()
+        if "youtube.com" in host or "youtu.be" in host:
+            rows = await self.reach("youtube", "subtitle", url, timeout=120)
+        elif "bilibili.com" in host or "b23.tv" in host:
+            rows = await self.reach("bilibili", "subtitle", url, timeout=120)
+        elif "xiaoyuzhoufm.com" in host:
+            rows = await self.reach("xiaoyuzhou", "transcribe", url, timeout=900)
+        else:
+            raise SourceError(f"No transcripts for {host}")
+        return "\n".join(str(r.get("text") or "") for r in rows).strip()
+
+
+class ReachMissing(SourceError):
+    """Agent Reach is not installed: the feed goes on without what it reads."""
+
+
+REACH_SRC = {"reddit": "reddit", "v2ex": "v2ex", "xiaohongshu": "xiaohongshu", "twitter": "x", "youtube": "youtube",
+             "bilibili": "bilibili"}
+REACH_KIND = {"reddit": "discussion", "v2ex": "discussion", "xiaohongshu": "post", "twitter": "post", "youtube": "video",
+              "bilibili": "video"}
+
+
+def reach_label(channel: str, action: str, value: str) -> str:
+    """Where an item came from, in the feed's words ("Reddit · r/MachineLearning", "V2EX · search “…”")."""
+    name = {"reddit": "Reddit", "v2ex": "V2EX", "xiaohongshu": "Xiaohongshu", "twitter": "X", "youtube": "YouTube",
+            "bilibili": "Bilibili"}.get(channel, channel)
+    if action == "subreddit":
+        return f"{name} · r/{value.removeprefix('r/')}"
+    if action == "node":
+        return f"{name} · {value}"
+    if action == "hot":
+        return f"{name} · hot"
+    if action in ("tweets", "profile"):
+        return f"{name} · @{value.lstrip('@')}"
+    return f"{name} · “{value}”" if value else name
+
+
+def reach_item(channel: str, r: dict[str, Any], label: str) -> dict[str, Any] | None:
+    """One of Agent Reach's items ({title, url, author, published_at, text, raw}) as a feed item."""
+    url, text = str(r.get("url") or ""), str(r.get("text") or "")
+    title = " ".join(str(r.get("title") or "").split()) or first_line(text)
+    if not (url or title):
+        return None
+    src = REACH_SRC.get(channel, channel)
+    ukey = f"{src}:{url or title.lower()}"
+    if channel == "twitter" and (m := re.search(r"/status/(\d+)", url)):
+        ukey = f"x:{m.group(1)}"          # the same post the browser extension may have read
+    raw = r.get("raw") if isinstance(r.get("raw"), dict) else {}
+    n = raw.get("num_comments") or raw.get("replies") or raw.get("comments_count") or raw.get("comment_count") or 0
+    who = str(r.get("author") or "").strip()
+    return {"ukey": ukey, "kind": REACH_KIND.get(channel, "post"), "src": src, "source": label, "url": url,
+            "title": clip(title, 200), "summary": clip(text, 1200), "people": [[who, ""]] if who else [],
+            "extra": replies(int(n)) if str(n).isdigit() else "", "published_at": _ts(r.get("published_at")),
+            "links": re.findall(r"https?://[^\s)\]]+", text)[:20]}
+
 
 def _links_in(post: dict[str, Any]) -> list[str]:
     """Links a Bluesky post carries (an arXiv paper it announces)."""
@@ -606,6 +715,30 @@ def parse_feed(text: str, base: str = "") -> tuple[str, list[dict[str, Any]]]:
                         "summary": txt(e, "description"), "body": txt(e, "encoded") or txt(e, "description"),
                         "author": txt(e, "creator", "author"), "when": _ts(txt(e, "pubDate", "date"))})
     return text_of(title), entries
+
+
+# hosts a post links to that are not articles to read (the platform itself, media, shops, link pages)
+NOT_ARTICLES = ("x.com", "twitter.com", "t.co", "pic.x.com", "pbs.twimg.com", "video.twimg.com", "youtube.com",
+                "youtu.be", "instagram.com", "facebook.com", "linkedin.com", "tiktok.com", "bsky.app", "discord.gg",
+                "discord.com", "t.me", "amazon.", "apps.apple.com", "play.google.com", "lu.ma", "eventbrite.",
+                "docs.google.com", "forms.gle", "calendly.com", "linktr.ee", "openreview.net", "doi.org", "github.com")
+
+
+def article_links(links: list[str]) -> list[str]:
+    """The links of a post that may be blog posts or articles (not papers, not X, not media)."""
+    from urllib.parse import urlparse
+    out = []
+    for u in links:
+        if not u.startswith("http") or any(h in u for h in _PAPER_HOSTS):
+            continue
+        parsed = urlparse(u)
+        host = parsed.netloc.lower()
+        if not host or any(host == n or host.endswith("." + n) or (n.endswith(".") and n in host) for n in NOT_ARTICLES):
+            continue
+        if host.endswith("huggingface.co") and not parsed.path.startswith("/blog/"):
+            continue                 # model and dataset pages, the Daily Papers list: only HF's blog is an article
+        out.append(u)
+    return list(dict.fromkeys(out))
 
 
 _PAPER_HOSTS = ("arxiv.org", "huggingface.co/papers/", "alphaxiv.org", "chatpaper.com/paper/", "papers.cool/arxiv/")

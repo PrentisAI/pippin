@@ -1,0 +1,151 @@
+/* Sources (prototype v3): your accounts, what you're into, what Pip did, papers, when it writes. Body text at 15-16px;
+   serif for what you wrote and read; apple red (--decide) only for what waits on you (a login to redo). */
+
+.fp.src2 .paper-col.wide { max-width: 820px; gap: 40px; }
+.fp.src2 .src-head { display: grid; gap: 12px; }
+.fp.src2 .src-head h1 { font-size: 40px; }
+.fp.src2 .lead { font-family: var(--serif); font-size: 20px; line-height: 1.5; margin: 0; max-width: 62ch; color: var(--ink); }
+.fp.src2 .lead b { font-weight: 500; }
+.fp.src2 .s2 { display: grid; gap: 12px; }
+.fp.src2 .s2 h2 { font-size: 24px; }
+.fp.src2 .s2-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.fp.src2 .s2-head .when { font-size: 14px; color: var(--muted); }
+.fp.src2 .s2-sub { margin: 0; color: var(--muted); font-size: 15.5px; line-height: 1.55; max-width: 66ch; }
+.fp.src2 .beyond-note { font-size: 14.5px; }
+.fp.src2 .err { font-size: 14px; }
+.fp.src2 .btn { font-size: 14px; padding: 8px 16px; }
+.fp.src2 .btn.sm { font-size: 13.5px; padding: 6px 14px; }
+.fp.src2 .qbtn { font-size: 14px; color: var(--muted); padding: 5px 8px; }
+.fp.src2 .loading { font-size: 18px; }
+
+/* which connections Pip reads through (their logins are in Connectors) */
+.fp.src2 .through { margin: 0; font-size: 15px; line-height: 1.55; color: var(--muted); max-width: 66ch; }
+.fp.src2 .through .linkish { font-weight: 500; }
+.fp.src2 .src-flag { font-size: 14px; margin-top: -28px; }
+.fp.src2 .forums { display: grid; gap: 8px; margin: 6px 0 14px; }
+.fp.src2 .forums .src-flag { margin-top: 0; }
+.fp.src2 .forums-h { display: grid; gap: 2px; margin-top: 14px; }
+.fp.src2 .forums-h b { font-size: 15px; font-weight: 600; }
+.fp.src2 .forums-h span { font-size: 14px; color: var(--muted); }
+
+/* what you're into */
+.fp.src2 .into { display: grid; gap: 18px; }
+.fp.src2 .ints { display: grid; gap: 12px; }
+.fp.src2 .int { border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; display: grid; gap: 12px; background: var(--surface); min-width: 0; }
+.fp.src2 .int.off { background: var(--raised); }
+.fp.src2 .int.off .int-text, .fp.src2 .int.off .terms { opacity: .5; }
+.fp.src2 .int-top { display: flex; gap: 14px; align-items: flex-start; }
+.fp.src2 .int-text { flex: 1; min-width: 0; font-family: var(--serif); font-size: 19px; line-height: 1.4; overflow-wrap: anywhere; }
+.fp.src2 .int-meta { display: flex; gap: 6px 10px; align-items: center; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+.fp.src2 .int-meta .sp { flex: 1; }
+.fp.src2 .int-edit { display: grid; gap: 10px; }
+.fp.src2 .int textarea, .fp.src2 .int-new textarea { width: 100%; resize: none; overflow: hidden; font-family: var(--serif); font-size: 19px; line-height: 1.45;
+  color: var(--ink); box-sizing: border-box; }
+.fp.src2 .int-edit textarea { border: 1px solid var(--ink); border-radius: 12px; padding: 10px 12px; background: var(--surface); }
+.fp.src2 .int textarea:focus, .fp.src2 .int-new textarea:focus { outline: none; }
+.fp.src2 .int-edit .btns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.fp.src2 .int-edit .btns small { color: var(--muted); font-size: 14px; }
+.fp.src2 .int-new { border: 1px dashed var(--line); border-radius: 18px; padding: 14px 18px; display: grid; gap: 10px; }
+.fp.src2 .int-new:focus-within { border-style: solid; border-color: var(--ink); }
+.fp.src2 .int-new textarea { border: 0; background: transparent; padding: 0; }
+.fp.src2 .int-new textarea::placeholder { color: var(--faint); }
+.fp.src2 .int-new .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.fp.src2 .int-new .row small { color: var(--muted); font-size: 14px; }
+.fp.src2 .terms { display: flex; flex-wrap: wrap; gap: 8px; }
+.fp.src2 .term { display: inline-flex; align-items: center; gap: 4px; padding: 6px 8px 6px 14px; border-radius: 999px; background: var(--raised); font-size: 15px; max-width: 100%; }
+.fp.src2 .int.off .term, .fp.src2 .from-proj .term { background: var(--soft); }
+.fp.src2 .term:not(:has(.x)) { padding-right: 14px; }
+.fp.src2 .term small { color: var(--muted); font-size: 13px; margin-left: 4px; }
+.fp.src2 .term .x { border: 0; background: none; width: 24px; height: 24px; border-radius: 50%; color: var(--faint); font-size: 17px; line-height: 1;
+  display: grid; place-items: center; cursor: pointer; padding: 0; }
+.fp.src2 .term .x:hover { background: var(--line); color: var(--ink); }
+.fp.src2 .addterm input { border: 1px dashed var(--line); background: transparent; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 14.5px;
+  width: 130px; max-width: 100%; color: var(--ink); }
+.fp.src2 .addterm input:focus { outline: none; border-style: solid; border-color: var(--ink); }
+.fp.src2 .from-proj { display: grid; gap: 8px; }
+.fp.src2 .grp-h { font-size: 14.5px; color: var(--muted); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.fp.src2 .grp-h b { color: var(--ink); font-weight: 500; }
+
+/* the switch */
+.fp.src2 .sw { position: relative; width: 46px; height: 28px; border-radius: 999px; border: 0; background: var(--line); padding: 0; flex: none; cursor: pointer;
+  transition: background .2s; }
+.fp.src2 .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .2s; }
+.fp.src2 .sw[aria-checked="true"] { background: var(--accent); }
+.fp.src2 .sw[aria-checked="true"]::after { transform: translateX(18px); background: var(--bg); }
+.fp.src2 .sw:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* what Pip did */
+.fp.src2 .round { display: grid; border-top: 1px solid var(--line); }
+.fp.src2 .rrow { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 11px 0;
+  border-bottom: 1px solid var(--soft); font-size: 15px; }
+.fp.src2 .rrow .where { color: var(--muted); font-size: 14px; }
+.fp.src2 .rrow .what { min-width: 0; overflow-wrap: anywhere; }
+.fp.src2 .rrow .url { font-size: 13.5px; color: var(--muted); }
+.fp.src2 .rrow .got { color: var(--muted); font-size: 14px; white-space: nowrap; }
+.fp.src2 .rrow .got b { color: var(--ink); font-weight: 600; }
+.fp.src2 .rrow .bad { color: var(--muted); font-style: italic; }
+.fp.src2 .rrow q { quotes: "“" "”"; }
+
+/* papers, more places, when */
+.fp.src2 .sw-list { display: grid; border-top: 1px solid var(--line); }
+.fp.src2 .sw-row { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--soft); }
+.fp.src2 .sw-row .t { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.fp.src2 .sw-row .t b { font-size: 16px; font-weight: 600; }
+.fp.src2 .sw-row .t span { color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+.fp.src2 .sw-row .today { font-size: 14px; color: var(--muted); white-space: nowrap; }
+.fp.src2 .sw-row .today b { color: var(--ink); }
+.fp.src2 .opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.fp.src2 .opt { text-align: left; border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; background: var(--surface); display: grid; gap: 2px;
+  font: inherit; color: var(--ink); cursor: pointer; }
+.fp.src2 .opt b { font-size: 16.5px; font-weight: 600; }
+.fp.src2 .opt span { color: var(--muted); font-size: 14.5px; }
+.fp.src2 .opt[aria-pressed="true"] { border: 2px solid var(--ink); padding: 15px 17px; }
+.fp.src2 .sw-check { display: flex; align-items: center; gap: 12px; font-size: 15px; margin-top: 4px; }
+.fp.src2 details.more { border-top: 1px solid var(--line); padding-top: 14px; }
+.fp.src2 details.more > summary { cursor: pointer; font-size: 16px; font-weight: 500; list-style-position: outside; }
+.fp.src2 details.more[open] > summary { margin-bottom: 12px; }
+.fp.src2 details.more .sw-list { border-top: 0; }
+.fp.src2 .more-link { border: 0; background: none; font: inherit; font-size: 14.5px; color: var(--ink); padding: 12px 0 0; cursor: pointer; text-align: left;
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
+.fp.src2 details.more .ar { margin-top: 4px; }
+
+@media (max-width: 640px) {
+  .fp.src2 .src-head h1 { font-size: 32px; }
+  .fp.src2 .lead { font-size: 18px; }
+  .fp.src2 .opts { grid-template-columns: minmax(0, 1fr); }
+  .fp.src2 .rrow { grid-template-columns: minmax(0, 1fr) auto; }
+  .fp.src2 .rrow .where { grid-column: 1 / -1; }
+  .fp.src2 .int-text, .fp.src2 .int textarea, .fp.src2 .int-new textarea { font-size: 18px; }
+  .fp.src2 .int-meta > span:first-child { flex-basis: 100%; }
+  .fp.src2 .int-meta .sp { display: none; }
+  .fp.src2 .int-meta .qbtn:first-of-type { margin-left: -8px; }
+  .fp.src2 .sw-row { flex-wrap: wrap; }
+  .fp.src2 .sw-row .t { flex-basis: calc(100% - 62px); }
+  .fp.src2 .sw-row .today { order: 3; flex-basis: 100%; }
+}
+
+/* Tell Pip: a short conversation, a draft under it, nothing changes until Apply (prototype v26) */
+.fp.src2 .talk-start .talk-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.fp.src2 .talk-start .seg button, .fp.src2 .talk .seg button { padding: 5px 12px; font-size: 13px; }
+.fp.src2 .talk { border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; display: grid; gap: 12px; background: var(--surface); min-width: 0; }
+.fp.src2 .talk-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.fp.src2 .talk-h b { font-family: var(--serif); font-weight: 400; font-size: 19px; flex: 1 1 auto; min-width: 0; }
+.fp.src2 .talk-log { display: grid; gap: 8px; }
+.fp.src2 .bubble { max-width: min(560px, 88%); font-size: 15px; line-height: 1.5; padding: 9px 13px; border-radius: 14px; overflow-wrap: anywhere; }
+.fp.src2 .bubble.me { justify-self: end; background: var(--soft); color: var(--ink); border-bottom-right-radius: 4px; }
+.fp.src2 .bubble.pip { justify-self: start; background: var(--raised); color: var(--ink); border-bottom-left-radius: 4px; }
+.fp.src2 .bubble.thinking { color: var(--muted); font-style: italic; }
+.fp.src2 .bubble .qbtn { margin-left: 2px; padding: 2px 8px; color: var(--ink); font-weight: 600; }
+.fp.src2 .talk-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.fp.src2 .talk .chipbtn, .fp.src2 .talk-start .chipbtn { font-size: 13.5px; padding: 5px 12px; }
+.fp.src2 .talk-draft { background: var(--raised); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; }
+.fp.src2 .talk-draft .th { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.fp.src2 .talk-draft ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.fp.src2 .talk-draft li label { display: grid; grid-template-columns: auto 14px minmax(0, 1fr); gap: 10px; align-items: start; font-size: 14.5px; line-height: 1.5; }
+.fp.src2 .talk-draft li input { margin-top: 4px; }
+.fp.src2 .talk-draft .mk { font-family: var(--font-mono); color: var(--muted); }
+.fp.src2 .talk-draft .btns { display: flex; gap: 8px; }
+.fp.src2 .talk form { display: flex; gap: 8px; }
+.fp.src2 .talk form input { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 8px 14px;
+  font: inherit; font-size: 14px; color: var(--ink); }

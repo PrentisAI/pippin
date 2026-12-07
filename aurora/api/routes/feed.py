@@ -419,7 +419,22 @@ async def following() -> dict[str, Any]:
             "keywords": cfg["keywords"], "from_objectives": cfg["from_objectives"], "derived": derived, "hf": cfg["hf"],
             "discussions": cfg["discussions"], "rss": cfg["rss"], "digest": _digest_view(cfg),
             "x_key": bool(svc.x_key(me.user_id)), "sources": cfg["sources"], "x_pages": cfg["x_pages"],
-            "x_read": auth_store.get_pref(me.user_id, "feed_x_read") or {}}
+            "x_read": auth_store.get_pref(me.user_id, "feed_x_read") or {}, "x_search": cfg["x_search"],
+            "x_max_searches": cfg["x_max_searches"], "x_round": _x_round(me.user_id), "reach": cfg["reach"],
+            "interests": cfg["interests"], "accounts": {s: svc.account(cfg, s) for s in svc.ACCOUNT_READS},
+            "round": svc.last_round(me.user_id),
+            "x_searches": [{**x, "url": _x_search_url(x["q"])} for x in
+                           (auth_store.get_pref(me.user_id, "feed_x_searches") or {}).get("searches") or []]}
+
+
+def _x_round(user_id: str) -> dict[str, Any]:
+    from aurora.feed import xsearch
+    return xsearch.last_round(user_id)
+
+
+def _x_search_url(q: str) -> str:
+    from aurora.feed.brief import x_search_url
+    return x_search_url(q)
 
 
 class Settings(BaseModel):
@@ -430,7 +445,12 @@ class Settings(BaseModel):
     discussions: bool | None = None
     sources: list[str] | None = None
     x_pages: list[str] | None = None
+    x_search: bool | None = None
+    x_max_searches: int | None = None
     digest: dict[str, Any] | None = None
+    reach: list[dict[str, Any]] | None = None     # forums through Agent Reach: [{channel, what, value}]
+    interests: list[dict[str, Any]] | None = None  # what you are into: [{id, text, on, terms: [{k, mine}]}]
+    accounts: dict[str, dict[str, Any]] | None = None   # {site: {on, <read>: bool}}; X's "search" is x_search
 
 
 @router.put("/settings")
@@ -448,11 +468,40 @@ async def put_settings(body: Settings) -> dict[str, Any]:
         if bad:
             raise HTTPException(400, f"No such source: {', '.join(bad)} (sources are {', '.join(svc.SOURCES)})")
         change["sources"] = [x for x in svc.SOURCES if x in change["sources"]]
+    if "x_max_searches" in change:
+        change["x_max_searches"] = max(1, min(40, int(change["x_max_searches"])))
     if "x_pages" in change:
         pages = [u.strip() for u in change["x_pages"] if u.strip()]
         if any(not re.match(r"https://(www\.)?(x|twitter)\.com/", u) for u in pages):
             raise HTTPException(400, "X pages are addresses on x.com: your timeline, a list or a person")
         change["x_pages"] = list(dict.fromkeys(pages))[:10]
+    if "reach" in change:
+        follows = []
+        for f in change["reach"]:
+            ch, what = str(f.get("channel") or ""), str(f.get("what") or "")
+            value = " ".join(str(f.get("value") or "").split())[:120]
+            if what not in svc.REACH_FOLLOWS.get(ch, ()):
+                raise HTTPException(400, f"Agent Reach cannot follow {what or '?'} on {ch or '?'}")
+            if what != "hot" and not value:
+                raise HTTPException(400, "Say what to search for, or which subreddit or node")
+            if {"channel": ch, "what": what, "value": value} not in follows:
+                follows.append({"channel": ch, "what": what, "value": value})
+        change["reach"] = follows[:20]
+    if "interests" in change:
+        from aurora.feed import interests as into
+        change["interests"] = into.clean(change["interests"])
+    if "accounts" in change:
+        accounts = dict(svc.settings(me.user_id).get("accounts") or {})
+        for site, a in change["accounts"].items():
+            if site not in svc.ACCOUNT_READS or not isinstance(a, dict):
+                raise HTTPException(400, f"No such account: {site}")
+            if site == "x" and "search" in a:
+                change["x_search"] = bool(a["search"])
+            keep = {r: bool(a[r]) for r in svc.ACCOUNT_READS[site] if r in a and not (site == "x" and r == "search")}
+            if site != "x" and "on" in a:
+                keep["on"] = bool(a["on"])
+            accounts[site] = {**(accounts.get(site) or {}), **keep}
+        change["accounts"] = accounts
     if "digest" in change:
         d = {**svc.settings(me.user_id)["digest"], **change["digest"]}
 
@@ -480,40 +529,62 @@ async def put_settings(body: Settings) -> dict[str, Any]:
             raise HTTPException(400, "The briefing's language: en or zh")
         d["model"] = str(d.get("model") or "").strip()[:120]
         change["digest"] = {k: d[k] for k in ("to", "at", "at2", "top", "skip", "chat", "lang", "model")}
-    if {"topics", "keywords", "from_objectives", "hf", "sources"} & set(change):
+    if {"topics", "keywords", "from_objectives", "hf", "sources", "x_search", "reach", "interests", "accounts"} & set(change):
         auth_store.set_pref(me.user_id, "feed_status", {**svc.status(me.user_id), "last": 0})   # fetch again soon
     svc.save_settings(me.user_id, {**saved, **change})
     return await following()
 
 
+class InterestText(BaseModel):
+    text: str
+
+
+@router.post("/interests/read")
+async def read_interest(body: InterestText) -> dict[str, Any]:
+    """The searches Pip would make from something you are into (nothing is saved: the page saves the interest)."""
+    from aurora.feed import interests as into
+    if not body.text.strip():
+        raise HTTPException(400, "Say what you are into: a word, a topic or a few sentences")
+    return await into.read(current_user(), body.text)
+
+
 @router.get("/x/due")
-async def x_due() -> list[dict[str, Any]]:
-    """The X pages the browser extension should read now, as you (every hour at most)."""
+async def x_due(now: bool = False) -> list[dict[str, Any]]:
+    """The X pages the browser extension should read now, as you (every hour at most; *now*: you asked for it)."""
     from aurora.auth.store import auth_store
     me = current_user()
     cfg = svc.settings(me.user_id)
     last = (auth_store.get_pref(me.user_id, "feed_x_read") or {}).get("at", 0)
-    if "x" not in cfg["sources"] or time.time() - last < svc.X_EVERY_MIN * 60:
+    if "x" not in cfg["sources"] or (not now and time.time() - last < svc.X_EVERY_MIN * 60):
         return []
-    return [{"url": u, "platform": "x"} for u in cfg["x_pages"]]
+    from aurora.feed import xsearch
+    return await xsearch.start(me, cfg)
 
 
 class XPosts(BaseModel):
     page: str = ""
+    search: str = ""          # the search this page was, if it was one
     items: list[dict[str, Any]] = []
     error: str = ""
+    pending: int = -1         # pages the extension still has to read (0: it asks what next)
 
 
 @router.post("/x/items")
 async def x_items(body: XPosts) -> dict[str, Any]:
-    """What the extension read on an X page: posts, and the papers they link (who posted them goes along)."""
+    """What the extension read on an X page: posts, and the papers they link (who posted them goes along). When it
+    has nothing left to read, the answer carries the next searches Pippin decided on from what came up (``next``)."""
+    from aurora.feed import xsearch
+    me = current_user()
     if body.error and not body.items:
-        from aurora.auth.store import auth_store
-        me = current_user()
-        auth_store.set_pref(me.user_id, "feed_x_read", {"at": time.time(), "page": body.page, "posts": 0,
-                                                        "error": body.error[:300]})
-        return {"posts": 0, "papers": 0}
-    return await svc.take_x(current_user(), body.items, body.page)
+        svc.note_x_read(me.user_id, body.page, error=body.error)
+        result: dict[str, Any] = {"posts": 0, "papers": 0}
+    else:
+        result = await svc.take_x(me, body.items, body.page)
+    xsearch.record(me.user_id, body.page, body.search, result, body.error if not body.items else "")
+    out = {k: result[k] for k in ("posts", "papers")}
+    if body.pending == 0:
+        out["next"] = await xsearch.next_pages(me, svc.settings(me.user_id))
+    return out
 
 
 class RssBody(BaseModel):
@@ -580,6 +651,86 @@ def _update_x_states(have: bool) -> None:
     for p in feed_store.people(_uid()):
         ids = [ppl.x_identity(i["handle"], have, follow=have) if i["kind"] == "x" else i for i in p["ids"]]
         feed_store.update_person(p["person_id"], ids=ids)
+
+
+def _brief_view(b: dict[str, Any], saves: dict[str, Any]) -> dict[str, Any]:
+    """A kept briefing with its items as they are now (title, links, saved or not)."""
+    from aurora.feed import brief
+    lang = b.get("lang") or "en"
+    sections = []
+    for sec in b.get("sections") or []:
+        items = []
+        for p in sec.get("items") or []:
+            it = feed_store.item(p["item_id"])
+            if it is None:
+                continue
+            items.append({"item_id": it["item_id"], "kind": it["kind"], "title": it["title"], "url": it["url"],
+                          "gist": p.get("gist", ""), "why": p.get("why", ""), "seen": brief.signals_line(it, lang),
+                          "links": brief.link_list(it, lang), "saved": it["item_id"] in saves, "hidden": bool(it["hidden"]),
+                          "is_paper": it["kind"] == "paper", "readable": it["kind"] in ("paper", "blog")})
+        if items:
+            sections.append({"title": sec.get("title", ""), "items": items})
+    return {"id": b["id"], "at": b["at"], "title": b["title"], "headline": b.get("headline", ""), "sent": b.get("sent", False),
+            "lang": lang, "sections": sections}
+
+
+@router.get("/briefings")
+async def briefings() -> dict[str, Any]:
+    """The briefings of the last two weeks, the latest first."""
+    from aurora.auth.store import auth_store
+    me = current_user()
+    saves = feed_store.saves(me.user_id)
+    return {"briefings": [_brief_view(b, saves) for b in auth_store.get_pref(me.user_id, "feed_briefs") or []],
+            "lang": svc.settings(me.user_id)["digest"].get("lang", "en")}
+
+
+class WriteBriefing(BaseModel):
+    hours: int = 24
+
+
+@router.post("/briefings")
+async def write_briefing(body: WriteBriefing) -> dict[str, Any]:
+    """Write a briefing of the last hours now, to read here (it is sent nowhere)."""
+    me = current_user()
+    got = await svc.write_briefing(me, max(1, min(72, body.hours)))
+    if got is None:
+        raise HTTPException(404, "Nothing worth a briefing came in over that time")
+    return _brief_view(got, feed_store.saves(me.user_id))
+
+
+class Tell(BaseModel):
+    text: str
+    daily: str = "news"
+
+
+@router.post("/tell")
+async def tell(body: Tell) -> dict[str, Any]:
+    """What to change in the dailies for what you said ("X is too noisy", "more on MLIP benchmarks"): a list to tick
+    and apply with PUT /settings; nothing changes here."""
+    from aurora.feed import tell as tl
+    text = body.text.strip()[:600]
+    if not text:
+        raise HTTPException(400, "Say what you want more or less of")
+    me = current_user()
+    return await tl.propose(me, svc.settings(me.user_id), text, "papers" if body.daily == "papers" else "news")
+
+
+class Talk(BaseModel):
+    daily: str = "news"
+    msgs: list[dict[str, Any]] = []
+    draft: list[dict[str, Any]] = []
+
+
+@router.post("/talk")
+async def talk(body: Talk) -> dict[str, Any]:
+    """One turn of talking the dailies over with Pip: the conversation so far and the draft in; Pip's reply, a few
+    quick replies and the updated draft out. Nothing changes here: the draft is applied with PUT /settings."""
+    from aurora.feed import tell as tl
+    me = current_user()
+    try:
+        return await tl.talk(me, svc.settings(me.user_id), "papers" if body.daily == "papers" else "news", body.msgs, body.draft)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
 
 
 @router.post("/digest/test")

@@ -85,7 +85,9 @@ function refreshPanel() {
   chrome.runtime.sendMessage({ type: 'aurora:refresh' }).catch(() => {})
 }
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(async () => {
+  // an update or a reload keeps the menus of before: made again, they would be "duplicate id" errors
+  await chrome.contextMenus.removeAll()
   chrome.contextMenus.create({ id: 'save-page', title: 'Save this page to Pippin', contexts: ['page'] })
   chrome.contextMenus.create({ id: 'save-selection', title: 'Save the selection to Pippin', contexts: ['selection'] })
   chrome.contextMenus.create({ id: 'save-link', title: 'Save the link to Pippin', contexts: ['link'] })
@@ -175,7 +177,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     return true
   }
   if (msg.type === 'aurora:read-follows') {
-    readFollows().then((taken) => reply({ ok: true, taken })).catch((err) => reply({ ok: false, error: err.message }))
+    readFollows({ now: true }).then((taken) => reply({ ok: true, taken })).catch((err) => reply({ ok: false, error: err.message }))
     return true
   }
   if (msg.type === 'aurora:panel-url') {
@@ -232,7 +234,7 @@ chrome.notifications.onClicked.addListener(async (id) => {
   chrome.tabs.create({ url: panelUrl(s) })
 })
 
-export async function readFollows() {
+export async function readFollows({ now = false } = {}) {
   const s = await settings()
   if (!s.followEnabled || reading) return 0
   reading = true
@@ -247,19 +249,32 @@ export async function readFollows() {
       taken += r.taken
     }
     // the X pages the feed reads as you (your timeline, lists): posts, and the papers they link
-    const pages = await api('/feed/x/due').catch(() => [])
-    for (const f of pages) {
+    // Pippin looks at what each search brought and sends the next ones when the queue runs out (it caps them)
+    const queue = await api(`/feed/x/due${now ? '?now=1' : ''}`).catch(() => [])
+    for (let n = 0; queue.length && n < 60; n++) {
+      const f = queue.shift()
       let items = []
       let error = ''
       try { items = await readPage(f) } catch (err) { error = String(err.message || err) }
       if (!items.length && !error) error = 'nothing could be read there (signed in to X in this browser?)'
-      await api('/feed/x/items', { method: 'POST', body: JSON.stringify({ page: f.url, items, error }) }).catch(() => {})
+      const r = await api('/feed/x/items', { method: 'POST', body: JSON.stringify({
+        page: f.url, search: f.search || '', items, error, pending: queue.length }) }).catch(() => null)
+      if (r && Array.isArray(r.next)) queue.push(...r.next)
     }
   } finally {
     reading = false
   }
   if (taken) refreshPanel()
   return taken
+}
+
+/** Click the tab of a page named one of *names* ("Following|正在关注"); whether there was one. Runs in the page. */
+function CLICK_TAB(names) {
+  const want = new RegExp(`^(${names})$`)
+  const tab = [...document.querySelectorAll('[role="tab"]')].find((t) => want.test((t.innerText || '').trim()))
+  if (!tab || tab.getAttribute('aria-selected') === 'true') return false
+  tab.click()
+  return true
 }
 
 /** Open a followed page in a background tab (you are signed in there), let it render, take its posts. */
@@ -272,8 +287,23 @@ async function readPage(f) {
       setTimeout(resolve, 20000)
     })
     await new Promise((r) => setTimeout(r, 3500))          // these sites render their posts after loading
-    const [res] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: EXTRACT, args: [f.platform] })
-    return (res && res.result) || []
+    const run = async (func, args = []) => {
+      const [res] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func, args })
+      return res && res.result
+    }
+    if (f.tab) {                                             // e.g. X's home: the "Following" timeline, not "For you"
+      if (await run(CLICK_TAB, [f.tab])) await new Promise((r) => setTimeout(r, 3000))
+    }
+    // scroll a few screens down: the sites show more as you go (what scrolled away is kept)
+    const seen = new Map()
+    for (let i = 0; i <= (f.scrolls || 0); i++) {
+      for (const it of (await run(EXTRACT, [f.platform])) || []) if (!seen.has(it.id)) seen.set(it.id, it)
+      if (i < (f.scrolls || 0)) {
+        await run(() => window.scrollBy(0, window.innerHeight * 1.8))
+        await new Promise((r) => setTimeout(r, 2200))
+      }
+    }
+    return [...seen.values()].slice(0, 150)
   } finally {
     chrome.tabs.remove(tab.id).catch(() => {})
   }

@@ -21,6 +21,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from aurora.auth.guard import current_user
+from aurora.feed.reach import INSTALL_MARK
 
 router = APIRouter(prefix="/api", tags=["setup"])
 
@@ -61,7 +62,7 @@ def _docker_action() -> str:
 # console may restart. The process is detached and writes to a log, so it finishes either way; one
 # started before a restart is recognised by its command line, so a second is never started beside it.
 _installs: dict[str, dict[str, Any]] = {}
-INSTALL_MARKS = {"claude": "install -g @anthropic-ai/claude-code"}
+INSTALL_MARKS = {"claude": "install -g @anthropic-ai/claude-code", "agent-reach": INSTALL_MARK}
 
 
 def _install_log(name: str) -> str:
@@ -172,11 +173,30 @@ def checks() -> list[dict[str, Any]]:
                 "detail": f"{len(chans)} channel{'s' if len(chans) != 1 else ''}" if chans else "none",
                 "fix": "" if chans else "Optional: Settings → Notifications (WeCom, Feishu, Slack, WeChat via Server酱, a webhook), "
                                         "so you hear when a run needs you.", "action": "" if chans else "settings"})
+    out.append(_agent_reach_check(user.is_local))
     oa = bool(os.environ.get("OPENALEX_API_KEY"))
     out.append({"key": "openalex", "label": "OpenAlex key (literature search)", "required": False, "ok": oa,
                 "detail": "set" if oa else "not set: a small shared daily budget",
                 "fix": "" if oa else "Optional: a free key from openalex.org, as OPENALEX_API_KEY in the server’s .env."})
     return out
+
+
+def _agent_reach_check(local: bool) -> dict[str, Any]:
+    """Agent Reach: recommended, never required. Ok when ``agent-reach version`` prints its JSON."""
+    from aurora.feed import reach
+    state, error = _install_state("agent-reach")
+    version = reach.version() if reach.installed() else ""
+    ok = bool(version)
+    detail = (f"version {version}" + ("" if version == reach.PINNED else f" (Pippin is tested with {reach.PINNED})")) if ok \
+        else ("installed, but it does not answer as expected: install again" if reach.installed() else "not installed")
+    return {"key": "agent_reach", "label": "Agent Reach (lets the feed read videos, podcasts, Reddit, Xiaohongshu…)",
+            "required": False, "recommended": True, "ok": ok, "detail": detail,
+            "fix": "" if ok else ("Recommended: install it here (it takes a minute), then turn on the sites you want under "
+                                  "Feed → Sources." if local else "Optional: whoever runs the server can install it from "
+                                  "its setup checklist."),
+            "note": reach.DISCLOSURE, "homepage": reach.HOMEPAGE,
+            "action": "" if ok or not local else ("installing" if state == "running" else "install"),
+            "error": error, "skills": reach.skill_places() if ok and local else []}
 
 
 @router.get("/setup")
@@ -237,6 +257,37 @@ async def install_claude() -> dict[str, Any]:
         raise HTTPException(400, "npm is not on this machine: install Node.js 18 or newer (nodejs.org), then try again")
     _start_install("claude", [npm, "install", "-g", "@anthropic-ai/claude-code"])
     return await get_setup()
+
+
+@router.post("/setup/agent-reach")
+async def install_agent_reach() -> dict[str, Any]:
+    """Install Agent Reach on this machine, in the background, when the person clicks Install: uv if it is missing
+    (no admin password), the pinned release from GitHub (never PyPI: the package there is another project), then
+    ``agent-reach setup``. A console without accounts only."""
+    from aurora.feed import reach
+    if not current_user().is_local:
+        raise HTTPException(403, "Agent Reach is installed on the server by whoever runs it")
+    if shutil.which("bash") is None:
+        raise HTTPException(400, "The install needs bash, which this machine does not have")
+    _start_install("agent-reach", ["bash", "-c", reach.install_script()])
+    return await get_setup()
+
+
+class SkillFolderBody(BaseModel):
+    folder: str
+
+
+@router.post("/setup/agent-reach/unlink-skill")
+async def unlink_agent_reach_skill(body: SkillFolderBody) -> dict[str, Any]:
+    """Take Agent Reach's skill out of one AI tool's skills folder, the one the person chose."""
+    from aurora.feed import reach
+    if not current_user().is_local:
+        raise HTTPException(403, "Only on the machine where Agent Reach is installed")
+    try:
+        done = await asyncio.to_thread(reach.unlink_skill, body.folder)
+    except (reach.ReachMissing, reach.ReachFailed) as exc:
+        raise HTTPException(400, str(exc)) from None
+    return {**done, "setup": await get_setup()}
 
 
 @router.post("/setup/docker")

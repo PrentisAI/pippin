@@ -1,10 +1,57 @@
 # The feed: what to read today
 
-The **Library** opens on your feed: new papers, posts, blogs and discussions
-from the people and sources you follow, each ranked against every project you
-can see, and shown under the ones it fits with one sentence on why. Its first line says what it follows (people,
+The feed is what is new: papers, posts, blogs and discussions from the people and sources you follow, each ranked
+against every project you can see, and shown under the ones it fits with one sentence on why. The left bar's
+**Feed** group reads it as five pages (below); the Library's **All new items** tab lists every item, with filters.
+That tab's first line says what it follows (people, Its first line says what it follows (people,
 topics, your projects' objectives, other sources) and that what comes in is picked from them, with one box to follow
 someone (searched at once), a topic or a blog's feed.
+
+## The Feed pages
+
+The left bar's **Feed** group reads the same feed as five pages, written like a morning paper:
+
+- **Briefing**: the front page. Three ways in with how much each holds, what waits on you, the paper to read first,
+  the news most worth your time, and each project's last steps and next one. **Past editions** lists the briefings
+  that were written.
+- **Project updates** (*The Orchard*): what needs you (answered right there), what is working now (phase, cost
+  against its limit, how long it has run), and what changed in each project since yesterday.
+- **News daily** (*Over the Fence*): three sentences *In short*, each with a number that jumps to its item; the one
+  or two items worth your time, opened up; the rest one line each, opened with a click.
+- **Paper daily** (*Fresh Picks*): the paper to read first, with what it finds and why it bears on your work; then
+  the others under the project they fit, and what is worth reading beyond them. Every paper's identity is checked
+  before it shows.
+- **Sources**: what Pip reads for you, and how (see [Sources](#sources) below). Every change shows a note with
+  **Undo** for a few seconds. **Tell Pip**, on Sources or at the end of a daily (*X is too noisy, only in the
+  morning*), is a short conversation, one per daily. Pip asks what it needs to know and offers a few quick replies;
+  answer with one or in your own words. A draft of the changes sits under the conversation and updates every turn,
+  and each change can be unticked. When Pip cannot do something (a weekly digest, say), it says so and offers the
+  nearest change. Nothing changes until **Apply**. Pip then says what it changed and when you will see it, with
+  **Undo** on that message. **New conversation** starts over.
+
+### Sources
+
+Sources holds only what to read. The accounts Pip reads through, their logins and Agent Reach are in
+[Connectors](connectors.md); one line at the top says which connections Pip reads through, and a connection that
+needs you (a login that ran out) is flagged there with a link to its row.
+
+- **What you're into lately.** A list: add as many things as you like, each a word, a topic or a few sentences, in
+  any language. Pip turns each into a few searches you can see: drop one with ×, or add your own. A Chinese search
+  is marked *for Bilibili and Xiaohongshu*, where Chinese ones go first. **Pause** one when it is not this week's
+  thing; **Edit** has Pip read it again (the searches you added stay). Below, one switch takes the topics from your
+  projects too. The searches go to arXiv and OpenAlex (those without Chinese), to the searches Pip runs on X, and to
+  your connected accounts, a few each round so every search comes up in time.
+- **What Pip did lately.** The last round: each read and search, and what it found (and how much was new).
+- **Papers.** arXiv (every new paper in your areas), Hugging Face Daily Papers, and the people you follow, each a
+  switch. **When Pip writes**: once a day or morning and evening, and whether quiet days are skipped.
+- **More places Pip can read** (Bluesky and Mastodon, blogs, GitHub, YouTube channels, discussions, forums you name)
+  and **All settings** (people, X pages and searches, blogs, where the briefing goes) are folded at the bottom. The
+  forums you name (subreddits, V2EX nodes, Xiaohongshu searches) are chosen there too. Adding one on a site that is
+  not connected reads *Connect Reddit, then follow*: it opens that row in Connectors, and once connected, follows it
+  and brings you back.
+
+Every item can be saved, read with Pip, or marked *Not for me* (which ranks similar items lower); both can be undone
+for a few seconds. When nothing new came in since yesterday, a daily shows the last few days and says so.
 
 ## One paper at a time
 
@@ -76,11 +123,59 @@ upvotes) and **X**. *More sources…* turns on the others: scholarly indexes (Op
 Mastodon, blogs and newsletters (paste a page's address: its RSS or Atom feed is found), GitHub, YouTube, and
 discussions around the papers in your projects.
 
-**X** is read by the browser extension as you, every hour while the browser is open and signed in to X: the pages
-under *Sources* (by default your timeline, `x.com/home`; a list or a person's page works too). The posts come into
-the feed, and a post that links a paper (arXiv, HF papers, alphaXiv, through X's short links) adds to that paper who
-posted it and what they said. Without the extension, an X API key (a bearer token; X's API is paid) reads the X
+**X** is read by the browser extension as you, every hour while the browser is open and signed in to X, each page
+scrolled a few screens down:
+
+- the pages under *Sources*: by default your timeline, `x.com/home`, on its *Following* tab (not *For you*); a list
+  or a person's page works too;
+- searches, the way a researcher would search: Pippin starts with a few worked out from what you care about (your
+  topics, keywords, projects and notebook; the first finds papers posted by the people you follow,
+  `url:arxiv.org filter:follows`, the others your topics in posts that link a paper), looks at what each brought
+  (the papers, who posted them, which were new), and decides the next ones: narrow a search that found good papers,
+  follow a researcher who keeps posting relevant ones (`from:handle url:arxiv.org`), try a term the papers brought
+  up, drop what found nothing. It stops when more searching is unlikely to help, after *At most … searches each
+  time* (12 by default), or after half an hour. *Sources* lists the last round's searches, each a link to it on X,
+  with what it found; untick *And searches* to read only your pages.
+
+The posts come into the feed. A post that links a paper (arXiv, HF papers, alphaXiv, through X's short links) adds
+to that paper who posted it and what they said. A post that links a blog post or an article (a lab's or researcher's
+blog, a Substack, a technical write-up) makes that article an item of its own, read from its page (its title and
+what it says), with everyone who shared it. A long post (a thread, a write-up on X itself) is marked as such. The
+searches look for blog posts and threads too, not only papers. Without the extension, an X API key (a bearer token; X's API is paid) reads the X
 accounts of the people you follow. LinkedIn cannot be followed (it has no open API).
+
+**More sources, through Agent Reach.** [Agent Reach](https://github.com/Panniantong/Agent-Reach) is an optional
+open-source tool on your machine. When it is installed (Connectors → Agent Reach → **Install Agent Reach**; see
+[Installation](../getting-started/installation.md#optional-agent-reach-for-more-feed-sources)), the feed also reads:
+
+- **Your accounts**: once you connect Bilibili, Xiaohongshu, YouTube or Reddit on Sources, the searches of what you
+  are into, a few each refresh (Chinese ones first on Bilibili and Xiaohongshu), and Bilibili's trending if you ask.
+- **Forums**: Reddit (a subreddit or a search), V2EX (a node, or today's hot topics) and Xiaohongshu (a search).
+  Add them under *Forums the News daily reads*; adding the first one also follows **Forums**. Their posts come in as
+  discussions and posts, and can go into the briefing.
+- **X without a key**: when there is no X API key and the browser extension has not read X for two hours, up to three
+  of Pip's X searches go through Agent Reach. The extension comes first.
+- **What videos and podcasts say**: for up to three new videos or episodes a refresh that the ranking picked (rated
+  *worth a look* or better), Pip fetches the subtitles (YouTube, Bilibili) or a transcription (Xiaoyuzhou). With a
+  model key, it writes a few sentences on what is said, so the briefing summarises the content, not the title. The
+  card says *from its transcript*.
+
+In Connectors, **Agent Reach → Manage** shows each Agent Reach site and its state, from `agent-reach doctor`: *Ready*, *Needs you to log in*,
+*Not added*, *Not working* with its reason. **Add** and **Remove** change which sites it has. Adding a site installs
+what it needs, in the background.
+
+X, Reddit and Xiaohongshu read as a logged-in person. **Log in** opens the site in Agent Reach's own browser window,
+and you log in there yourself. Pippin never sees or stores a password. Consider a secondary account, because automated
+reading can get an account limited. These three sites are asked at most once per refresh period (every few hours),
+however often you refresh.
+
+Transcribing Xiaoyuzhou episodes needs a speech key. If Pippin already has a Groq or OpenAI key (`GROQ_API_KEY`,
+`OPENAI_API_KEY`), **Use Pippin's key** hands it to Agent Reach on its standard input, never in a command line, a
+log or the page. Otherwise, run `agent-reach configure groq-key` in your own terminal; it asks for the key without
+showing it. YouTube and Bilibili subtitles need no key.
+
+If Agent Reach is not installed, or a command fails or times out, the feed goes on as before. A failure shows under
+the source's name with Agent Reach's own hint.
 
 **One paper, one item.** A paper seen in several places is one item with all its signals: its arXiv category, its HF
 upvotes, and everyone who posted about it on X.
@@ -91,14 +186,21 @@ Twice a day by default (08:30 and 20:30; clear the second time for once a day), 
 what came in since the last one. A model (`anthropic/claude-sonnet-5.5`, a few cents a briefing; `digest.model` to
 change it) reads the new items against what you work on and care about (your topics and keywords, your projects,
 what you saved in the notebook and the feed, what you marked *Not interested*) and picks what is worth your time
-today: what bears on your work, and what your field is clearly talking about (many HF upvotes, several people on X)
-even when it is not about your projects. There is no fixed number: a quiet day gives a short briefing, or none.
+today: what bears on your work, what your field is clearly talking about (many HF upvotes, several people on X)
+even when it is not about your projects, and blog posts and threads that teach something or argue a point worth
+your time. There is no fixed number: a quiet day gives a short briefing, or none.
 
 The picks come under a few headings the model chooses (a project, *Trending*, *What people are discussing*), after
 one sentence on what the day comes down to. Each item has a plain sentence on what it does, one on why it is worth
 your time, where it was seen (`arXiv cs.AI · HF 34 upvotes · on X: …`) and its links: the paper, its HF page, the
 posts on X, and the item in the console. *Written in* chooses English or 中文. Without a model, the most talked-about
 items are listed as they are.
+
+**In the console**, **Past editions** on the Briefing page shows the briefings of the last two weeks, the latest first
+(each marked *sent* or *here only*): the headline, the headings, and for each item what it does, why it is worth
+your time, where it was seen and its links, with **Read with Pippin**, **Save** and **Not interested**. **Write one
+now** writes a briefing of the last day to read there; it is sent nowhere, and "read 2" in a chat app still means
+the last one sent.
 
 It goes to the chat apps you linked (Feishu, WeCom, Slack, WhatsApp; see
 [Talking to Pippin in a chat app](notifications.md#talking-to-pippin-in-a-chat-app)),

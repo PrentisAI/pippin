@@ -59,17 +59,23 @@ def test_x_posts_read_by_the_extension_become_paper_mentions(client, monkeypatch
         return [_paper(i, "Can LLM Agents Organize Their Own Memory?", arxiv="arXiv") for i in ids]
     monkeypatch.setattr(src, "resolve", resolve)
     monkeypatch.setattr(src, "arxiv_ids", arxiv_ids)
-    assert client.get("/api/feed/x/due").json() == [{"url": "https://x.com/home", "platform": "x"}]
+    due = client.get("/api/feed/x/due").json()
+    assert due[0] == {"url": "https://x.com/home", "platform": "x", "scrolls": 5, "tab": "Following|正在关注|關注中|フォロー中"}
+    assert due[1]["search"] == "url:arxiv.org filter:follows" and due[1]["url"].startswith("https://x.com/search?q=url%3Aarxiv.org")
     posts = [{"id": "1", "url": "https://x.com/ada/status/1", "author": "Ada Lovelace",
               "text": "Agents that write their own memory as plain documents. Worth a read.", "links": ["https://t.co/abc"]},
              {"id": "2", "url": "https://x.com/ben/status/2", "author": "Ben", "text": "Lunch was great today, honestly the best",
               "links": []}]
     r = client.post("/api/feed/x/items", json={"page": "https://x.com/home", "items": posts}).json()
-    assert r == {"posts": 2, "papers": 1}
+    assert r == {"posts": 2, "papers": 1}                              # no "next": the extension still had pages
     paper = next(i for i in feed_store.items("local", 0) if i["ukey"] == "arxiv:2611.11929")
     assert paper["signals"]["x"][0]["who"] == "Ada Lovelace" and "plain documents" in paper["signals"]["x"][0]["text"]
     assert client.get("/api/feed/x/due").json() == []                 # read just now
+    assert len(client.get("/api/feed/x/due?now=1").json()) == 2       # unless you ask
     assert client.get("/api/feed/following").json()["x_read"]["posts"] == 2
+    client.post("/api/feed/x/items", json={"page": "https://x.com/search?q=a", "items": [], "error": "not signed in"})
+    read = client.get("/api/feed/following").json()["x_read"]
+    assert read["posts"] == 2 and read["error"] == "" and read["pages"]["https://x.com/search?q=a"]["error"] == "not signed in"
     # the same paper named again by someone else: one item, two voices
     posts[1] = {**posts[1], "id": "3", "url": "https://x.com/cy/status/3", "author": "Cy", "text": "see https://arxiv.org/abs/2611.11929 !!!"}
     asyncio.run(svc.take_x(svc_user(), posts))
@@ -154,3 +160,154 @@ def test_nothing_worth_it_means_no_briefing_and_no_model_means_the_most_talked_a
     monkeypatch.delenv("OPENROUTER_API_KEY")
     title, text, numbered = asyncio.run(brief.compose(svc_user(), svc.settings("local"), time.time() - 600, chat=False, base=""))
     assert title.startswith("Pippin briefing · ") and numbered[-1] == pool_of_three[2]   # seen nowhere else: last
+
+
+def test_pippin_works_out_what_to_search_x_for(client, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key-123456")
+
+    def answer(prompt):
+        return {"searches": [{"q": "url:arxiv.org filter:follows", "why": "who you follow"},
+                             {"q": '("agent memory" OR "episodic memory") (url:arxiv.org OR url:huggingface.co/papers)', "why": "memory"},
+                             {"q": "see https://evil.example", "why": "a link"}, {"q": "x" * 300}]}
+    w = Writer(answer)
+    monkeypatch.setattr(ag, "client_factory", lambda access: w)
+    client.put("/api/feed/settings", json={"keywords": ["agent memory"]})
+    got = asyncio.run(brief.x_searches(svc_user(), svc.settings("local")))
+    assert [g["q"] for g in got] == ["url:arxiv.org filter:follows",
+                                     '("agent memory" OR "episodic memory") (url:arxiv.org OR url:huggingface.co/papers)']
+    assert "agent memory" in w.prompts[0]
+    asyncio.run(brief.x_searches(svc_user(), svc.settings("local")))
+    assert len(w.prompts) == 1                                   # kept until the interests change
+    client.put("/api/feed/settings", json={"keywords": ["agent memory", "AI scientist"]})
+    asyncio.run(brief.x_searches(svc_user(), svc.settings("local")))
+    assert len(w.prompts) == 2
+    f = client.get("/api/feed/following").json()
+    assert f["x_search"] is True and f["x_searches"][1]["url"].startswith("https://x.com/search?q=%28%22agent")
+    client.put("/api/feed/settings", json={"x_search": False})
+    from aurora.auth.store import auth_store
+    auth_store.set_pref("local", "feed_x_read", {})
+    assert [p["url"] for p in client.get("/api/feed/x/due").json()] == ["https://x.com/home"]
+
+
+def test_a_round_of_x_searches_decides_the_next_from_what_came_up(client, monkeypatch):  # noqa: F811
+    """Pippin starts from what you care about, looks at what each search found, and sends the next searches when
+    the extension has read everything; at most x_max_searches a round."""
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key-123456")
+    src = svc.sources()
+
+    async def resolve(urls):
+        return urls
+
+    async def arxiv_ids(ids):
+        return [_paper(i, f"Paper {i}", arxiv="arXiv") for i in ids]
+    monkeypatch.setattr(src, "resolve", resolve)
+    monkeypatch.setattr(src, "arxiv_ids", arxiv_ids)
+    plans = []
+
+    def answer(prompt):
+        if "decide what to search next" in prompt:
+            plans.append(prompt)
+            if len(plans) == 1:
+                return {"searches": [{"q": "from:jcniebles url:arxiv.org", "why": "keeps posting video agents"},
+                                     {"q": "url:arxiv.org filter:follows", "why": "again"},     # already run
+                                     {"q": '"working memory" url:arxiv.org', "why": "a term that came up"}]}
+            return {"searches": [{"q": f"more {len(plans)}", "why": "more"}]}
+        return {"searches": [{"q": "url:arxiv.org filter:follows", "why": "who you follow"},
+                             {"q": '"video agents" url:arxiv.org', "why": "video"}]}
+    monkeypatch.setattr(ag, "client_factory", lambda access: Writer(answer))
+    client.put("/api/feed/settings", json={"keywords": ["video agents"], "x_max_searches": 4, "x_pages": ["https://x.com/home"]})
+    queue = client.get("/api/feed/x/due?now=1").json()
+    assert [p.get("search", "") for p in queue] == ["", "url:arxiv.org filter:follows", '"video agents" url:arxiv.org']
+
+    def post(page, n):
+        return {"id": f"{page['url'][-6:]}{n}", "url": f"https://x.com/jcniebles/status/{abs(hash(page['url'])) % 10**8}{n}",
+                "author": "Juan Carlos Niebles", "text": f"Our new work on long video agents https://arxiv.org/abs/2611.2{n:04d}",
+                "links": []}
+    read = []
+    n = 0
+    while queue and n < 20:
+        page = queue.pop(0)
+        n += 1
+        read.append(page.get("search", ""))
+        r = client.post("/api/feed/x/items", json={"page": page["url"], "search": page.get("search", ""),
+                                                  "items": [post(page, n)], "pending": len(queue)}).json()
+        queue += r.get("next", [])
+    assert read == ["", "url:arxiv.org filter:follows", '"video agents" url:arxiv.org',
+                    "from:jcniebles url:arxiv.org", '"working memory" url:arxiv.org']     # 4 searches: the cap
+    first = plans[0]
+    assert "Paper 2611.20002 (new)" in first and "@jcniebles" in first and "2 more searches" in first
+    rnd = client.get("/api/feed/following").json()["x_round"]
+    assert rnd["finished"] and [x["q"] for x in rnd["searches"]][-1] == '"working memory" url:arxiv.org'
+    assert rnd["searches"][0]["papers"] == 1 and rnd["searches"][2]["why"] == "keeps posting video agents"
+
+
+def test_briefings_are_kept_and_one_can_be_written_here(client, monkeypatch, pool_of_three):  # noqa: F811
+    """The Library's Briefing tab: the briefings of the last two weeks, and one written now, sent nowhere."""
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key-123456")
+    a, b, _ = pool_of_three
+    monkeypatch.setattr(ag, "client_factory", lambda access: Writer(lambda p: {"headline": "Two to read.", "sections": [
+        {"title": "Memory", "items": [{"id": a, "gist": "Agents write their own memory as documents.", "why": "Close to your benchmark."}]},
+        {"title": "Trending", "items": [{"id": b, "gist": "One stack for world models.", "why": "HF 34 upvotes today."}]}]}))
+    assert client.get("/api/feed/briefings").json()["briefings"] == []
+    r = client.post("/api/feed/briefings", json={"hours": 2})
+    assert r.status_code == 200, r.text
+    got = r.json()
+    assert got["sent"] is False and got["headline"] == "Two to read." and [s["title"] for s in got["sections"]] == ["Memory", "Trending"]
+    first = got["sections"][0]["items"][0]
+    assert first["item_id"] == a and first["why"] == "Close to your benchmark." and first["is_paper"]
+    assert {"label": "X · Ada", "url": "https://x.com/a/status/9"} in first["links"] and first["links"][0]["url"].startswith("https://arxiv.org/abs/")
+    assert got["sections"][1]["items"][0]["links"][1] == {"label": "HF 34 upvotes", "url": "https://huggingface.co/papers/2611.10002"}
+    from aurora.auth.store import auth_store
+    assert not auth_store.get_pref("local", "feed_digest_items")              # "read 2" still means the last one sent
+    client.post(f"/api/feed/items/{a}/save", json={"campaign_id": ""})
+    listed = client.get("/api/feed/briefings").json()["briefings"]
+    assert len(listed) == 1 and listed[0]["sections"][0]["items"][0]["saved"] is True
+    # the one sent at its time is kept too, the latest first
+    asyncio.run(svc.digest_note(svc_user(), since=time.time() - 600))
+    listed = client.get("/api/feed/briefings").json()["briefings"]
+    assert [x["sent"] for x in listed] == [True, False]
+    monkeypatch.setattr(ag, "client_factory", lambda access: Writer(lambda p: {"headline": "", "sections": []}))
+    assert client.post("/api/feed/briefings", json={"hours": 2}).status_code == 404
+
+
+def test_blog_posts_shared_on_x_and_long_posts(client, monkeypatch):  # noqa: F811
+    """A post sharing a blog post (not a paper) makes the post an item with who shared it; a long post is marked."""
+    from aurora.feed.sources import article_links
+    assert article_links(["https://x.com/a/status/1", "https://lilianweng.github.io/posts/agents/", "https://arxiv.org/abs/2611.1",
+                          "https://youtu.be/x", "https://foo.substack.com/p/bar", "https://github.com/a/b",
+                          "https://huggingface.co/papers?date=2026-11-10", "https://huggingface.co/blog/smolagents"]) == \
+        ["https://lilianweng.github.io/posts/agents/", "https://foo.substack.com/p/bar", "https://huggingface.co/blog/smolagents"]
+    src = svc.sources()
+    fetched = []
+
+    async def resolve(urls):
+        return ["https://foo.substack.com/p/memory-is-search" if u.startswith("https://t.co/") else u for u in urls]
+
+    async def article(url):
+        fetched.append(url)
+        return {"ukey": "url:" + url, "kind": "blog", "src": "web", "source": "foo.substack.com", "url": url,
+                "title": "Memory is just search", "summary": "Why agent memory systems lose to a good search tool.",
+                "people": [], "published_at": 0}
+    monkeypatch.setattr(src, "resolve", resolve)
+    monkeypatch.setattr(src, "article", article)
+    posts = [{"id": "1", "url": "https://x.com/ada/status/1", "author": "Ada", "text": "Wrote up why memory is search",
+              "links": ["https://t.co/q"]},
+             {"id": "2", "url": "https://x.com/ben/status/2", "author": "Ben", "text": "Agreed with Ada's post: memory is search",
+              "links": ["https://foo.substack.com/p/memory-is-search"]},
+             {"id": "3", "url": "https://x.com/cy/status/3", "author": "Cy", "text": "A long thread. " + "Here is what I learned. " * 30,
+              "links": []},
+             {"id": "4", "url": "https://x.com/di/status/4", "author": "Di", "title": "long", "text": "Shortened by X, with Show more",
+              "links": []}]
+    r = asyncio.run(svc.take_x(svc_user(), posts))
+    assert r["posts"] == 4 and [n["kind"] for n in r["named"]] == ["blog"] and fetched == ["https://foo.substack.com/p/memory-is-search"]
+    blog = next(i for i in feed_store.items("local", 0) if i["kind"] == "blog")
+    assert {m["who"] for m in blog["signals"]["x"]} == {"Ada", "Ben"} and blog["signals"]["site"] == "foo.substack.com"
+    assert brief.signals_line(blog, "zh") == "博客 · foo.substack.com · X 上：Ada、Ben"
+    long = next(i for i in feed_store.items("local", 0) if i["url"] == "https://x.com/cy/status/3")
+    assert long["signals"] == {"long": True} and brief.signals_line(long, "en") == "X thread · Cy"
+    assert next(i for i in feed_store.items("local", 0) if i["url"] == "https://x.com/di/status/4")["signals"] == {"long": True}
+    assert brief.link_list(blog)[0] == {"label": "foo.substack.com", "url": "https://foo.substack.com/p/memory-is-search"}
+    # the briefing sees them, marked
+    items = brief.pool(svc_user(), svc.settings("local"), time.time() - 600)
+    lines = "\n".join(brief._item_line(i, "en") for i in items)
+    assert "[blog] Memory is just search" in lines and "[post long]" in lines

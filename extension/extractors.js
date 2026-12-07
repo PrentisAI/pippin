@@ -28,6 +28,10 @@ export function EXTRACT(platform) {
     })
   } else if (platform === 'x') {
     document.querySelectorAll('article[data-testid="tweet"], article').forEach((el) => {
+      // an ad: X marks it "Ad" / "Promoted" / "推广" next to the name, and its link is not a post
+      const ad = el.querySelector('[data-testid="placementTracking"]') ||
+        [...el.querySelectorAll('span')].some((sp) => /^(Ad|Promoted|推广|廣告|プロモーション)$/.test((sp.innerText || '').trim()))
+      if (ad) return
       const a = el.querySelector('a[href*="/status/"]')
       const url = a ? abs(a.getAttribute('href')).replace(/\/(analytics|photo\/\d+)$/, '') : ''
       const m = url.match(/status\/(\d+)/)
@@ -36,7 +40,10 @@ export function EXTRACT(platform) {
       // the links in the post and its card (t.co, arXiv, HF papers…): what it is about
       const links = [...el.querySelectorAll('a[href]')].map((x) => abs(x.getAttribute('href')))
         .filter((h) => h && !/^https:\/\/(x|twitter)\.com\//.test(h))
-      add(m ? m[1] : url, url, '', text, author.split('\n')[0], [...new Set(links)])
+      // X shortens a long post in timelines ("Show more"); a thread says so ("Show this thread"): both say it is long
+      const more = el.querySelector('[data-testid="tweet-text-show-more-link"]') ||
+        [...el.querySelectorAll('a, span, button')].some((x) => /^(Show more|显示更多|顯示更多|Show this thread|显示这个帖子串)$/.test((x.innerText || '').trim()))
+      add(m ? m[1] : url, url, more ? 'long' : '', text, author.split('\n')[0], [...new Set(links)])
     })
   } else if (platform === 'xiaohongshu') {
     document.querySelectorAll('section.note-item, .note-item, .feeds-container section').forEach((el) => {
