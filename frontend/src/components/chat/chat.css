@@ -216,17 +216,32 @@
   .th-head { padding-right: 76px; }
 }
 
-/* the sidebar's Chat group: chats, and their side chats indented under them */
+/* the sidebar's Chat group: chats, and their side chats drawn as a small graph under them */
 .chat-group { display: flex; flex-direction: column; gap: 1px; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--border-subtle); }
 .chat-item, .chat-new, .chat-more, .side-item { display: flex; align-items: center; gap: 9px; width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; border-radius: 7px; color: var(--fg); }
-.chat-item { padding: 6px 8px; }
-.chat-item:hover, .chat-new:hover, .side-item:hover { background: var(--bg-hover); }
-.chat-item.active { background: var(--bg-active); }
-.chat-dot { flex: none; width: 7px; height: 7px; border-radius: 2px; border: 1.5px solid var(--fg-dim); }
+.chat-item { padding: 6px 8px; flex: 1; min-width: 0; background: none; }
+.chat-row { display: flex; align-items: center; border-radius: 7px; }
+.chat-row:hover, .chat-new:hover, .side-item:hover { background: var(--bg-hover); }
+.chat-row.active { background: var(--bg-active); }
+.chat-dot { position: relative; flex: none; box-sizing: border-box; width: 8px; height: 8px; margin-left: 2px; border-radius: 50%; border: 1.5px solid var(--fg-muted); background: var(--sidebar-bg); }
+.chat-row.active .chat-dot { background: var(--fg-bright); border-color: var(--fg-bright); }
+/* open: the main chat's lane runs down from its dot into the graph below */
+.chat-tree.open .chat-row { overflow: hidden; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.chat-tree.open .chat-dot::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1.5px; height: 40px; transform: translateX(-50%); background: var(--fg-dim); }
+.chat-fold { flex: none; display: inline-flex; align-items: center; gap: 5px; margin-right: 4px; padding: 3px 6px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 11.5px; color: var(--fg-dim); cursor: pointer; }
+.chat-fold:hover { background: var(--bg-active); color: var(--fg-bright); }
+.chat-fold .cf-n { min-width: 16px; padding: 0 4px; border: 1px solid var(--border-subtle); border-radius: 8px; text-align: center; line-height: 15px; }
+.chat-fold .cf-c { width: 9px; text-align: center; }
 .chat-body { display: flex; flex-direction: column; min-width: 0; }
 .chat-name { font-size: 13.5px; color: var(--fg-bright); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-body small { font-size: 11.5px; color: var(--fg-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.side-item { padding: 4px 10px 4px calc(26px + var(--d, 0) * 12px); font-size: 12.5px; color: var(--fg-muted); min-width: 0; }
+.side-item { height: 26px; padding: 0 10px 0 8px; gap: 6px; border-radius: 0; font-size: 12.5px; color: var(--fg-muted); min-width: 0; }
+.chat-tree .side-item:last-child { border-bottom-left-radius: 7px; border-bottom-right-radius: 7px; }
+.side-item .cg { flex: none; overflow: visible; }
+.side-item .cg path { fill: none; stroke: var(--fg-dim); stroke-width: 1.5; }
+.side-item .cg circle { fill: var(--sidebar-bg); stroke: var(--fg-muted); stroke-width: 1.5; }
+.side-item .cg circle.done { fill: var(--fg-muted); }
+.side-item.cur .cg circle { fill: var(--fg-bright); stroke: var(--fg-bright); }
 .side-item .si-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
 .side-item small { flex: none; color: var(--fg-dim); font-size: 11px; }
 .side-item:hover { color: var(--fg-bright); }
@@ -235,10 +250,12 @@
 .chat-new > span:first-child { width: 7px; text-align: center; }
 .chat-new .chat-name { color: inherit; font-size: 13px; }
 .chat-more { padding: 3px 8px 3px 24px; font-size: 12px; color: var(--fg-dim); text-decoration: underline; text-underline-offset: 3px; }
-.sidebar.rail .chat-body, .sidebar.rail .side-item, .sidebar.rail .chat-more, .sidebar.rail .chat-new .chat-name, .sidebar.rail .chat-group-h { display: none; }
+.sidebar.rail .chat-body, .sidebar.rail .side-item, .sidebar.rail .chat-fold, .sidebar.rail .chat-more, .sidebar.rail .chat-new .chat-name, .sidebar.rail .chat-group-h { display: none; }
+.sidebar.rail .chat-tree.open .chat-dot::after { display: none; }
 .sidebar.rail .chat-item, .sidebar.rail .chat-new { justify-content: center; padding: 9px 8px; }
 @media (max-width: 720px) {
   /* the sidebar is a narrow strip on a phone: the chats only, not their side chats */
-  .side-item, .chat-more, .chat-body, .chat-new .chat-name { display: none; }
+  .side-item, .chat-fold, .chat-more, .chat-body, .chat-new .chat-name { display: none; }
+  .chat-tree.open .chat-dot::after { display: none; }
   .chat-item, .chat-new { justify-content: center; padding: 9px 8px; }
 }
