@@ -45,12 +45,23 @@ not reached are marked untestable. Skip the phase with `skip_phases:
 
 ## Running the jobs
 
-Research runs the plan's jobs in the order of their dependencies. With
-`agent.max_parallel_jobs` above 1 (default 1; *Advanced settings* on the
-proposal card), jobs whose inputs are ready run at the same time, each with its
-own research agent, and a new one starts as soon as another finishes. They share
-the container (its CPUs, memory and `/app`) and are told which jobs run beside
-them; give the container more resources accordingly. The live auditor watches
+Research runs the plan's jobs in the order of their dependencies. Jobs whose
+inputs are ready run at the same time, each with its own research agent, up to
+`agent.max_parallel_jobs` (default 4; *Advanced settings* on the proposal card),
+and a new one starts as soon as another finishes. They share the container (its
+CPUs, memory and `/app`) and are told which jobs run beside them.
+
+Each job's plan says what it needs (`resource_requirements`: GPUs, CPUs,
+memory, hours), sized to the run's [environment](../guide/environments.md),
+which the planner is told about. A job starts only when its need fits next to
+the jobs already running (*reserve*). The GPUs themselves are handed out only
+when a GPU job actually runs (*claim*). When several jobs are ready, the one on
+the longest chain of unfinished jobs goes first. A job that could never fit,
+even alone, is sent back to planning at pre-flight. While a job waits, the run
+says why in plain words (`job_waiting`). Jobs sharing the container get an even
+share of its CPU threads (`OMP_NUM_THREADS` and the like). No new agent starts
+when the budget left, split one more way, would not cover what a job has cost
+so far. The live auditor watches
 all of them, and the front desk can address one job or all.
 
 Each phase agent starts a fresh session and is told where the earlier phases'

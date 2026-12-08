@@ -26,6 +26,8 @@ export type KnownEventType =
   | 'preflight_complete'
   | 'preflight_revision'
   | 'job_started'
+  | 'job_waiting'
+  | 'job_cannot_start'
   | 'iteration_complete'
   | 'experiment_started'
   | 'experiment_complete'

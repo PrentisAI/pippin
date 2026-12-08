@@ -106,11 +106,13 @@ class ExperimentPlanner:
         workspace: WorkspaceManager,
         *,
         system_prompt: str = "",
+        capacity_note: str = "",
     ) -> None:
         self._router = router
         self._skills = skill_registry or SkillRegistry()
         self._workspace = workspace
         self._system_prompt = system_prompt
+        self._capacity_note = capacity_note       # where the run runs: what jobs can ask for
 
     # ------------------------------------------------------------------
     # Public API
@@ -215,8 +217,8 @@ class ExperimentPlanner:
             + "\n".join(f"  - {o}" for o in proposal.expected_outcomes)
             + "\n\n"
             f"## Available Skills\n\n{skills_block}\n\n"
-            f"Decompose this proposal into computational jobs. "
-            f"Return your response as structured JSON."
+            + (f"{self._capacity_note}\n\n" if self._capacity_note else "")
+            + "Decompose this proposal into computational jobs. Return your response as structured JSON."
         )
 
         return [system, user]

@@ -37,7 +37,7 @@ def test_settings_change_the_defaults_and_can_be_reset(client):
                                                       "sandbox.cpus": 16, "skills.auto_accept": True}})
     assert r.status_code == 200, r.text
     s = setting(client, "agent.max_parallel_jobs")
-    assert s["value"] == 3 and s["overridden"] and s["server_value"] == 1
+    assert s["value"] == 3 and s["overridden"] and s["server_value"] == 4
     settings = client.get("/api/settings").json()
     assert settings["max_parallel_jobs"] == 3 and settings["max_cost_usd"] == 50   # what new cards start from
     cfg = routes._experiment_config(routes._ensure_campaign(
@@ -45,7 +45,7 @@ def test_settings_change_the_defaults_and_can_be_reset(client):
         routes.StartExperimentRequest(instruction="x"))
     assert cfg.sandbox.cpus == 16 and cfg.skills.auto_accept and cfg.budget.max_cost_usd == 50
     assert client.put("/api/settings", json={"reset": ["agent.max_parallel_jobs"]}).status_code == 200
-    assert setting(client, "agent.max_parallel_jobs")["value"] == 1
+    assert setting(client, "agent.max_parallel_jobs")["value"] == 4
     assert client.put("/api/settings", json={"changes": {"human.autonomy": "weird"}}).status_code == 400
     assert client.put("/api/settings", json={"changes": {"api_key": "sk-x"}}).status_code == 400   # not a console setting
     env = client.get("/api/settings").json()["environment"]

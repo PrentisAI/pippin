@@ -56,6 +56,7 @@ from aurora.models.experiment import ExperimentJob, ExperimentPlan
 from aurora.models.roundtable import IdeaScore, RoundtableProposal
 from aurora.planning.dependency_graph import DependencyGraph
 from aurora.planning.planner import ExperimentPlanner
+from aurora.scheduling import capacity_note, capacity_of
 from aurora.screening.screener import IdeaScreener
 from aurora.skills.registry import SkillRegistry
 from aurora.state.artifacts import ArtifactStore
@@ -2042,6 +2043,7 @@ Be specific: cite file names and concrete observations.
                 skill_registry=skill_reg,
                 workspace=self._workspace,
                 system_prompt=self._config.prompts.planning,
+                capacity_note=capacity_note(capacity_of(self._config)),
             )
             plan = await planner.plan(proposal)
             plan = await self._verify_plan(plan, planner, proposal)
@@ -2065,6 +2067,7 @@ Be specific: cite file names and concrete observations.
         user_msg = (
             f"{self._campaign_brief(proposal)}\n\n"
             + (f"## Guidance from the researcher\n\n{guidance}\n\n" if guidance else "")
+            + (f"{note}\n\n" if (note := capacity_note(capacity_of(self._config))) else "")
             + "## Instructions\n\n"
             "1. Look at the working directory and the environment to see what is available.\n"
             "2. Break the work into a small number of concrete jobs (typically 1-6). Each job is done "
@@ -2076,7 +2079,8 @@ Be specific: cite file names and concrete observations.
             '  {"job_id": "short-id", "skill_name": "one-line title of the job",\n'
             '   "parameters": {"description": "what to do, how, and how to check it"},\n'
             '   "expected_outputs": ["files or results the job must produce"],\n'
-            '   "dependencies": ["job_ids that must finish first"]}\n'
+            '   "dependencies": ["job_ids that must finish first"],\n'
+            '   "resource_requirements": {"num_gpus": 0, "cpus": 2, "memory_gb": 4, "wall_time_hours": 1}}\n'
             "]}\n```"
         )
         result = await self._run_agent_session(
@@ -2114,7 +2118,8 @@ Be specific: cite file names and concrete observations.
             return plan
 
         skill_reg = self._registry.get_optional(SkillRegistry)
-        verifier = PreflightVerifier(skill_registry=skill_reg or SkillRegistry())
+        verifier = PreflightVerifier(skill_registry=skill_reg or SkillRegistry(),
+                                     capacity=capacity_of(self._config))
 
         for attempt in range(max_retries + 1):
             results = await verifier.verify(plan)
@@ -2174,6 +2179,7 @@ Be specific: cite file names and concrete observations.
             jobs = report.get("jobs", [])
             problems = [f"{j.get('job_id')}: {'; '.join(map(str, j.get('problems') or [])) or 'problem'}"
                         for j in jobs if j.get("status") == "problem"]
+            problems += self._capacity_problems(plan)
             await self._publish("preflight_complete", attempt=attempt + 1, revisions=attempt,
                                 ok=sum(j.get("status") == "ok" for j in jobs), problems=len(problems),
                                 untestable=sum(j.get("status") == "untestable" for j in jobs),
@@ -2191,6 +2197,17 @@ Be specific: cite file names and concrete observations.
         plan = self._attach_preflight(plan, report)
         self._workspace.atomic_write_json(self._workspace.experiment_plan_path_for_round(self._current_round), plan)
         return plan, problems
+
+    def _capacity_problems(self, plan: ExperimentPlan) -> list[str]:
+        """Jobs that could not run where this run runs, even alone (their resource_requirements)."""
+        from aurora.scheduling import Need, never_fits
+        cap = capacity_of(self._config)
+        out = []
+        for j in plan.jobs:
+            why = never_fits(Need.of(j.resource_requirements), cap)
+            if why:
+                out.append(f"{j.job_id}: this job {why}; ask for less in its resource_requirements, or split it")
+        return out
 
     def _preflight_report_path(self, attempt: int) -> Path:
         return self._workspace.phase_round_dir("preflight", self._current_round) / f"report_{attempt}.json"
@@ -2275,6 +2292,12 @@ Be specific: cite file names and concrete observations.
         max_iters = self._config.agent.max_research_iterations
         max_parallel = max(1, self._config.agent.max_parallel_jobs)
         agents = not self._config.mock_mode and self._execution_backend is not None
+        # reserve, then claim: a job starts only when what its plan asks for fits next to the running ones
+        from aurora.scheduling import Ledger, Need, never_fits, pick
+        ledger = Ledger(capacity_of(self._config))
+        waiting_since: dict[str, float] = {}     # since when each ready job has not fitted
+        told: dict[str, str] = {}                 # the waiting reason each job was last shown
+        job_costs: list[float] = []               # what finished jobs spent, for the budget check
         transcript_dir = self._workspace.phase_dir("research") if (agents and self._workspace) else None
 
         async def _agent_text(text: str) -> None:
@@ -2296,7 +2319,29 @@ Be specific: cite file names and concrete observations.
             left = self._remaining_budget()
             return None if left is None else left / max(1, len(running))
 
-        def new_runner() -> Any:
+        def extras_for(job_id: str) -> dict[str, Any]:
+            extras = self._agent_extras()
+            n = ledger.threads(job_id, len(running) + 1) if max_parallel > 1 else 0
+            if n:      # jobs sharing the container: each one's numpy and torch take its share of the CPUs
+                extras = {**extras, "extra_env": {**extras.get("extra_env", {}), **{v: str(n) for v in (
+                    "OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_MAX_THREADS")}}}
+            return extras
+
+        def budget_allows_another() -> bool:
+            # another agent only if what is left, split one more way, still covers what a job has needed so far
+            left = self._remaining_budget()
+            if not running or left is None or not job_costs:
+                return True
+            typical = sorted(job_costs)[len(job_costs) // 2]
+            return left / (len(running) + 1) >= typical
+
+        async def tell_waiting(reasons: dict[str, str]) -> None:
+            for jid, why in reasons.items():
+                if told.get(jid) != why:
+                    told[jid] = why
+                    await self._publish("job_waiting", job_id=jid, reason=why)
+
+        def new_runner(job_id: str = "") -> Any:
             if agents:
                 self._refresh_skills()
                 return TerminalIteration(
@@ -2315,7 +2360,7 @@ Be specific: cite file names and concrete observations.
                     sessions=self._sessions,
                     round_n=self._current_round,
                     resuming=self._resuming,
-                    agent_extras=self._agent_extras(),
+                    agent_extras=extras_for(job_id),
                     compute=self.compute,
                 )
             return ResearchIteration(
@@ -2362,24 +2407,53 @@ Be specific: cite file names and concrete observations.
                     ready = dag.ready_jobs()
                     if not ready:
                         break
-                    job = ready[0]
+                    if not budget_allows_another():
+                        await tell_waiting({j.job_id: "waiting: the budget left covers the jobs running now"
+                                            for j in ready})
+                        break
+                    job, reasons = pick(ready, ledger, dag, waiting_since)
+                    if job is None and not running:
+                        # nothing runs, so nothing will free up: what does not fit now never will, here
+                        stuck = [j for j in ready if ledger.why_not(Need.of(j.resource_requirements))]
+                        for j in stuck:
+                            need = Need.of(j.resource_requirements)
+                            why = never_fits(need, ledger.cap) or ledger.why_not(need).replace("waiting for", "needs")
+                            waiting_since.pop(j.job_id, None)
+                            dag.mark_failed(j.job_id, [f"Cannot start: {why}"])
+                            await self._publish("job_cannot_start", job_id=j.job_id, reason=why)
+                        if stuck:
+                            continue
+                        break
+                    await tell_waiting(reasons)
+                    if job is None:
+                        break
+                    told.pop(job.job_id, None)
+                    ledger.reserve(job.job_id, Need.of(job.resource_requirements))
                     dag.mark_running(job.job_id)
                     others = [j.job_id for j in running.values()]
                     started += 1
-                    runner = last_runner = new_runner()
+                    runner = last_runner = new_runner(job.job_id)
                     group.add(job.job_id, runner)
                     await self._publish("job_started", job_id=job.job_id, title=job.skill_name,
                                         index=started, total=len(plan.jobs), parallel_with=others)
                     running[asyncio.create_task(run_job(job, runner, started - 1, others))] = job
+                if len(running) >= max_parallel:
+                    await tell_waiting({j.job_id: f"waiting: {max_parallel} jobs are running, the most at once"
+                                        for j in dag.ready_jobs()
+                                        if not ledger.why_not(Need.of(j.resource_requirements))})
                 if not running:
                     break
                 done, _ = await asyncio.wait(running, return_when=asyncio.FIRST_COMPLETED)
                 for task in done:
                     job = running.pop(task)
+                    ledger.release(job.job_id)
                     group.remove(job.job_id)
                     result = task.result()
                     results.append(result)
-                    self.cost_usd += (result.job_result.metrics.get("cost_usd", 0.0) if result.job_result else 0.0)
+                    spent = result.job_result.metrics.get("cost_usd", 0.0) if result.job_result else 0.0
+                    self.cost_usd += spent
+                    if spent:
+                        job_costs.append(float(spent))
                     self._record_iteration_result(job, result)
                     if agents and transcript_dir:
                         outcome = "succeeded" if result.job_result and result.job_result.success else \

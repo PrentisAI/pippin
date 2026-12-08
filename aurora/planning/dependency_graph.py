@@ -286,6 +286,27 @@ class DependencyGraph:
         path_ids.reverse()
         return [self._jobs[jid] for jid in path_ids]
 
+    def remaining_path(self, job_id: str) -> int:
+        """Jobs on the longest chain from *job_id* (itself included) through jobs not yet completed.
+
+        The job with the longest remaining chain decides when the plan can end, so it goes first.
+        """
+        self._assert_job_exists(job_id)
+        memo: dict[str, int] = {}
+
+        def walk(jid: str) -> int:
+            if jid not in memo:
+                rest = [walk(c) for c in self._children[jid] if self._status[c] != "completed"]
+                memo[jid] = 1 + max(rest, default=0)
+            return memo[jid]
+
+        return walk(job_id)
+
+    def order(self, job_id: str) -> int:
+        """The job's place in the plan as written (ties go to the earlier one)."""
+        self._assert_job_exists(job_id)
+        return next(i for i, j in enumerate(self._plan.jobs) if j.job_id == job_id)
+
     # ------------------------------------------------------------------
     # Summary
     # ------------------------------------------------------------------

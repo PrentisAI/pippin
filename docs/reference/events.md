@@ -46,6 +46,8 @@ result = await engine.run_campaign()
 | `preflight_revision` | `attempt`, `problems` (sent back to planning) |
 | `planning_fallback` | `reason` (no valid plan; one job carries out the whole proposal) |
 | `job_started` | `job_id`, `title`, `index`, `total`, `parallel_with` (jobs already running) |
+| `job_waiting` | `job_id`, `reason`: why a ready job hasn't started, in plain words (GPUs, CPUs or memory in use, the budget left, a job that has waited longer); sent when the reason changes |
+| `job_cannot_start` | `job_id`, `reason`: what it needs and what the run's environment has; the job counts as failed |
 | `iteration_complete` | `job_id`, `decision`, `cost_usd`, `errors` |
 | `research_loop_complete` | `iterations`, `completed` |
 | `analysis_complete` | `loop_back_to` (phase or null) |

@@ -116,7 +116,7 @@ Limits of the Claude Code sessions that do the work.
 | `agent.phase_max_turns` | int | `30` | Turn limit of the screening, planning, analysis and writing sessions. |
 | `agent.preflight_timeout_minutes` | float | `20` | Time limit of the pre-flight checks of a plan (all its jobs). |
 | `agent.preflight_max_revisions` | int | `2` | How often planning revises the plan when pre-flight finds problems, before you decide. |
-| `agent.max_parallel_jobs` | int | `1` | Research jobs that may run at the same time, each with its own agent, when the plan's dependencies allow it. They share the container (CPUs, memory, /app). |
+| `agent.max_parallel_jobs` | int | `4` | Most research jobs at the same time, each with its own agent. Fewer run when the plan's dependencies, the environment's GPUs, CPUs and memory (what each job's plan asks for), or the budget left do not allow more. They share the container (CPUs, memory, /app). |
 | `agent.max_research_iterations` | int | `10` | Maximum research jobs executed in one research cycle. |
 | `agent.max_followup_cycles` | int | `2` | How often analysis may send the campaign back for more research. |
 

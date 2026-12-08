@@ -55,9 +55,12 @@ class PreflightVerifier:
         self,
         skill_registry: SkillRegistry,
         skill_context: SkillContext | None = None,
+        capacity: Any = None,
     ) -> None:
         self._skills = skill_registry
         self._ctx = skill_context
+        # where the run runs (aurora.scheduling.Capacity): a job that could not run there even alone fails here
+        self._capacity = capacity
 
     # ------------------------------------------------------------------
     # Public API
@@ -103,7 +106,7 @@ class PreflightVerifier:
             # 3. Resources satisfiable
             checks["resources_satisfiable"] = self._check_resources(
                 job.resource_requirements, diagnostics,
-            )
+            ) and self._fits_environment(job.resource_requirements, diagnostics)
 
             # 4. Dependencies valid
             checks["dependencies_valid"] = self._check_dependencies(
@@ -202,6 +205,16 @@ class PreflightVerifier:
             ok = False
 
         return ok
+
+    def _fits_environment(self, requirements: dict[str, Any], diagnostics: list[str]) -> bool:
+        """Could the job run where this run runs, on its own?"""
+        if self._capacity is None:
+            return True
+        from aurora.scheduling import Need, never_fits
+        why = never_fits(Need.of(requirements), self._capacity)
+        if why:
+            diagnostics.append(f"This job {why}: ask for less, or split it.")
+        return not why
 
     @staticmethod
     def _check_dependencies(

@@ -371,9 +371,10 @@ class AgentConfig(_Section):
         description="How often planning revises the plan when pre-flight finds problems, before you decide.",
     )
     max_parallel_jobs: int = Field(
-        default=1, ge=1, le=16,
-        description="Research jobs that may run at the same time, each with its own agent, when the plan's "
-                    "dependencies allow it. They share the container (CPUs, memory, /app).",
+        default=4, ge=1, le=16,
+        description="Most research jobs at the same time, each with its own agent. Fewer run when the plan's "
+                    "dependencies, the environment's GPUs, CPUs and memory (what each job's plan asks for), or "
+                    "the budget left do not allow more. They share the container (CPUs, memory, /app).",
     )
     max_research_iterations: int = Field(
         default=10, ge=1, description="Maximum research jobs executed in one research cycle.",

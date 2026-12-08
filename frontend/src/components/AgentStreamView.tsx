@@ -424,6 +424,14 @@ function buildTimeline(events: StreamEvent[]): TimelineRow[] {
       rows.push({ kind: 'job', badge, title: `${str(d.job_id)}: ${str(d.title) || str(d.job_id)}${alongside}` })
       continue
     }
+    if (evt.event_type === 'job_waiting' || evt.event_type === 'job_cannot_start') {
+      // a ready job that has not started: why, in plain words (GPUs in use, the budget left, ...)
+      flush(false)
+      const d = evt.data ?? {}
+      const badge = evt.event_type === 'job_waiting' ? 'Waits' : 'Can’t start'
+      rows.push({ kind: 'job', badge, title: `${str(d.job_id)}: ${str(d.reason)}` })
+      continue
+    }
 
     if (evt.event_type === 'ideation_turn') {
       flush(false)

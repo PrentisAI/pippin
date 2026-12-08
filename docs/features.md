@@ -138,8 +138,10 @@ and names up to three closest papers with how the proposal differs. Below 6/10 t
 ### Research
 
 - One Claude Code session per job, in the run's container; jobs run in dependency order.
-- **Parallel jobs** (`agent.max_parallel_jobs`): jobs whose inputs are ready run at once, each with its own agent,
-  told which jobs run beside it.
+- **Parallel jobs** (`agent.max_parallel_jobs`, at most 4 by default): jobs whose inputs are ready run at once, each
+  with its own agent, told which jobs run beside it. A job starts only when what its plan asks for (GPUs, CPUs,
+  memory) fits next to the running ones in the run's environment; the one on the longest remaining chain goes
+  first, and a waiting job says why.
 - **Acceptance tests** (`sandbox.tests_dir`): after each job, hidden tests run in the container; a failing job is
   resumed with the test output, up to three times.
 - **GPU jobs** on a cluster or a GPU machine, with the agent paused at no cost while they run (see
