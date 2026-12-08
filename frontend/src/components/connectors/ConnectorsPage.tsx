@@ -10,6 +10,7 @@ import { Rubric, useToast } from '../feed/daily/common'
 import { followLabel } from '../feed/daily/Forums'
 import { DeviceTokens, VaultSettings } from '../memory/MemoryView'
 import { connectorsChanged, goBack, takeConnectorAsk, type ConnectorAsk } from './go'
+import { goEnvironments } from '../environments/EnvironmentsPage'
 import '../feed/daily/daily.css'
 import './connectors.css'
 
@@ -277,24 +278,13 @@ function KeyConnect({ c, view, reload, done }: Ctx) {
   )
 }
 
-function SshConnect({ c, done, reload }: Ctx) {
-  const [host, setHost] = useState(c.host || '')
-  const [busy, setBusy] = useState('')
-  const [err, setErr] = useState('')
+/** GPU machines and clusters are environments now: set up by talking to Pip on the Environments page. */
+function SshConnect({ c }: Ctx) {
   return (
     <>
-      {c.state !== 'on' && <Steps items={['Use a host you already reach with ssh from this machine (a name from your SSH config works).',
-        'Pip logs in with your existing key; it never asks for a password.']} />}
-      <label className="cn-field">SSH host<input value={host} onChange={(e) => setHost(e.target.value)} placeholder="gpu-box or user@host" /></label>
-      <div className="cn-btns"><Busy label={c.state === 'on' ? 'Save' : 'Connect'} busy={busy} disabled={!host.trim() || host.trim() === c.host && c.state === 'on'} onClick={async () => {
-        setBusy('Saving…'); setErr('')
-        try {
-          await api.settings.update({ 'compute.ssh.enabled': true, 'compute.ssh.host': host.trim() })
-          if (c.state === 'on') await reload(true); else done(`Jobs may run on ${host.trim()}.`)
-        } catch (e) { setErr(describeError(e)) } finally { setBusy('') }
-      }} />
-        <button className="qbtn" type="button" onClick={() => window.dispatchEvent(new CustomEvent('aurora:open-panel', { detail: 'settings' }))}>Ports, folders and GPUs: Settings › Compute</button></div>
-      {err && <p className="err">{err}</p>}
+      <p>{c.state === 'on' ? 'Each one is an environment: change or remove it there, by talking to Pip.'
+        : 'Tell Pip where you run experiments, a GPU machine you SSH into or your lab’s cluster. Pip checks it, asks only what it can’t find out, and tests it before anything is saved. It never types a password.'}</p>
+      <div className="cn-btns"><button className="btn sm primary" type="button" onClick={() => goEnvironments()}>Open Environments</button></div>
     </>
   )
 }
@@ -380,8 +370,7 @@ const PANELS: Record<string, Panel> = {
     disconnect: async () => { await api.connectors.removeOverleafToken(); return 'Overleaf disconnected. The token is gone from this machine.' } },
   ...Object.fromEntries((['feishu', 'wecom', 'slack', 'whatsapp'] as const).map((a) => [a, { connect: ChatConnect, manage: ChatConnect } satisfies Panel])),
   openrouter: { connect: KeyConnect, manage: KeyConnect },
-  ssh: { connect: SshConnect, manage: SshConnect, stops: 'Jobs run on this machine again. The host stays in Settings for next time.',
-    disconnect: async () => { await api.settings.update({ 'compute.ssh.enabled': false }); return 'The GPU machine is off. Jobs run here.' } },
+  ssh: { connect: SshConnect, manage: SshConnect },
   claude: { connect: ClaudeConnect },
   docker: { connect: DockerConnect },
 }

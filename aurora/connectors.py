@@ -32,7 +32,7 @@ GROUPS = [
     ("know", "Your papers and notes", "Where your reading and notes already live."),
     ("write", "Writing", "Where finished work goes."),
     ("talk", "Talk to Pip elsewhere", "Answer what waits on you and hear progress without opening Pippin."),
-    ("run", "Models, compute and tools", "What Pip thinks with and runs on."),
+    ("run", "Models, compute and tools", "What Pip thinks with and runs on. Where runs run is in Environments."),
 ]
 READ_LABELS = {"feed": "Your timeline and lists", "search": "Searches", "hot": "Trending"}
 EXTENSION_FRESH_S = 2 * 86400            # the extension counts as there when it checked in within two days
@@ -236,11 +236,26 @@ def _openrouter(user: Any) -> dict[str, Any]:
 
 
 def _ssh(user: Any) -> dict[str, Any]:
-    from aurora.api.routes.campaigns import base_config
-    ssh = ((base_config().get("compute") or {}).get("ssh") or {})
-    if not ssh.get("enabled"):
-        return _st("off", host=str(ssh.get("host") or ""))
-    return _st("on", last=f"Jobs may run on {ssh.get('host')}", host=str(ssh.get("host") or ""))
+    """GPU machines and clusters: set up in Environments, by talking to Pip; this row only says which there are."""
+    from aurora.environments import store as env_store
+    remote = [e for e in env_store.saved(user.user_id) if e.get("kind") in ("ssh", "slurm")]
+    if not remote:
+        return _st("off", envs=[])
+    bad = [e for e in remote if (e.get("tested") or {}).get("ok") is False]
+    names = ", ".join(e["name"] for e in remote[:3]) + (f" and {len(remote) - 3} more" if len(remote) > 3 else "")
+    if bad:
+        return _st("need", need=f"{bad[0]['name']}: {(bad[0].get('tested') or {}).get('text') or 'its last test failed'}. "
+                                "Test it again in Environments.", envs=[e["id"] for e in remote])
+    return _st("on", last=f"{names} · in Environments", envs=[e["id"] for e in remote])
+
+
+def docker_needed(user: Any) -> bool:
+    """Docker is needed only when an environment the person uses (a project's default, or new projects') runs in it."""
+    from aurora.environments import store as env_store
+    uid = user.user_id
+    d = env_store.defaults(uid)
+    used = {d["new"], *d["projects"].values()}
+    return any(env_store.uses_docker(e) for e in env_store.all_envs(uid) if e["id"] in used)
 
 
 def _agent_reach(user: Any) -> dict[str, Any]:
@@ -272,6 +287,8 @@ def _docker(user: Any) -> dict[str, Any]:
     from aurora.core.requirements import _docker_ok
     if not ((base_config().get("sandbox") or {}).get("docker", True)):
         return _st("off", last="Off in the console’s settings: the agents can only read and write files")
+    if not docker_needed(user):
+        return _st("off", last="None of the environments your projects use runs in Docker")
     ok, why = _cached("docker", _docker_ok, 60)
     if not ok:
         return _st("need", need=f"Each run gets its own container, and Docker does not answer: {why}.")
@@ -320,15 +337,17 @@ REGISTRY: list[Connector] = [
               "Decisions, progress and replies in WhatsApp.", ["Needs you", "Progress"], _chat("whatsapp")),
     Connector("openrouter", "run", "◎", "OpenRouter", "one key for Claude, GPT, Gemini and the rest",
               "The models Pip and the agents think with.", ["Everything"], _openrouter),
-    Connector("ssh", "run", "⌁", "GPU machine (SSH)", "a machine you already reach with ssh",
-              "Runs the heavy jobs of a run on a GPU machine instead of this one.", ["Runs"], _ssh),
+    Connector("ssh", "run", "⌁", "GPU machines and clusters", "set up in Environments, by talking to Pip",
+              "Where runs can go besides this Mac: a GPU machine you reach with ssh, or your lab’s SLURM cluster.",
+              ["Runs"], _ssh),
     Connector("agent_reach", "run", "AR", "Agent Reach", "an open-source tool on this computer, pinned to a tested version",
               "The tool behind Xiaohongshu, Bilibili, YouTube and Reddit. It runs here, in its own browser, and only "
               "reads.", ["Where Pip reads"], _agent_reach),
     Connector("claude", "run", "CC", "Claude Code", "installed on this computer",
               "Writes and runs the code in each run.", ["Runs"], _claude),
-    Connector("docker", "run", "D", "Docker", "on this computer",
-              "Gives each run its own container.", ["Runs"], _docker),
+    Connector("docker", "run", "D", "Docker", "on this computer, for the environments that use it",
+              "Gives each run on This Mac its own container. Needed only when a project runs in Docker.", ["Runs"],
+              _docker),
 ]
 BY_ID = {c.id: c for c in REGISTRY}
 

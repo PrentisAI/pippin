@@ -132,7 +132,12 @@ def checks() -> list[dict[str, Any]]:
                 "error": error})
 
     sandbox = cfg.get("sandbox") or {}
-    if sandbox.get("docker", True):
+    from aurora.connectors import docker_needed
+    if sandbox.get("docker", True) and not docker_needed(user):
+        out.append({"key": "docker", "label": "Docker", "required": False, "ok": True,
+                    "detail": "not needed: none of the environments your projects use runs in Docker (Environments)",
+                    "fix": ""})
+    elif sandbox.get("docker", True):
         ok, why = _docker_ok()
         out.append({"key": "docker", "label": "Docker (each run gets its own container)", "required": True, "ok": ok,
                     "detail": "the daemon answers" if ok else why,
@@ -161,10 +166,15 @@ def checks() -> list[dict[str, Any]]:
                     "fix": "" if code == 0 else "This server must reach the machine with `ssh` and a key, without a "
                                                 "password (BatchMode); see the guide “GPU jobs”."})
     else:
-        out.append({"key": "slurm", "label": "GPU jobs (a SLURM cluster or a GPU machine over SSH)", "required": False,
-                    "ok": bool(slurm.get("enabled")), "detail": "SLURM on" if slurm.get("enabled") else "off",
-                    "fix": "" if slurm.get("enabled") else "Optional: set compute.slurm or compute.ssh in Settings (see the "
-                                                           "guide “GPU jobs”) so agents can run GPU work."})
+        from aurora.environments import store as env_store
+        remote = [e for e in env_store.saved(user.user_id) if e.get("kind") in ("ssh", "slurm")]
+        on = bool(remote) or bool(slurm.get("enabled"))
+        out.append({"key": "slurm", "label": "GPU machines and clusters (Environments)", "required": False, "ok": on,
+                    "detail": ", ".join(e["name"] for e in remote[:3]) if remote else
+                    ("SLURM on, in the console’s settings" if slurm.get("enabled") else "none yet"),
+                    "fix": "" if on else "Optional: in Environments, tell Pip about a GPU machine you reach with ssh or "
+                                         "your lab’s cluster. Pip tests it before anything is saved.",
+                    "action": "" if on else "environments"})
     try:
         chans = [c for c in live_notifications().channels if c.enabled]
     except Exception:

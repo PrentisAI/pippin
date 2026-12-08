@@ -685,6 +685,40 @@ class SandboxConfig(_Section):
     )
 
 
+class RunEnvironmentConfig(_Section):
+    """Where this run runs: one of the person's environments (Environments page), copied in when it starts.
+
+    Empty ``kind``: as before, from ``sandbox`` (a container on this machine, or none).  ``ssh`` and ``slurm``:
+    the run's files live on that machine, in ``remote_dir``/<run>; the agents' commands go there over SSH
+    (``pip-run``), and on a cluster real computing goes to SLURM with sbatch (``compute.slurm``).
+    """
+
+    id: str = Field(default="", description="The environment's id in the person's Environments.")
+    name: str = Field(default="", description="Its name, as the person sees it.")
+    kind: Literal["", "local-docker", "local-host", "ssh", "slurm"] = Field(
+        default="", description="local-docker, local-host (this machine, no container), ssh (a machine over SSH) "
+                                "or slurm (a cluster's login node over SSH, jobs through sbatch).")
+    host: str = Field(default="", description="ssh or slurm: the host, as ssh reaches it (a Host of ~/.ssh/config).")
+    ssh_options: list[str] = Field(default_factory=list, description="More ssh options.")
+    remote_dir: str = Field(default="~/pippin-runs", description="Where runs' folders are kept on that machine.")
+    software: Literal["", "docker", "conda", "modules", "apptainer", "venv", "none"] = Field(
+        default="", description="How software is set up there.")
+    conda_env: str = Field(default="", description="software conda: the env's name (or path).")
+    modules: str = Field(default="", description="software modules: what `module load` gets.")
+    apptainer_image: str = Field(default="", description="software apptainer: the image's path on the machine.")
+    docker_image: str = Field(default="", description="software docker on an SSH machine: the image.")
+    gpus: int = Field(default=0, ge=0, description="ssh: the GPUs of the machine (Docker gets them).")
+    python: str = Field(default="", description="local-host: the bin directory of the Python runs use (put first on PATH).")
+    login_timeout_s: int = Field(default=900, ge=30, description="slurm: the longest a command on the login node may "
+                                 "take; real computing goes to sbatch.")
+    sync_max_mb: int = Field(default=200, ge=1, description="Files larger than this stay on the remote machine "
+                             "when the run's folder is copied back.")
+
+    @property
+    def remote(self) -> bool:
+        return self.kind in ("ssh", "slurm")
+
+
 class AuditConfig(_Section):
     """The two auditors (paper: "Just-in-time auditing")."""
 
@@ -830,6 +864,7 @@ class AuroraConfig(_Section):
     budget: BudgetConfig = Field(default_factory=BudgetConfig)
     notifications: NotificationsConfig = Field(default_factory=NotificationsConfig)
     compute: ComputeConfig = Field(default_factory=ComputeConfig)
+    environment: RunEnvironmentConfig = Field(default_factory=RunEnvironmentConfig)
     workspace: WorkspaceConfig = Field(default_factory=WorkspaceConfig)
     prompts: PromptConfig = Field(default_factory=PromptConfig)
     providers: list[ProviderConfig] = Field(

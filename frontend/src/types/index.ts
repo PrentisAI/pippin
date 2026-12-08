@@ -126,6 +126,13 @@ export interface ExperimentSummary {
   estimate?: { cost: [number, number]; hours: [number, number] } | null
   /** Who started it (their key pays; their channels are notified). */
   started_by?: string
+  /** Where it ran (Environments). */
+  environment?: RunEnvironment | null
+}
+
+/** Where a run ran, as the run recorded it when it started. */
+export interface RunEnvironment {
+  id: string; name: string; kind: EnvKind; where: string; software: string; resources: string; host?: string
 }
 
 export interface ContainerResources {
@@ -222,6 +229,7 @@ export interface ConfirmedSettings {
   cpus?: number | null
   memory_mb?: number | null
   max_parallel_jobs?: number | null
+  environment?: RunEnvironment | null
 }
 
 export interface ConversationMessage {
@@ -1853,4 +1861,67 @@ export interface ConnectorsView {
   needs: number
   local: boolean
   env_key: boolean
+}
+
+// ---------------------------------------------------------------------------
+// Environments: where runs run (aurora/environments)
+// ---------------------------------------------------------------------------
+
+export type EnvKind = 'local-docker' | 'local-host' | 'ssh' | 'slurm'
+
+export interface EnvUse { project_id: string; project: string; run_id: string; run: string; at: number }
+
+export interface Environment {
+  id: string; kind: EnvKind; name: string; short?: string; builtin?: boolean; host?: string
+  software?: string; conda_env?: string; modules?: string; apptainer_image?: string; docker_image?: string
+  cpus?: number | null; memory_gb?: number | null; gpus?: number; gpu_name?: string; hours?: number | null
+  partition?: string; account?: string; notes?: string; made_for?: string
+  tested?: { at: number; ok: boolean; text: string } | null
+  /** how it reads: where, the software, what each run gets, how a run works there */
+  where: string; software_text: string; resources: string; how: string
+  default_for: { project_id: string; project: string }[]; default_new: boolean
+  used: EnvUse[]; uses_docker: boolean
+  state: { ok: boolean; text: string }
+}
+
+export interface EnvironmentsView {
+  environments: Environment[]
+  /** the default for new projects */
+  new: string
+  /** setting up machines over SSH uses the console's own keys: only whoever runs it, or an admin */
+  may_add_machines: boolean
+  saved?: Environment
+  removed?: string
+}
+
+export interface ProjectEnvironment {
+  default: string
+  /** the project's name, for "Make it the default for …" */
+  project: string
+  environments: { id: string; name: string; short: string; kind: EnvKind; where: string; resources: string }[]
+}
+
+export interface EnvTestStep { t: string; st: 'run' | 'ok' | 'fail' }
+
+export interface EnvTalkMsg {
+  who: 'pip' | 'me'
+  /** **bold** marks names */
+  text: string
+  chips: string[]
+  test?: EnvTestStep[]
+  /** a command to run in your own Terminal (ssh-copy-id) */
+  code?: string
+  /** said after the code or the change */
+  after?: string
+  card: boolean
+  change: boolean
+}
+
+export interface EnvCard extends Partial<Environment> {
+  kind: EnvKind; name: string; where: string; software_text: string; resources: string; how: string
+}
+
+export interface EnvTalk {
+  id: string; where: 'page' | 'new-run'; edit: string; head: string; msgs: EnvTalkMsg[]; busy: boolean
+  card: EnvCard | null; pending: { label: string } | null; project_id: string; project: string
 }

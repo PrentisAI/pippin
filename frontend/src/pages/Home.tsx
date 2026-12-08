@@ -74,6 +74,8 @@ import { ProjectUpdates } from '../components/feed/daily/ProjectUpdates'
 import { NewsDaily, PaperDaily } from '../components/feed/daily/Dailies'
 import { SourcesPage } from '../components/feed/daily/SourcesPage'
 import { ConnectorsPage } from '../components/connectors/ConnectorsPage'
+import { EnvironmentsPage } from '../components/environments/EnvironmentsPage'
+import { RunsOn } from '../components/environments/RunsOn'
 import { setCurrentPage, useConnectorNeeds } from '../components/connectors/go'
 import { AskButton, FootMenu, NAV_ICONS, NavGroup, NavLink, useFolded, useNavCounts } from '../components/shell/Nav'
 import { SkillsHead, skillAppliesTo, skillFrom, useProjectNames } from '../components/knowledge/SkillsHead'
@@ -199,7 +201,7 @@ const ClipIcon = () => svgIcon(<path d="M21 11.5 12.5 20a5.5 5.5 0 0 1-7.8-7.8l8
 
 /** A page that takes the main area instead of a project. */
 type MainPage = 'team' | 'library' | 'chat' | 'brainstorm' | 'examples' | 'memory' | 'analytics' | 'skills' | 'settings' | 'search'
-  | 'brief' | 'feed' | 'feed-news' | 'feed-papers' | 'sources' | 'connectors' | null
+  | 'brief' | 'feed' | 'feed-news' | 'feed-papers' | 'sources' | 'environments' | 'connectors' | null
 // what used to open beside the page and is now a page of its own
 const AS_PAGE = ['analytics', 'skills', 'settings', 'search']
 
@@ -275,6 +277,8 @@ function SidebarFoot({ helpOpen, page, onToggleHelp, onOpenPage, helpBadge }: Na
   return (
     <>
     <div className="nav-conn">
+      <NavLink label="Environments" icon={NAV_ICONS.environments} active={page === 'environments'} onClick={() => onOpenPage('environments')}
+        title="Where your experiments run: this Mac, a GPU machine, your lab’s cluster" />
       <NavLink label="Connectors" icon={NAV_ICONS.connectors} active={page === 'connectors'} onClick={() => onOpenPage('connectors')} badge={needs || undefined}
         title={needs ? `Connectors: ${needs} need${needs === 1 ? 's' : ''} you` : 'Everything Pippin connects to, set up in one place'} />
     </div>
@@ -1658,6 +1662,7 @@ function ExperimentView({
       {run && (
         <div className="run-facts">
           {accounts && run.started_by && <span title="Their key pays for the run; their notification channels hear about it">Started by {run.started_by}</span>}
+          {run.environment && <span title={`${run.environment.software} · ${run.environment.resources}`}>Runs on {run.environment.name} · {run.environment.where}</span>}
           <span>Phase: {phaseLabel(run.phase) || '—'}</span>
           {run.turn > 0 && <span>{run.turn} tool calls</span>}
           {run.model && <span>Model {run.model.split('/').pop()}</span>}
@@ -2301,6 +2306,8 @@ function ProposalCard({
   // what a run with these settings will likely cost and take (refreshed as the settings change)
   const [estimate, setEstimate] = useState<RunEstimate | null>(null)
   const [showPhases, setShowPhases] = useState(false)
+  // where it runs: the project's default until the researcher picks (RunsOn fills it in)
+  const [envId, setEnvId] = useState('')
   const estimateKey = JSON.stringify([skipPhases, ideationMode, advanced.models, advanced.parallel, proposal.params.model])
   useEffect(() => {
     if (confirmed) return
@@ -2347,6 +2354,7 @@ function ProposalCard({
         ...(memoryGb !== null ? { memory_mb: Math.round(memoryGb * 1024) } : {}),
         ...(parallel !== null ? { max_parallel_jobs: parallel } : {}),
         ...(estimate ? { estimate: { cost: estimate.cost, hours: estimate.hours } } : {}),
+        ...(envId ? { env_id: envId } : {}),
         inputs,
       })
       setStarted({
@@ -2442,6 +2450,7 @@ function ProposalCard({
         <div className="proposal-meta">Builds on: {basedOn.join(', ')} <span className="proposal-hint">their reports and findings go to the agents</span></div>
       )}
       {model && <div className="proposal-meta">Model: {model}</div>}
+      <RunsOn campaignId={campaignId} value={envId} onChange={setEnvId} />
 
       <PhasePipelineSelector skipPhases={skipPhases} onChange={setSkipPhases} />
 
@@ -2603,7 +2612,7 @@ export default function Home() {
   const [startingNew, setStartingNew] = useState(false)
   const [page, setPage] = useState<MainPage>(() => {
     const p = new URLSearchParams(window.location.search).get('page')
-    const known: MainPage[] = ['library', 'memory', 'brainstorm', 'chat', 'skills', 'brief', 'feed', 'feed-news', 'feed-papers', 'sources', 'connectors']
+    const known: MainPage[] = ['library', 'memory', 'brainstorm', 'chat', 'skills', 'brief', 'feed', 'feed-news', 'feed-papers', 'sources', 'environments', 'connectors']
     return known.includes(p as MainPage) ? p as MainPage : p === 'notes' ? 'memory' : null
   })
   setCurrentPage(page)               // Connectors takes you back here once something is connected
@@ -3081,6 +3090,7 @@ export default function Home() {
         {view === 'feed-news' && <NewsDaily />}
         {view === 'feed-papers' && <PaperDaily />}
         {view === 'sources' && <SourcesPage />}
+        {view === 'environments' && <EnvironmentsPage />}
         {view === 'connectors' && <ConnectorsPage />}
         {view === 'examples' && <ExamplesView onOpen={(cid, run) => { setPage(null); openRun(cid, run) }} onDemo={runDemo}
           onDuplicated={async (cid, brief) => { await fetchCampaigns(); setPage(null); toProject(cid, { draft: brief, tab: 'project' }); openProject(cid) }} />}
@@ -3489,6 +3499,7 @@ function StartedProposal({
           <><dt>Papers found</dt><dd>{RULE_LABELS[started.add_found]}</dd></>
         )}
         {budget && <><dt>Budget</dt><dd>{budget}</dd></>}
+        {started?.environment && <><dt>Runs on</dt><dd>{started.environment.name} · {started.environment.where}</dd></>}
         {started?.autonomy_mode && (
           <><dt>Decisions</dt><dd>{started.autonomy_mode === 'autonomous' ? 'Autonomous' : 'Supervised'}</dd></>
         )}

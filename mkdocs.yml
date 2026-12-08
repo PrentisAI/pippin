@@ -46,6 +46,7 @@ nav:
       - Obsidian and note apps: guide/obsidian.md
       - Voice: guide/voice.md
       - Notifications: guide/notifications.md
+      - "Environments: where runs run": guide/environments.md
       - GPU jobs (SLURM or SSH): guide/cluster-jobs.md
       - Models and costs: guide/models-and-costs.md
       - Sandbox and security: guide/sandbox.md

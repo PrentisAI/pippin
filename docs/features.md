@@ -11,6 +11,7 @@ feature does, how you reach it, and the settings that matter; the linked pages g
 | [Oversight](#oversight-auditors-and-you) | milestone auditor, live auditor, human gates, front desks you talk to while it works |
 | [Results and reports](#results-and-reports) | every number traced to its script; downloads, reproduce, Overleaf, compare, fork, estimates |
 | [Compute](#compute) | one container per run, SLURM or an SSH GPU machine, agents that pause while jobs run |
+| [Environments](#environments) | where runs run (this Mac, a GPU machine, a cluster), set up by talking to Pip and tested for real |
 | [Skills](#skills) | know-how carried between runs, learned from runs and from your corrections |
 | [Literature and the Library](#literature-and-the-library) | real papers only, every reference checked |
 | [Chat with Pip](#chat-with-pip) | an ordinary chat; side chats from any message; bring back what helped, or nothing; undo; an overview canvas |
@@ -244,6 +245,24 @@ See [Results, reports and runs](guide/results.md).
 | **Jobs panel and GPU usage** | Every job with state, node or GPUs, resources, time, exit code, command, output and *cancel*; GPU use and memory per GPU, refreshed every 30 seconds, with a warning when GPUs sit idle. |
 
 See [Sandbox and security](guide/sandbox.md) and [GPU jobs](guide/cluster-jobs.md).
+
+## Environments
+
+- **Its own page**, just above Connectors: one row per place runs run (where, software, what each run gets, the
+  projects that use it by default, the runs that used it), with **Change** and **Remove**. Remove never touches the
+  machine. **This Mac** is there from the start.
+- **Set up by telling Pip.** Pip detects Docker, the hosts in `~/.ssh/config` and `sbatch`, asks only the rest, then
+  tests for real step by step (connect, scheduler, partitions, software, a 1-minute job, the GPU, copying back). A
+  failed step is named in plain words with its fix. A summary card you change in words; nothing is saved until you
+  save. Changing one is a conversation too, applied only on **Apply**.
+- **No passwords.** SSH runs with `BatchMode=yes`; if the key doesn't work, Pip shows `ssh-copy-id <host>` to run in
+  your own Terminal.
+- **A default per project**, changeable on the project page; **Runs on** in New run, with **+ New environment** inline;
+  each run records the environment it used, shown on the run page.
+- **Remote runs.** On a cluster the run's files live in `~/pippin-runs/<run>`; light commands run on the login node,
+  real computing through `sbatch`. On a GPU machine, commands and files go there, in Docker or a conda env. The
+  agents still run on this Mac, and the run folder is copied back as it goes.
+- Docker is required only when an environment you use runs in Docker. See [Environments](guide/environments.md).
 
 ## Skills
 
@@ -573,7 +592,8 @@ Connectors → Browser extension → **Make a token**), revocable, with when it 
 
 - One page, at the bottom of the left bar, for everything Pippin connects to: the accounts Pip reads through (X,
   Xiaohongshu, Bilibili, YouTube, Reddit), Zotero, Obsidian, Notion, the browser extension, Overleaf, the chat apps
-  (Feishu, WeCom, Slack, WhatsApp), the OpenRouter key, a GPU machine over SSH, Agent Reach, Claude Code and Docker.
+  (Feishu, WeCom, Slack, WhatsApp), the OpenRouter key, GPU machines and clusters (set up in
+  [Environments](#environments)), Agent Reach, Claude Code and Docker.
 - Each row: what it lets Pip do, *Used by*, and **Connected**, **Needs you** (red, pinned to the top, counted in the
   left bar) or **Not connected**. **Manage** shows what Pip may read and write there, the last thing it did, and
   **Disconnect**; **Connect** is a few steps. Elsewhere you only use them, with a link here when one is not set up.

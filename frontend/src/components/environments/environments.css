@@ -1,0 +1,91 @@
+/* Environments: where runs run (prototype v28–v30). White paper, black ink; apple red (--decide) only for what waits on
+   you (a failed test step, an environment that needs you). The talk works on the Environments page (.fp) and inside
+   New run (.envs, which brings the same tokens and buttons outside the .fp pages). */
+
+.envs {
+  --ink: var(--fg-bright); --muted: var(--fg-muted); --faint: var(--fg-dim); --line: var(--border); --soft: var(--bg-hover);
+  --raised: var(--bg-surface); --surface: var(--bg-raised); --serif: var(--font-read); --ok: var(--green);
+  color: var(--ink); font-size: 14px; min-width: 0;
+}
+.envs .btn { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 12.5px;
+  font-weight: 500; color: var(--ink); cursor: pointer; }
+.envs .btn:hover { background: var(--soft); }
+.envs .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.envs .btn:disabled { opacity: .5; cursor: default; }
+.envs .qbtn { border: 0; background: none; color: var(--faint); font: inherit; font-size: 12.5px; padding: 3px 7px; border-radius: 6px; cursor: pointer; }
+.envs .qbtn:hover { color: var(--ink); background: var(--soft); }
+.envs .chipbtn { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 12.5px;
+  color: var(--ink); cursor: pointer; }
+.envs .linkish { border: 0; background: none; padding: 0; font: inherit; color: var(--ink); font-weight: 600; cursor: pointer; text-decoration: underline;
+  text-underline-offset: 3px; }
+.envs .err, .envt .err, .env-tell .err { color: var(--decide); margin: 0; font-size: 13px; }
+
+/* the conversation */
+.envt { border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: grid; gap: 10px; background: var(--surface); min-width: 0; }
+.envt-h { display: flex; align-items: center; gap: 10px; }
+.envt-h b { font-family: var(--serif); font-weight: 400; font-size: 18px; flex: 1 1 auto; min-width: 0; }
+.envt-log { display: grid; gap: 8px; }
+.envt-b { max-width: min(600px, 92%); font-size: 14.5px; line-height: 1.5; padding: 9px 13px; border-radius: 14px; overflow-wrap: anywhere; display: grid; gap: 4px; }
+.envt-b.me { justify-self: end; background: var(--soft); border-bottom-right-radius: 4px; }
+.envt-b.pip { justify-self: start; background: var(--raised); border-bottom-left-radius: 4px; }
+.envt-b.pip:has(.env-card) { max-width: 100%; width: 100%; box-sizing: border-box; }
+.envt-b.thinking { color: var(--muted); }
+.envt-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.envt .chipbtn, .env-tell .chipbtn { font-size: 13px; padding: 5px 12px; }
+.env-form { display: flex; gap: 8px; min-width: 0; }
+.env-form input { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 8px 14px; font: inherit;
+  font-size: 14px; color: var(--ink); }
+
+.env-test-h { font-size: 12px; font-weight: 600; color: var(--muted); }
+.env-test { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; line-height: 1.45; }
+.env-test li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 6px; color: var(--muted); }
+.env-test li::before { font-family: var(--font-mono); text-align: center; }
+.env-test li.run { color: var(--ink); } .env-test li.run::before { content: "…"; }
+.env-test li.ok::before { content: "✓"; color: var(--ok); }
+.env-test li.fail { color: var(--ink); } .env-test li.fail::before { content: "✕"; color: var(--decide); }
+.env-code, .env-change { display: block; font-family: var(--font-mono); font-size: 12.5px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 10px; margin: 2px 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.env-acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+.env-note { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+
+.env-card { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 12px 14px; display: grid; gap: 10px; margin-top: 6px; }
+.env-card h4 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 18px; }
+.env-card dl { display: grid; grid-template-columns: 10em minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 13.5px; line-height: 1.45; }
+.env-card dt { color: var(--muted); }
+.env-card dd { margin: 0; min-width: 0; }
+
+.env-tell { border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: grid; grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 12px; align-items: center; }
+.env-tell .envt-chips, .env-tell .err { grid-column: 2; }
+
+/* the page's rows */
+.fp.envp .paper-col.wide { max-width: 860px; gap: 26px; }
+.fp.envp .envp-row .cn-main p.env-note-line { color: var(--muted); }
+.fp.envp .envp-row .cn-st .pill.decide { cursor: help; }
+.fp.envp .env-confirm { grid-column: 2 / -1; background: var(--raised); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; margin-top: 6px; font-size: 14px; }
+.fp.envp .env-confirm p { margin: 0; line-height: 1.5; }
+.fp.envp .env-back { font-size: 14px; color: var(--muted); }
+
+/* New run: Runs on */
+.env-runs { display: grid; gap: 6px; min-width: 0; }
+.env-runs .seg { display: inline-flex; flex-wrap: wrap; padding: 3px; background: var(--soft); border-radius: 12px; justify-self: start; max-width: 100%; }
+.env-runs .seg button { border: 0; background: none; border-radius: 9px; padding: 5px 12px; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; }
+.env-runs .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.env-hint { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.env-here-h { font-size: 13px; color: var(--muted); margin: 0; }
+
+/* the project's line: Runs on <select> by default */
+.env-line { font-size: 13px; color: var(--fg-muted); margin: 4px 0 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.env-line select { font: inherit; font-size: 13px; color: var(--fg-bright); background: var(--bg-raised); border: 1px solid var(--border); border-radius: 8px;
+  padding: 2px 6px; max-width: 100%; }
+
+@media (max-width: 720px) {
+  .env-tell { grid-template-columns: minmax(0, 1fr); }
+  .env-tell > .pip { display: none; }
+  .env-tell .envt-chips, .env-tell .err { grid-column: 1; }
+  .env-card dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .env-card dd { margin-bottom: 6px; }
+  .envt { padding: 12px; }
+  .envt-b { max-width: 100%; }
+}
+.env-line .env-said { color: var(--fg-dim); font-size: 12px; }

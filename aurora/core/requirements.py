@@ -122,6 +122,11 @@ def check_runtime_requirements(config: AuroraConfig) -> None:
                 "`docker info`; or set `sandbox.docker: false` (the agents can then only read and "
                 "write files in the workspace)."
             )
+    elif config.environment.remote:
+        for tool in ("ssh", "rsync"):
+            if shutil.which(tool) is None:
+                problems.append(f"The run goes to {config.environment.name or config.environment.host}, and `{tool}` "
+                                "is not on this machine's PATH.")
     elif not config.sandbox.allow_host_bash:
         logger.warning(
             "sandbox.docker is false: the agents can read and write files in the workspace but "

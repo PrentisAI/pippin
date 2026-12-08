@@ -29,7 +29,7 @@ Each row says what the connector lets Pip do, which parts of Pippin use it (*Use
 | Your papers and notes | Zotero, Obsidian, Notion, the browser extension |
 | Writing | Overleaf |
 | Talk to Pip elsewhere | Feishu / Lark, WeCom, Slack, WhatsApp |
-| Models, compute and tools | OpenRouter, a GPU machine over SSH, Agent Reach, Claude Code, Docker |
+| Models, compute and tools | OpenRouter, GPU machines and clusters, Agent Reach, Claude Code, Docker |
 
 arXiv, Hugging Face, OpenAlex, blogs and GitHub releases need nothing set up, so they are not listed.
 
@@ -49,8 +49,10 @@ arXiv, Hugging Face, OpenAlex, blogs and GitHub releases need nothing set up, so
   the project's address.
 - **Chat apps**: each app's settings and your own link, as they were under Settings.
 - **OpenRouter**: the model key. With accounts, it is your own key, and nobody can read it back.
-- **GPU machine (SSH)**: a host you already reach with `ssh`. Ports, folders and GPUs stay in Settings › Compute.
-- **Claude Code and Docker**: installing or starting them, as in the first-run setup.
+- **GPU machines and clusters**: set up in [Environments](environments.md), by talking to Pip. The row shows the
+  ones you have and whether their last test passed.
+- **Claude Code and Docker**: installing or starting them, as in the first-run setup. Docker is needed only when an
+  environment your projects use runs in Docker; otherwise the row says so.
 
 ## Notion
 

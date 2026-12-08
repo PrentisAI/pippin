@@ -158,6 +158,7 @@ class ExperimentRunState:
         self.frontdesk_enabled = True
         self.finished_desks: dict[str, Any] = {}  # per person: the front desk once the run no longer runs
         self.started_by = "local"         # who started it: their key pays, their channels are notified
+        self.environment: dict[str, Any] | None = None   # where it ran: {id, name, kind, where, software, resources}
 
     @property
     def campaign_dir(self) -> Path:
@@ -208,6 +209,7 @@ class ExperimentRunState:
             "max_cost_usd": (self.engine._config.budget.max_cost_usd if self.engine is not None
                              else self._saved_budget()),
             "estimate": self._estimate(),
+            "environment": self.environment,
         }
 
     def _estimate(self) -> dict[str, Any] | None:
@@ -242,6 +244,13 @@ class ExperimentRunState:
                     "memory_mb": req.get("memory_mb") or d.memory_mb, "container": None}
         except Exception:
             return None
+
+
+def _env_view(snapshot: dict[str, Any] | None) -> dict[str, Any] | None:
+    """What a run's page shows of where it ran (not the whole record)."""
+    if not isinstance(snapshot, dict):
+        return None
+    return {k: snapshot.get(k) for k in ("id", "name", "kind", "where", "software", "resources", "host")}
 
 
 class ExperimentProposal:
@@ -403,6 +412,7 @@ def _ensure_campaign(campaign_id: str) -> CampaignState:
             saved = cfg_json.get("request") or {}
             rs.frontdesk_enabled = saved.get("frontdesk") is not False
             rs.started_by = cfg_json.get("started_by") or "local"
+            rs.environment = _env_view(saved.get("environment"))
         except ValueError:
             pass
         campaign.experiments[e["run_id"]] = rs
@@ -658,6 +668,8 @@ class StartExperimentRequest(BaseModel):
     frontdesk: bool | None = None      # human.frontdesk
     estimate: dict[str, Any] | None = None  # what it was estimated to cost and take ({cost: [lo, hi], hours: [lo, hi]})
     sandbox_docker: bool | None = None  # sandbox.docker (the demo runs without a container)
+    env_id: str = ""                   # where it runs (Environments); empty: the project's default
+    environment: dict[str, Any] | None = None  # set when it starts: what the environment was (resume uses it)
 
 
 def default_skip_phases(instruction: str) -> list[str]:
@@ -668,7 +680,23 @@ def default_skip_phases(instruction: str) -> list[str]:
     return [] if open_ended >= 2 or len(instruction) > 800 else ["ideation", "screening"]
 
 
-def _experiment_config(campaign: CampaignState, run_id: str, req: StartExperimentRequest) -> Any:
+def run_environment(campaign_id: str, req: StartExperimentRequest, owner: str | None = None) -> dict[str, Any] | None:
+    """Where a run goes: the environment it names, else the project's default; one that was removed since,
+    as the run recorded it (a resume goes back to the same place)."""
+    from aurora.environments import store as env_store
+    uid = owner or _me()
+    env = env_store.get(uid, req.env_id) if req.env_id else None
+    if env is None and req.env_id and req.environment and isinstance(req.environment.get("record"), dict):
+        env = dict(req.environment["record"])
+    if env is None and req.env_id:
+        raise HTTPException(400, "That environment is not in your Environments any more; pick another")
+    if env is None:
+        env = env_store.get(uid, env_store.project_default(uid, campaign_id))
+    return env
+
+
+def _experiment_config(campaign: CampaignState, run_id: str, req: StartExperimentRequest,
+                       owner: str | None = None) -> Any:
     from aurora.config import AuroraConfig
 
     raw = base_config()
@@ -676,6 +704,11 @@ def _experiment_config(campaign: CampaignState, run_id: str, req: StartExperimen
     raw["campaign_id"] = run_id
     raw["workspace"] = {**raw.get("workspace", {}), "root": str(_projects_root() / campaign.campaign_id)}
     raw["skip_phases"] = req.skip_phases if req.skip_phases is not None else default_skip_phases(req.instruction)
+    if not req.mock_mode:            # where it runs: its environment (what the run itself sets comes over it)
+        env = run_environment(campaign.campaign_id, req, owner)
+        if env is not None:
+            from aurora.environments import store as env_store
+            env_store.apply(raw, env)
     if req.model:
         raw.setdefault("models", {})["agent"] = req.model
     if req.models:
@@ -909,8 +942,14 @@ async def _start(campaign: CampaignState, req: StartExperimentRequest, *, run_id
     if not req.mock_mode:          # scripted models need no key
         _require_key()
     previous = campaign.experiments.get(run_id)
+    owner = (previous.started_by if previous is not None and resume else None) or _me()
+    env = None if req.mock_mode else run_environment(campaign.campaign_id, req, owner)
+    if env is not None:
+        from aurora.environments import store as env_store
+        req.env_id = env.get("id") or ""
+        req.environment = env_store.snapshot(env)
     try:
-        config = _experiment_config(campaign, run_id, req)
+        config = _experiment_config(campaign, run_id, req)   # req names the environment found above
     except Exception as exc:
         raise HTTPException(400, f"Invalid experiment settings: {exc}") from exc
     from aurora.auth.providers import config_models, models_problem
@@ -920,7 +959,7 @@ async def _start(campaign: CampaignState, req: StartExperimentRequest, *, run_id
     run = ExperimentRunState(run_id, campaign.campaign_id, req.name or slug, config.models.for_phase("research"),
                              config.human.autonomy.value)
     run.frontdesk_enabled = config.human.frontdesk
-    run.started_by = (previous.started_by if previous is not None and resume else None) or _me()
+    run.started_by = owner
     if resume:
         # keep the earlier stream and conversation visible (and in the front desk's memory)
         run.events = store.load_events(campaign.campaign_id, run_id)
@@ -932,9 +971,17 @@ async def _start(campaign: CampaignState, req: StartExperimentRequest, *, run_id
     except Exception as exc:
         raise HTTPException(400, str(exc)) from exc
     campaign.experiments[run_id] = run
+    run.environment = _env_view(req.environment)
     store.save_experiment(run_id=run_id, campaign_id=campaign.campaign_id, task_name=run.task_name,
                           model=run.model, autonomy_mode=run.autonomy_mode, started_at=run.started_at,
                           config={"request": req.model_dump(), "started_by": run.started_by})
+    if env is not None:
+        try:
+            from aurora.environments import store as env_store
+            env_store.record_use(run.started_by, env.get("id") or "", campaign.campaign_id, campaign.name, run_id,
+                                 run.task_name)
+        except Exception:
+            logger.warning("could not record where %s ran", run_id, exc_info=True)
     campaign.note(f"{run.task_name} started")
     _touch(campaign)
     return {**run.to_summary(), "experiment_id": run_id, "skip_phases": config.skip_phases,
@@ -944,12 +991,14 @@ async def _start(campaign: CampaignState, req: StartExperimentRequest, *, run_id
 @campaign_router.post("/{campaign_id}/experiments")
 async def start_experiment(campaign_id: str, req: StartExperimentRequest) -> dict[str, Any]:
     """Start an experiment in the project."""
+    req.environment = None     # set by the server when a run starts; a client may only name one of its own
     return await _start(_ensure_campaign(campaign_id), req)
 
 
 @campaign_router.post("/{campaign_id}/experiments/custom")
 async def start_custom_experiment(campaign_id: str, req: StartExperimentRequest) -> dict[str, Any]:
     """Same as ``POST /experiments`` (kept for older clients)."""
+    req.environment = None
     return await _start(_ensure_campaign(campaign_id), req)
 
 
@@ -1833,6 +1882,7 @@ class ConfirmProposalBody(BaseModel):
     max_parallel_jobs: int | None = None
     inputs: list[str] | None = None     # files for the agents (project:<path> for the project's files)
     estimate: dict[str, Any] | None = None   # the estimate the card showed ({cost: [lo, hi], hours: [lo, hi]})
+    env_id: str = ""                    # where it runs; empty: the project's default
 
 
 @campaign_router.post("/{campaign_id}/proposals/{proposal_id}/confirm")
@@ -1862,7 +1912,7 @@ async def confirm_proposal(campaign_id: str, proposal_id: str, body: ConfirmProp
         cpus=body.cpus or p.get("cpus"), memory_mb=memory_mb,
         max_parallel_jobs=body.max_parallel_jobs or p.get("max_parallel_jobs"), based_on=p.get("based_on") or [],
         max_cost_usd=body.max_cost_usd if "max_cost_usd" in body.model_fields_set else proposal.max_cost_usd,
-        estimate=body.estimate)
+        estimate=body.estimate, env_id=body.env_id)
     result = await _start(campaign, req)
     proposal.confirmed = True
     run = campaign.experiments.get(result["experiment_id"])
@@ -1879,6 +1929,7 @@ async def confirm_proposal(campaign_id: str, proposal_id: str, body: ConfirmProp
         "cpus": cfg.sandbox.cpus if cfg else req.cpus,
         "memory_mb": cfg.sandbox.memory_mb if cfg else req.memory_mb,
         "max_parallel_jobs": cfg.agent.max_parallel_jobs if cfg else req.max_parallel_jobs,
+        "environment": getattr(run, "environment", None),
     }
     campaign.note(f"Experiment started: {result['experiment_id']}")
     return {"status": "started", "experiment_id": result["experiment_id"],

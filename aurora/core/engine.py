@@ -1015,7 +1015,14 @@ class ResearchEngine:
 
         # Create Docker backend from config if needed
         sandbox = self._config.sandbox
-        if self._execution_backend is None and sandbox.docker:
+        run_env = self._config.environment
+        # the run's environment is another machine: its files live there, commands go there over SSH
+        if self._execution_backend is None and run_env.remote and not self._config.mock_mode:
+            from aurora.environments.remote import RemoteBackend
+            self._execution_backend = RemoteBackend(
+                run_env, campaign_dir=self._workspace.campaign_dir, run_id=self._config.campaign_id,
+                image=sandbox.image, gpus=run_env.gpus)
+        elif self._execution_backend is None and sandbox.docker:
             from aurora.core.docker_backend import DockerBackend
             self._execution_backend = DockerBackend(
                 docker_image=sandbox.image,
@@ -1134,6 +1141,9 @@ class ResearchEngine:
         If the process dies, the files of finished jobs are already on the host.
         """
         backend = self._execution_backend
+        if getattr(backend, "remote", False) and self._workspace:
+            await backend.sync_down()          # the run's folder on the remote machine, copied back here
+            return
         if backend is None or not getattr(backend, "container_id", None) or not self._workspace:
             return
         if getattr(backend, "mounted", False):
@@ -1165,6 +1175,16 @@ class ResearchEngine:
             return
         container = getattr(self._execution_backend, "container_id", None)
         mounted = getattr(self._execution_backend, "mounted", False)
+        if getattr(self._execution_backend, "remote", False):
+            # the run's folder is on the remote machine: inputs/ here first, then there
+            for item in self._config.inputs:
+                src = Path(item).expanduser().resolve()
+                if not src.exists():
+                    raise FileNotFoundError(f"inputs entry not found: {src}")
+                await _clone(src, self._workspace.campaign_dir / "workspace" / "inputs" / src.name)
+            await self._execution_backend.push()
+            logger.info("Copied %d inputs to %s", len(self._config.inputs), self._config.environment.host)
+            return
         for item in self._config.inputs:
             src = Path(item).expanduser().resolve()
             if not src.exists():
@@ -2479,6 +2499,15 @@ Be specific: cite file names and concrete observations.
         if not compute.enabled or self.compute is not None:
             return
         backend = self._execution_backend
+        if getattr(backend, "remote", False):
+            # the run's folder is on the cluster: sbatch there, from that folder
+            if self._config.environment.kind == "slurm" and compute.slurm.enabled:
+                from aurora.environments.remote import RemoteSlurmCompute
+                self.compute = RemoteSlurmCompute(compute.slurm, remote=backend,
+                                                  campaign_dir=self._workspace.campaign_dir, publish=self._publish)
+                await self.compute.start()
+                logger.info("SLURM jobs on %s (socket %s)", self._config.environment.host, self.compute.socket_path)
+            return
         sb = self._config.sandbox
         if not (sb.docker and sb.mount_workspace and getattr(backend, "container_id", None)):
             logger.warning("GPU jobs (compute.%s) need the Docker container with mount_workspace; they are off",
@@ -2533,7 +2562,10 @@ Be specific: cite file names and concrete observations.
         if phase_name == "audit":
             return {}
         out: dict[str, Any] = {"extra_tools": [], "extra_env": {}, "extra_prompt": ""}
-        for service in (self.papers, self.results):
+        shell = self._remote_shell()
+        if shell is not None:
+            out["where_prompt"] = shell.where_prompt("@@ROOT@@")
+        for service in (shell, self.papers, self.results):
             if service is None:
                 continue
             out["extra_tools"] += service.allowed_tools
@@ -2565,10 +2597,18 @@ Be specific: cite file names and concrete observations.
                 *([f"{PAPERS_CLIENT}:{PAPERS_IN_CONTAINER}:ro"] if papers else []),
                 *([f"{RESULTS_CLIENT}:{RESULTS_IN_CONTAINER}:ro"] if results else [])]
 
+    def _remote_shell(self) -> Any:
+        """`pip-run` for the agents, when the run's files live on another machine."""
+        return getattr(self._execution_backend, "shell", None) if getattr(self._execution_backend, "remote", False) \
+            else None
+
     def _agent_extras(self) -> dict[str, Any]:
         inside = bool(getattr(self._execution_backend, "agent_env", None))   # agents in the container
         out: dict[str, Any] = {"extra_tools": [], "extra_env": {}, "extra_prompt": ""}
-        for service in (self.compute, self.papers, self.results):
+        shell = self._remote_shell()
+        if shell is not None:
+            out["where_prompt"] = shell.where_prompt("@@ROOT@@")
+        for service in (shell, self.compute, self.papers, self.results):
             if service is None:
                 continue
             if not inside:
@@ -2578,7 +2618,7 @@ Be specific: cite file names and concrete observations.
                 env = {k: v for k, v in env.items() if k != "PATH"}
             out["extra_env"].update(env)
             out["extra_prompt"] += service.agent_prompt(in_container=inside)
-        return out if any(s is not None for s in (self.compute, self.papers, self.results)) else {}
+        return out if any(s is not None for s in (shell, self.compute, self.papers, self.results)) else {}
 
     def _campaign_brief(self, proposal: RoundtableProposal | None) -> str:
         lines = [f"## Research objective\n\n{self._config.objective}"]

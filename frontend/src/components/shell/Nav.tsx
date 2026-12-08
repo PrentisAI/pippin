@@ -147,4 +147,5 @@ export const NAV_ICONS = {
   notes: ico(<><path d="M6 3h9l4 4v14H6z" /><path d="M9 11h7M9 15h7M9 7h3" /></>),
   plus: ico(<><path d="M12 5v14M5 12h14" /></>),
   connectors: ico(<><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0z" /><path d="M12 17v4" /></>),
+  environments: ico(<><rect x="3" y="4" width="18" height="6" rx="1.5" /><rect x="3" y="14" width="18" height="6" rx="1.5" /><path d="M7 7h.01M7 17h.01" /></>),
 }

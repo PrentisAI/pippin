@@ -1,4 +1,4 @@
-import type { ConnectorsView, NbNotion, FeedAccount, FeedInterest, FeedSite, ReachFollow, ReachStatus } from '../types'
+import type { ConnectorsView, EnvironmentsView, EnvTalk, ProjectEnvironment, NbNotion, FeedAccount, FeedInterest, FeedSite, ReachFollow, ReachStatus } from '../types'
 import type { AssistantAction, Briefing, KbStatus, ChatApp, NbClip, NbNote, NbOverview, NbRecord, NbRunPage, ChatAppSettings, PdfProgress, DeepRead, IdeaVersion, MemAlert, MemVault, MemVoiceTurn, MemAudit, MemCite, MemDissent, MemDigest, MemFollow, MemAsk, MemQuestion, MemReport, MemSource, MemSurface, MemUnit, WriteLevel, WriteSettings, PlanInsight, ResearchPlan, FieldMap, FieldMapSummary, LitPaper, NotePlace, ReaderAgent, ReaderNote, ReaderView, Onboarding, WizardStep, ExampleCard, HelpPage, HelpAnswer, SetupStatus, ForkPoints, RunEstimate, RunReport, RunResult, RunComparison, FeedView, FeedItem, FeedChange, Following, PersonCandidate, FeedIdentity, FeedPerson, ScholarPage, LibraryRef, ReportLink, OtherProject, BsAttachment, BsLink, Activity, BsCard, BsChat, BsChatView, BsMessage, BsSpace, CardType, Relation, ZoteroCollection, ZoteroMapping, ZoteroOptions, ZoteroStatus, AddFound, LibraryView, LitCheck, LitSearch, ProjectLiterature, ActivityEntry, AuthStatus, AuthUser, InviteInfo, KeyStatus, Person, ProjectAccess, TeamGroup, TeamRules, ClusterJobs, GpuUsage, NotificationSettings, NotifyChannel, ProjectFileEntry, ProjectFileListing, Analytics, EditableSetting, SearchHit, SuggestionOutcome,
   AutonomyMode,
   CampaignDetail,
@@ -657,6 +657,24 @@ export const api = {
     demo: () => request<{ campaign_id: string; experiment_id: string }>('/demo', post()),
   },
   /** Agent Reach on the Sources page: its channels, adding and removing them, logging in, a transcription key */
+  /** Where runs run: your environments, each project's default, and setting one up by talking to Pip. */
+  environments: {
+    list: () => request<EnvironmentsView>('/environments'),
+    project: (projectId: string) => request<ProjectEnvironment>(`/environments/project/${projectId}`),
+    setDefault: (envId: string, projectId = '', forNew = false) =>
+      request<EnvironmentsView>('/environments/defaults', put({ env_id: envId, project_id: projectId, new: forNew })),
+    remove: (envId: string) => request<EnvironmentsView>(`/environments/${envId}`, del),
+    talk: (text = '', where: 'page' | 'new-run' = 'page', projectId = '') =>
+      request<EnvTalk>('/environments/talk', post({ text, where, project_id: projectId })),
+    getTalk: (id: string) => request<EnvTalk>(`/environments/talk/${id}`),
+    reply: (id: string, text: string) => request<EnvTalk>(`/environments/talk/${id}/reply`, post({ text })),
+    /** run: for this run; proj: the project's default; new: new projects' default; save: just keep it */
+    save: (id: string, mode: 'save' | 'run' | 'proj' | 'new') => request<EnvironmentsView>(`/environments/talk/${id}/save`, post({ mode })),
+    close: (id: string) => request<{ ok: boolean }>(`/environments/talk/${id}`, del),
+    change: (envId: string) => request<EnvTalk>(`/environments/${envId}/change`, post({})),
+    apply: (id: string) => request<EnvTalk>(`/environments/talk/${id}/apply`, post({})),
+    skip: (id: string) => request<EnvTalk>(`/environments/talk/${id}/skip`, post({})),
+  },
   connectors: {
     /** fresh: ask again what is kept for a short while (after a login or an install) */
     list: (fresh = false) => request<ConnectorsView>(`/connectors${fresh ? '?fresh=1' : ''}`),
@@ -747,6 +765,7 @@ export const api = {
       max_parallel_jobs?: number
       inputs?: string[]
       estimate?: { cost: [number, number]; hours: [number, number] }
+      env_id?: string
     }) =>
       request<{ status: string; experiment_id: string; skip_phases: string[]; active_phases: string[] }>(
         `/campaigns/${campaignId}/proposals/${proposalId}/confirm`,

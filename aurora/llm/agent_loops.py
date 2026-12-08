@@ -137,12 +137,15 @@ class ClaudeCodeLoop:
         extra_tools: list[str] | None = None,
         extra_env: dict[str, str] | None = None,
         extra_prompt: str = "",
+        where_prompt: str = "",
     ) -> None:
         self._transcript_tag = transcript_tag
         # more the session may use, e.g. cluster jobs: allowed tools, environment, instructions
         self._extra_tools = list(extra_tools or [])
         self._extra_env = dict(extra_env or {})
         self._extra_prompt = extra_prompt
+        # where the agent works, when it is neither a container nor this machine (a remote run: pip-run)
+        self._where_prompt = where_prompt
         # run Claude Code inside the campaign container: {"container": id, plus env such as
         # ANTHROPIC_BASE_URL / ANTHROPIC_AUTH_TOKEN / HOME} (see DockerBackend.agent_env)
         self._container_agent = container_agent
@@ -298,6 +301,8 @@ class ClaudeCodeLoop:
                     f"  docker exec {c} cat /app/output/fig.png > {root}/view/fig.png\n"
                     f"Copy only into {root}/view/; other ways out of the container are refused.\n")
                 (root / "view").mkdir(exist_ok=True)
+        elif self._where_prompt:
+            docker_preamble = self._where_prompt.replace("@@ROOT@@", str(root))
         elif self._allow_host_bash:
             docker_preamble = f"\n## Where you work\nYour working directory is {root}.\n"
         else:

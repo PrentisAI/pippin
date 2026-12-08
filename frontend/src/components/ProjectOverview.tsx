@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { CampaignSummary, ExperimentSummary, PendingDecision, RunOverview, TodayNeed } from '../types'
 import { Need } from './TodayView'
+import { EnvDefaultLine } from './environments/EnvDefaultLine'
 import './project/project.css'
 
 const STATUS: Record<string, string> = {
@@ -142,6 +143,7 @@ export function ProjectOverview({ campaignId, campaign, experiments, decisions, 
           : <button className="pj-link pj-more-btn" type="button" onClick={() => setFull(true)}>The whole objective</button>)}
         <p className="pj-sub">{line}{needs.length > 0 && <> · <a className="pj-wait" href="#waiting" onClick={(ev) => { ev.preventDefault(); document.getElementById('pj-waiting')?.scrollIntoView({ behavior: 'smooth' }) }}>
           {needs.length} decision{needs.length === 1 ? '' : 's'} wait{needs.length === 1 ? 's' : ''}</a></>}</p>
+        <EnvDefaultLine projectId={campaignId} project={campaign?.name || campaignId} />
 
         {needs.length > 0 && (
           <section className="pj-sec po-wait" id="pj-waiting" aria-label="Waiting for you">
