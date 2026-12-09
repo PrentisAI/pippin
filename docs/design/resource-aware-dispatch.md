@@ -1,6 +1,6 @@
 # Resource-aware dispatch of a run's jobs
 
-Status, 2026-12-08: decided: reserve, then claim (section 3). Step 1 (within one run) is built: `aurora/scheduling/`, the research loop in `aurora/core/engine.py`, preflight and the planner. Steps 2 and 3 are not built. It builds on Environments (`aurora/environments/`, `RunEnvironmentConfig`).
+Status, 2026-12-08: decided: reserve, then claim (section 3). Step 1 (within one run) is built: `pippin/scheduling/`, the research loop in `pippin/core/engine.py`, preflight and the planner. Step 2 (sharing across runs) was dropped on 2026-12-09; step 3 is not built. It builds on Environments (`pippin/environments/`, `RunEnvironmentConfig`).
 
 ## What we want
 
@@ -10,19 +10,19 @@ A run's plan is a DAG of research jobs. Pippin should start every job whose depe
 
 The work is done at two layers that don't talk to each other.
 
-**Layer A: research jobs, each run by an agent** ([engine.py, `_run_research_loop`](../../aurora/core/engine.py))
+**Layer A: research jobs, each run by an agent** ([engine.py, `_run_research_loop`](../../pippin/core/engine.py))
 
-- `DependencyGraph(plan)` ([dependency_graph.py](../../aurora/planning/dependency_graph.py)) gives `ready_jobs()`, `mark_running/complete/failed`, `get_critical_path()`, `is_blocked()`, and checks for cycles.
+- `DependencyGraph(plan)` ([dependency_graph.py](../../pippin/planning/dependency_graph.py)) gives `ready_jobs()`, `mark_running/complete/failed`, `get_critical_path()`, `is_blocked()`, and checks for cycles.
 - The loop starts `ready[0]` while `len(running) < agent.max_parallel_jobs`, then waits for any job to finish (`FIRST_COMPLETED`). The default is **1**, so in practice jobs run one after another.
 - Running agents split the remaining budget between them.
 - All agents share one execution backend: the same container (CPUs, memory, `/app`), or the same remote folder.
 - `ExperimentJob.resource_requirements` (e.g. `{"gpu": "H100", "num_gpus": 2}`) is filled in by the planner. It is only checked in preflight, against a fixed cap (`_MAX_GPUS`), and never when deciding what to start.
 
-**Layer B: compute jobs that an agent submits with `aurora job`** ([aurora/compute/](../../aurora/compute/))
+**Layer B: compute jobs that an agent submits with `pippin job`** ([pippin/compute/](../../pippin/compute/))
 
 - SLURM (`SlurmCompute`, `RemoteSlurmCompute`): each job is checked against `max_jobs` (default 4 per experiment), `max_gpus_per_job`, `max_time` and `max_gpu_hours`, then goes to `sbatch`, and SLURM queues it. `squeue` follows its state.
 - An SSH GPU machine (`SSHCompute`) already does real allocation. A job gets GPUs that no job of this console holds (`_CLAIMED`, per host, for the whole process) and that `nvidia-smi` says aren't busy. Otherwise it waits, with a reason ("waiting for 2 free GPU(s) (1 free now of 4)").
-- An agent can wait for its job in two ways. `aurora job wait` blocks for at most 9 minutes per call. `aurora job await` is better: the agent ends its turn, spends nothing, and is resumed when the jobs end or at a check-in (`check_in_minutes`, longer each time). While it is parked, though, its research job still counts as running in layer A, so the parked agent keeps its slot.
+- An agent can wait for its job in two ways. `pippin job wait` blocks for at most 9 minutes per call. `pippin job await` is better: the agent ends its turn, spends nothing, and is resumed when the jobs end or at a check-in (`check_in_minutes`, longer each time). While it is parked, though, its research job still counts as running in layer A, so the parked agent keeps its slot.
 
 **The gaps**
 
@@ -97,7 +97,10 @@ The loop no longer waits only for a research job to end. It waits on `capacity_c
 
 If nothing fits and nothing is running, no job can ever start. The run then says so and waits on the person: "Job *ablate-depth* needs 2 GPUs; Lab box has 1 free, held by another run (*Cu–Zn segregation*)." It offers: wait, use another environment for this job, or let Pip shrink the job.
 
-### 5. One ledger per environment, across runs
+### 5. One ledger per environment, across runs (dropped)
+
+Decided 2026-12-09: not needed. Each run keeps its own ledger. What already exists stays: `SSHCompute` won't give a GPU that another job of this console holds, and SLURM queues the rest.
+
 
 `CapacityLedger` lives in the console process, keyed by environment id. It replaces the per-process `_CLAIMED` and the per-experiment `max_jobs` count:
 
@@ -144,20 +147,20 @@ auto = min(width of the DAG right now, capacity fit (above), budget fit, 4)
 
 | file | change |
 |---|---|
-| `aurora/planning/dependency_graph.py` | `remaining_path(job_id)`, `order(job_id)` |
-| `aurora/scheduling/` (new) | `Need`, `Capacity`, `CapacityLedger`, `pick()` |
-| `aurora/core/engine.py` `_run_research_loop` | the pick function, reservations, the `capacity_changed` wait, `job_waiting` events, thread shares |
-| `aurora/planning/preflight.py` | needs vs the environment's capacity |
-| `aurora/planning/planner.py` prompt | the environment's capacity |
-| `aurora/compute/ssh.py`, `slurm.py` | claims and job counts through the ledger; set `capacity_changed` when a job ends |
-| `aurora/config.py` | `max_parallel_jobs: int \| "auto"` (default auto), `max_agents` on the environment |
+| `pippin/planning/dependency_graph.py` | `remaining_path(job_id)`, `order(job_id)` |
+| `pippin/scheduling/` (new) | `Need`, `Capacity`, `CapacityLedger`, `pick()` |
+| `pippin/core/engine.py` `_run_research_loop` | the pick function, reservations, the `capacity_changed` wait, `job_waiting` events, thread shares |
+| `pippin/planning/preflight.py` | needs vs the environment's capacity |
+| `pippin/planning/planner.py` prompt | the environment's capacity |
+| `pippin/compute/ssh.py`, `slurm.py` | claims and job counts through the ledger; set `capacity_changed` when a job ends |
+| `pippin/config.py` | `max_parallel_jobs: int \| "auto"` (default auto), `max_agents` on the environment |
 | frontend | DAG with waiting reasons on the run page; "in use now" on Environments |
 
 ## In what order
 
-1. **Within one run** (built): pick by need and critical path, admission against the environment's capacity, preflight against it, waiting reasons, thread shares. The `auto` default became a plain ceiling of 4 (`agent.max_parallel_jobs`), with the budget check, so no type change was needed. On an SSH environment, where agents run commands on the machine directly with no `aurora job` step, nothing claims specific GPUs yet: the reservation alone keeps jobs from asking for more than the machine has, but each job still sees every GPU.
-2. **Across runs**: `CapacityLedger` keyed by environment, replacing `_CLAIMED` and per-experiment `max_jobs`. Layer B sets `capacity_changed`. Environments shows what is held.
-3. **Parked agents give back their slot**: an agent parked with `aurora job await` already spends nothing. This step also stops it from counting against the agent ceiling, so another ready research job can start in its place while the cluster works. Its compute reservation stays, and when its jobs end it is resumed ahead of new starts. The agent prompt also steers it from `wait` to `await` whenever a job is queued. On busy clusters this is the biggest gain in wall-clock time.
+1. **Within one run** (built): pick by need and critical path, admission against the environment's capacity, preflight against it, waiting reasons, thread shares. The `auto` default became a plain ceiling of 4 (`agent.max_parallel_jobs`), with the budget check, so no type change was needed. On an SSH environment, where agents run commands on the machine directly with no `pippin job` step, nothing claims specific GPUs yet: the reservation alone keeps jobs from asking for more than the machine has, but each job still sees every GPU.
+2. ~~**Across runs**: `CapacityLedger` keyed by environment, replacing `_CLAIMED` and per-experiment `max_jobs`. Layer B sets `capacity_changed`. Environments shows what is held.~~ Dropped (2026-12-09): not needed.
+3. **Parked agents give back their slot**: an agent parked with `pippin job await` already spends nothing. This step also stops it from counting against the agent ceiling, so another ready research job can start in its place while the cluster works. Its compute reservation stays, and when its jobs end it is resumed ahead of new starts. The agent prompt also steers it from `wait` to `await` whenever a job is queued. On busy clusters this is the biggest gain in wall-clock time.
 
 ## Tests
 
@@ -168,6 +171,6 @@ auto = min(width of the DAG right now, capacity fit (above), budget fit, 4)
 ## Open questions
 
 1. ~~Soft reservation at start + hard claim at use, or hold declared GPUs for the agent's whole life?~~ Decided: reserve, then claim.
-2. Across runs on one environment: first come, first served (proposed), or does the person set an order between projects?
+2. ~~Across runs on one environment: first come, first served, or does the person set an order between projects?~~ Moot: runs don't share a ledger.
 3. The `auto` ceiling of 4 agents: right for cost, or should it come from the budget alone?
 4. Step 3 lets more research jobs be in flight than agents running. Is that the behaviour we want, or should a parked job keep its slot (simpler, slower)?
