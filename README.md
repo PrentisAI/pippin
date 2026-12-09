@@ -10,9 +10,6 @@ machine, your lab's cluster), analyse it and write it up. Every number in the re
 computed it. Two auditors check the work as it goes, the run asks you only when a decision should be yours, and
 you can talk to it at any time without stopping it.
 
-Pippin is described in *MatHarness: Towards Long-Horizon Open-ended AutoResearch for Computational Materials Science*
-([arXiv:2611.28324](https://arxiv.org/abs/2611.28324)).
-
 ![A project in the Pippin console: the bundled Citi Bike example, its question as the title and a board of what its runs found, sorted into supported, tentative and refuted](docs/assets/console-project.png)
 
 ## Contents
