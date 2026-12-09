@@ -34,22 +34,22 @@ authors:
     affiliation: "Prentis AI"
 preferred-citation:
   type: article
-  title: "Pippin: Towards Long-Horizon Open-Ended AutoResearch with Human-Agent Synergy"
+  title: "MatHarness: Towards Long-Horizon Open-ended AutoResearch for Computational Materials Science"
   authors:
     - given-names: "Yanlin"
       family-names: "Fei"
       affiliation: "Prentis AI"
-    - given-names: "Nazhou"
-      family-names: "Liu"
-      affiliation: "Prentis AI"
     - given-names: "Lei"
       family-names: "Li"
       affiliation: "Prentis AI"
-    - given-names: "Xinmiao"
-      family-names: "Yu"
-      affiliation: "Prentis AI"
     - given-names: "Shaolong"
       family-names: "Chen"
+      affiliation: "Prentis AI"
+    - given-names: "Nazhou"
+      family-names: "Liu"
+      affiliation: "Prentis AI"
+    - given-names: "Xinmiao"
+      family-names: "Yu"
       affiliation: "Prentis AI"
     - given-names: "Madalina"
       family-names: "Ciobanu"
@@ -64,3 +64,7 @@ preferred-citation:
       family-names: "Das"
       affiliation: "Prentis AI"
   year: 2026
+  identifiers:
+    - type: other
+      value: "arXiv:2611.28324"
+  url: "https://arxiv.org/abs/2611.28324"
