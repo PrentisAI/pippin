@@ -24,7 +24,7 @@ Pippin is described in *MatHarness: Towards Long-Horizon Open-ended AutoResearch
 - [Connected to your tools](#connected-to-your-tools)
 - [Quick start](#quick-start) · [Your first real run](#your-first-real-run) · [Commands](#commands)
 - [Documentation](#documentation) · [For AI agents working with this repository](#for-ai-agents-working-with-this-repository)
-- [Repository](#repository) · [Reproducing the evaluations](#reproducing-the-evaluations) · [Citation](#citation) · [License](#license)
+- [Repository](#repository) · [Citation](#citation) · [License](#license)
 
 ## How you work with it
 
@@ -277,15 +277,9 @@ If you are an agent asked to use or change Pippin:
 | `zotero-plugin/` | the Zotero 7 plugin |
 | `obsidian-plugin/` | the Obsidian plugin |
 | `examples/` | quickstart, an open-ended campaign, the materials case study |
-| `experiments/` | scripts and released data to reproduce the component-wise evaluations |
+| `experiments/` | evaluation scripts and data |
 | `docs/` | documentation (MkDocs) |
 | `tests/` | offline test suite (`pytest`) |
-
-## Reproducing the evaluations
-
-`experiments/` contains the component-wise evaluation of the auditors, of auditor interventions and of multi-agent ideation, with
-the released data and the commands that recompute every reported number offline. See
-[experiments/README.md](experiments/README.md).
 
 ## Citation
 
