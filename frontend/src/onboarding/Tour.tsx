@@ -112,8 +112,8 @@ export function Tour({ actions }: { actions: TourActions }) {
 
   useEffect(() => {
     const on = (e: Event) => { setChapter((e as CustomEvent<TourChapter>).detail); setIndex(0) }
-    window.addEventListener('aurora:tour', on)
-    return () => window.removeEventListener('aurora:tour', on)
+    window.addEventListener('pippin:tour', on)
+    return () => window.removeEventListener('pippin:tour', on)
   }, [])
   useEffect(() => {
     if (chapter !== 'run' || example) return

@@ -15,10 +15,10 @@ of its claims you already had from elsewhere.
 ## Install
 
 ```bash
-zotero-plugin/build.sh          # → dist/aurora-zotero.xpi
+zotero-plugin/build.sh          # → dist/pippin-zotero.xpi
 ```
 
-In Zotero 7: **Tools → Plugins → ⚙ → Install Plugin From File…** and pick `dist/aurora-zotero.xpi`. Then
+In Zotero 7: **Tools → Plugins → ⚙ → Install Plugin From File…** and pick `dist/pippin-zotero.xpi`. Then
 **Settings → Pippin**: the console's address (for example `http://localhost:8200`) and, when the console has accounts,
 a token (console → Notebook → How things come in on their own → Make a token).
 

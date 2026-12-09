@@ -2,7 +2,7 @@
  *  Why it is needed → what the field means by it → the design space → where each paper sits → how well each
  *  capability is solved → where the field moves → what it assumes → what is attempted but not solved → what
  *  to read next. Each section leads with its conclusion; the evidence opens below it.
- *  Opened anywhere with the event `aurora:open-map` ({ space, mapId?, from? }). */
+ *  Opened anywhere with the event `pippin:open-map` ({ space, mapId?, from? }). */
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../../api/client'
 import type { FieldMap, FieldMapSummary, Framework, MapContent, MapPaper, Placement } from '../../types'

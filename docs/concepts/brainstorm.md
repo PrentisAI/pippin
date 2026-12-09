@@ -70,7 +70,7 @@ When you are drawn to something but do not know yet what exactly to ask ("I want
 robots, not sure what"), the Mentor answers; name it (`@Mentor`) or press **Help me think it through** on an
 idea to bring it in yourself. It follows the Socratic Mentor of
 [Academic Research Skills](https://github.com/Imbad0202/academic-research-skills) (ARS), whose files Pippin
-reads at run time (`aurora/third_party/ars/`, CC BY-NC 4.0):
+reads at run time (`pippin/third_party/ars/`, CC BY-NC 4.0):
 
 - **It asks, it does not propose.** Each reply takes up what you said and asks one or two questions: what you
   really want to know, how you would answer it, what evidence would change your mind, where a reviewer would

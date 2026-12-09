@@ -1,8 +1,8 @@
 """The first minutes: the examples that come with Pippin, the welcome wizard and a person's defaults,
-the getting-started checklist, help from the documentation, the demo, aurora quickstart."""
+the getting-started checklist, help from the documentation, the demo, pippin quickstart."""
 
-from aurora import examples
-from aurora.auth.store import auth_store
+from pippin import examples
+from pippin.auth.store import auth_store
 from tests.test_accounts import PW, app, team  # noqa: F401
 from tests.test_accounts import client as signed_in
 from tests.test_api import client, wait_done  # noqa: F401
@@ -70,9 +70,9 @@ def test_each_new_account_has_its_own_wizard_and_defaults(app, team):  # noqa: F
     assert "team" in [c["key"] for c in wei.get("/api/onboarding").json()["checklist"]]
     assert "team" not in [c["key"] for c in linda.get("/api/onboarding").json()["checklist"]]
     # the example: everyone sees it, nobody changes it
-    from aurora.api.routes.campaigns import store
-    from aurora.paths import aurora_home
-    examples.install("citi-bike", home=aurora_home(), store=store)
+    from pippin.api.routes.campaigns import store
+    from pippin.paths import pippin_home
+    examples.install("citi-bike", home=pippin_home(), store=store)
     assert EX in [p["campaign_id"] for p in linda.get("/api/campaigns/").json()]
     assert linda.delete(f"/api/campaigns/{EX}").status_code == 403
     assert linda.delete("/api/examples/citi-bike").status_code == 403
@@ -100,7 +100,7 @@ def test_the_demo_goes_into_one_project(client):  # noqa: F811
 
 
 def test_quickstart_without_a_terminal(monkeypatch, tmp_path, capsys):
-    from aurora import quickstart
+    from pippin import quickstart
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     monkeypatch.setattr(quickstart, "check_machine", lambda assume: True)
     assert quickstart.main(assume=False, serve=False) == 0
@@ -115,14 +115,14 @@ def test_a_member_signed_in_has_the_checklist(app, team):  # noqa: F811
 
 def test_the_example_does_not_meet_the_run_it_was_made_from(client):  # noqa: F811
     """A console that already has the original run (same run ID) still gets the example, with its own run."""
-    from aurora.api.routes.campaigns import _campaigns, store
-    from aurora.paths import aurora_home
+    from pippin.api.routes.campaigns import _campaigns, store
+    from pippin.paths import pippin_home
     original = "20261019-025018_citi-bike-usage-patterns"
     store.save_campaign("p_mine", "my bikes", "", 1.0, 1.0)
     store.save_experiment(original, "p_mine", "my run", "m", status="completed", started_at=1.0)
     store.delete_campaign(EX)
     _campaigns.pop(EX, None)
-    assert examples.install("citi-bike", home=aurora_home(), store=store) == EX
+    assert examples.install("citi-bike", home=pippin_home(), store=store) == EX
     _campaigns.pop(EX, None)
     runs = client.get(f"/api/campaigns/{EX}").json()["experiments"]
     assert [r["run_id"] for r in runs] == ["ex-citi-bike"]

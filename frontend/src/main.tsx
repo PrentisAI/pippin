@@ -3,6 +3,18 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App'
 
+// compat: settings this browser kept before the rename (keys 'aurora.x', 'aurora_x') carry over once
+try {
+  for (const store of [localStorage, sessionStorage]) {
+    for (const key of Object.keys(store)) {
+      const m = /^aurora([._].*)$/.exec(key)
+      if (!m) continue
+      if (store.getItem('pippin' + m[1]) === null) store.setItem('pippin' + m[1], store.getItem(key) ?? '')
+      store.removeItem(key)
+    }
+  }
+} catch { /* storage off (a private window): nothing to carry over */ }
+
 try {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

@@ -3,7 +3,7 @@ import type { ReadRequest } from './PaperReader'
 
 /** Open a paper in the reader, over the page it is opened from. */
 export function readPaper(req: ReadRequest): void {
-  window.dispatchEvent(new CustomEvent('aurora:read-paper', { detail: req }))
+  window.dispatchEvent(new CustomEvent('pippin:read-paper', { detail: req }))
 }
 
 /** Open a web page in the reader: it is kept in the Library first (the project's when you may add to it), and its
@@ -19,5 +19,5 @@ export async function readPage(url: string, space: string, from?: string): Promi
 
 /** Open the map of a field (zoom out) for a space. */
 export function openMap(req: { space: string; mapId?: string; from?: string }): void {
-  window.dispatchEvent(new CustomEvent('aurora:open-map', { detail: req }))
+  window.dispatchEvent(new CustomEvent('pippin:open-map', { detail: req }))
 }

@@ -38,8 +38,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
   useEffect(() => { refresh() }, [refresh])
   useEffect(() => {
     const out = () => { refresh() }
-    window.addEventListener('aurora:signed-out', out)
-    return () => window.removeEventListener('aurora:signed-out', out)
+    window.addEventListener('pippin:signed-out', out)
+    return () => window.removeEventListener('pippin:signed-out', out)
   }, [refresh])
 
   const invite = location.pathname.match(/^\/invite\/([^/]+)/)

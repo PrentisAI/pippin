@@ -4,17 +4,17 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.agents.base import AgentContext
-from aurora.agents.roundtable.seat import RoundtableSeat
-from aurora.literature import indexes as indexes_mod
-from aurora.literature.bibtex import parse as parse_bibtex
-from aurora.literature.bibtex import to_bibtex
-from aurora.literature.check import Reference, check, references_in
-from aurora.literature.indexes import Found, Indexes, _arxiv_papers, _crossref_paper, _openalex_paper
-from aurora.literature.library import library
-from aurora.literature.records import Paper, clean_arxiv, clean_doi, clean_title, family_name, title_similarity
-from aurora.literature.service import ProjectLiterature
-from aurora.llm.base import LLMProvider, LLMResponse, TokenUsage
+from pippin.agents.base import AgentContext
+from pippin.agents.roundtable.seat import RoundtableSeat
+from pippin.literature import indexes as indexes_mod
+from pippin.literature.bibtex import parse as parse_bibtex
+from pippin.literature.bibtex import to_bibtex
+from pippin.literature.check import Reference, check, references_in
+from pippin.literature.indexes import Found, Indexes, _arxiv_papers, _crossref_paper, _openalex_paper
+from pippin.literature.library import library
+from pippin.literature.records import Paper, clean_arxiv, clean_doi, clean_title, family_name, title_similarity
+from pippin.literature.service import ProjectLiterature
+from pippin.llm.base import LLMProvider, LLMResponse, TokenUsage
 
 BEHRENS = Paper(title="The active site of methanol synthesis over Cu/ZnO/Al2O3 industrial catalysts",
                 authors=["Malte Behrens", "Felix Studt", "Igor Kasatkin"], year=2012, venue="Science",
@@ -273,7 +273,7 @@ async def test_a_seat_searches_before_presenting_and_its_made_up_reference_is_fl
 
 @pytest.fixture()
 def client(fake):
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     return TestClient(create_app())
 
 
@@ -317,7 +317,7 @@ async def test_deciding_about_a_flagged_reference(client, fake):
 
 
 def test_the_library_shows_your_papers_and_the_projects_you_can_see(client, fake):
-    from aurora.auth.store import auth_store
+    from pippin.auth.store import auth_store
     from tests.test_accounts import PW
     cid = client.post("/api/campaigns/quick", json={"prompt": "Methanol"}).json()["campaign_id"]
     client.post(f"/api/campaigns/{cid}/literature/papers", json={"doi": BEHRENS.doi})
@@ -331,7 +331,7 @@ def test_the_library_shows_your_papers_and_the_projects_you_can_see(client, fake
     auth_store.add_user("sara@lab.example", "Sara Novak", PW, "admin")
     auth_store.adopt_unowned([cid], auth_store.user_by_email("sara@lab.example")["user_id"])
     auth_store.add_user("linda@lab.example", "Linda Fei", PW, "member")
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     linda = TestClient(create_app())
     linda.post("/api/auth/login", json={"email": "linda@lab.example", "password": PW})
     assert linda.get("/api/library").json()["papers"] == []
@@ -341,7 +341,7 @@ def test_the_library_shows_your_papers_and_the_projects_you_can_see(client, fake
 
 
 def test_the_import_rule_reaches_the_run(client):
-    from aurora.api.routes.campaigns import StartExperimentRequest, _ensure_campaign, _experiment_config
+    from pippin.api.routes.campaigns import StartExperimentRequest, _ensure_campaign, _experiment_config
     cid = client.post("/api/campaigns/quick", json={"prompt": "p"}).json()["campaign_id"]
     cfg = _experiment_config(_ensure_campaign(cid), "run1", StartExperimentRequest(instruction="x", add_found="all"))
     assert cfg.literature.add_found == "all"
@@ -351,7 +351,7 @@ def test_the_import_rule_reaches_the_run(client):
 
 
 def test_search_results_are_ranked_by_what_they_share_with_the_query():
-    from aurora.literature.indexes import rank
+    from pippin.literature.indexes import rank
     on_topic = Paper(title="Station-level bike share demand and weather", authors=["A"], abstract="weather demand")
     partly = Paper(title="Bike share rebalancing", authors=["B"], abstract="station demand")
     off = Paper(title="ZnO nanorods for peroxide sensing", authors=["C"], abstract="a station")
@@ -359,11 +359,11 @@ def test_search_results_are_ranked_by_what_they_share_with_the_query():
 
 
 async def test_screening_compares_with_prior_work_and_the_report_gets_real_references(fake, tmp_path):
-    from aurora.config import AuroraConfig
-    from aurora.core.engine import ResearchEngine
-    from aurora.models.roundtable import RoundtableProposal
-    from aurora.state.workspace import WorkspaceManager
-    cfg = AuroraConfig(objective="x", campaign_id="run7", workspace={"root": str(tmp_path)})
+    from pippin.config import PippinConfig
+    from pippin.core.engine import ResearchEngine
+    from pippin.models.roundtable import RoundtableProposal
+    from pippin.state.workspace import WorkspaceManager
+    cfg = PippinConfig(objective="x", campaign_id="run7", workspace={"root": str(tmp_path)})
     engine = ResearchEngine(cfg)
     engine.project_id = "proj"
     engine._workspace = WorkspaceManager(cfg.workspace, "run7")
@@ -383,14 +383,14 @@ async def test_screening_compares_with_prior_work_and_the_report_gets_real_refer
     assert "Kuld16" in engine._papers_brief() and "Behrens12" in engine._papers_brief()
     assert [r["status"] for r in library.refs("proj")] == ["not_found"]
     # literature off (or mock runs): nothing is searched or checked
-    off = ResearchEngine(AuroraConfig(objective="x", campaign_id="r8", literature={"enabled": False}))
+    off = ResearchEngine(PippinConfig(objective="x", campaign_id="r8", literature={"enabled": False}))
     assert off.literature is None and await off._prior_work(proposal) == ""
 
 
 def test_one_paper_by_its_key(client):
     """The brainstorm opens a paper an agent read by its key, also when it is in no list at hand."""
-    from aurora.literature.library import library
-    from aurora.literature.records import Paper
+    from pippin.literature.library import library
+    from pippin.literature.records import Paper
     stored = library.upsert_paper(Paper(title="Active sites in methanol synthesis", authors=["Malte Behrens"], year=2012,
                                         doi="10.1126/science.1219831", abstract="Cu steps decorated with Zn."))
     r = client.get(f"/api/library/papers/{stored['key']}").json()

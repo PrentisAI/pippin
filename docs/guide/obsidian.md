@@ -19,7 +19,7 @@ too and work the same way.
 
 ## The plugin
 
-Copy `obsidian-plugin/` into your vault as `.obsidian/plugins/aurora-memory/` and turn it on under Community
+Copy `obsidian-plugin/` into your vault as `.obsidian/plugins/pippin-memory/` and turn it on under Community
 plugins. Set the console's address and, with accounts, a token. No build step.
 
 | What | How |

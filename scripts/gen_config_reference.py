@@ -14,14 +14,14 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from aurora.config import AuroraConfig
+from pippin.config import PippinConfig
 
 OUT = Path(__file__).resolve().parent.parent / "docs" / "reference" / "configuration.md"
 LONG_TEXT = 120
 
 
 def type_name(annotation) -> str:
-    text = str(annotation).replace("typing.", "").replace("aurora.config.", "")
+    text = str(annotation).replace("typing.", "").replace("pippin.config.", "")
     origin = typing.get_origin(annotation)
     if isinstance(annotation, type) and issubclass(annotation, BaseModel):
         return "section"
@@ -42,7 +42,7 @@ def default_text(field) -> str:
         value = value.value
     text = json.dumps(value, ensure_ascii=False)
     if len(text) > LONG_TEXT:
-        return "*(long text, see `aurora init` or the source)*"
+        return "*(long text, see `pippin init` or the source)*"
     return f"`{text}`"
 
 
@@ -70,12 +70,12 @@ def render() -> str:
         "",
         "A campaign is configured by one YAML file. Only `objective` is required.",
         "Unknown keys are an error. Paths in the file are relative to the file.",
-        "`aurora init` writes a commented starter file.",
+        "`pippin init` writes a commented starter file.",
         "",
         "## Top level",
         "",
     ]
-    section(AuroraConfig, "", lines)
+    section(PippinConfig, "", lines)
     return "\n".join(lines).rstrip() + "\n"
 
 

@@ -95,7 +95,7 @@ export function PapersPane({ space, lit, setLit, filter, searchId, onSearch, fla
       {message && <div className={`panel-message ${message.tone}`} style={{ margin: 0 }}>{message.text}</div>}
       {notInZotero.length > 0 && (
         <div className="lit-zot-banner"><span>{notInZotero.length} checked paper{notInZotero.length > 1 ? 's are' : ' is'} not in your Zotero yet.</span>
-          <button className="btn-sm lit-btn" onClick={() => act(async () => { await api.zotero.push(cid); return api.literature.get(cid) }, 'Sent to your Zotero collection, tagged “aurora”.')}>
+          <button className="btn-sm lit-btn" onClick={() => act(async () => { await api.zotero.push(cid); return api.literature.get(cid) }, 'Sent to your Zotero collection, tagged “pippin”.')}>
             Add {notInZotero.length > 1 ? `all ${notInZotero.length}` : 'it'} to Zotero</button></div>
       )}
       <div className="bs-row" style={{ flexWrap: 'nowrap' }}>

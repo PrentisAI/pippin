@@ -457,7 +457,7 @@ function SidebarPanel({
           <div className="sidebar-empty">
             <span>No projects yet. A project holds the runs on one question.</span>
             <button className="link-btn" onClick={onNewProject}>Start one</button>
-            <button className="link-btn" onClick={() => window.dispatchEvent(new CustomEvent('aurora:open-page', { detail: 'examples' }))}>Look at the examples</button>
+            <button className="link-btn" onClick={() => window.dispatchEvent(new CustomEvent('pippin:open-page', { detail: 'examples' }))}>Look at the examples</button>
           </div>
         )}
         {campaigns.map((c) => {
@@ -483,8 +483,8 @@ function SidebarPanel({
                 </div>
                 <div className="camp-time">{relativeTime(c.updated_at)}</div>
                 {c.example ? <ItemMenu label="Example actions" items={[
-                  { label: 'Duplicate it as my project', icon: <PencilIcon />, onSelect: () => window.dispatchEvent(new CustomEvent('aurora:duplicate-example', { detail: c.campaign_id })) },
-                  { label: 'Hide the examples', icon: <TrashIcon />, divided: true, onSelect: () => updateOnboarding({ examples_hidden: true }).then(() => window.dispatchEvent(new Event('aurora:projects-changed'))).catch(() => {}) },
+                  { label: 'Duplicate it as my project', icon: <PencilIcon />, onSelect: () => window.dispatchEvent(new CustomEvent('pippin:duplicate-example', { detail: c.campaign_id })) },
+                  { label: 'Hide the examples', icon: <TrashIcon />, divided: true, onSelect: () => updateOnboarding({ examples_hidden: true }).then(() => window.dispatchEvent(new Event('pippin:projects-changed'))).catch(() => {}) },
                 ]} /> : <ItemMenu label="Project actions" items={[
                   { label: 'Files', icon: <FolderIcon />, onSelect: () => onOpenFiles(c.campaign_id) },
                   ...(accounts ? [{ label: 'Share', icon: <ShareIcon />, onSelect: () => onShare(c) }] : []),
@@ -594,7 +594,7 @@ const HOME_NEXT: Record<HomeMode, string> = {
 
 // the conversation is kept in this browser, so it is still there when the person comes back (never the key)
 interface HomeSaved { msgs: HomeMsg[]; mode: HomeMode; stage: 'idle' | 'setup' | 'ask' | 'next'; step: string | null; question: string }
-const HOME_STORE = 'aurora.home.v1'
+const HOME_STORE = 'pippin.home.v1'
 function loadHome(): HomeSaved | null {
   try { const raw = localStorage.getItem(HOME_STORE); return raw ? JSON.parse(raw) as HomeSaved : null } catch { return null }
 }
@@ -958,7 +958,7 @@ function toProject(campaignId: string, what: { ref?: LibraryRef; tab?: string; d
   if (what.draft) box.draft = what.draft
   if (what.ref && !box.refs.some((r) => (r.item_id ?? r.paper_id) === (what.ref!.item_id ?? what.ref!.paper_id))) box.refs.push(what.ref)
   if (what.tab) box.tab = what.tab
-  window.dispatchEvent(new CustomEvent('aurora:project-mail', { detail: campaignId }))
+  window.dispatchEvent(new CustomEvent('pippin:project-mail', { detail: campaignId }))
 }
 
 /** Items from the Library to attach to a message: what you saved from the feed, and your papers. */
@@ -1084,8 +1084,8 @@ function ChatArea({
     }
     take()
     const on = (e: Event) => { if ((e as CustomEvent<string>).detail === campaignId) take() }
-    window.addEventListener('aurora:project-mail', on)
-    return () => window.removeEventListener('aurora:project-mail', on)
+    window.addEventListener('pippin:project-mail', on)
+    return () => window.removeEventListener('pippin:project-mail', on)
   }, [campaignId])
 
   const scrollToBottom = () => {
@@ -1632,7 +1632,7 @@ function ExperimentView({
           )}
           {example && (
             <button className="exp-ctrl-btn rerun" title="A project of your own with this example’s question, ready to run"
-              onClick={() => window.dispatchEvent(new CustomEvent('aurora:duplicate-example', { detail: campaignId }))}>
+              onClick={() => window.dispatchEvent(new CustomEvent('pippin:duplicate-example', { detail: campaignId }))}>
               <RerunSvg /> Duplicate
             </button>
           )}
@@ -2640,9 +2640,9 @@ export default function Home() {
   useEffect(() => {
     const open = (e: Event) => { setReadingDocked(pageNow.current === 'brainstorm'); setReading((e as CustomEvent<ReadRequest>).detail) }
     const map = (e: Event) => setMapping((e as CustomEvent<MapRequest>).detail)
-    window.addEventListener('aurora:read-paper', open)
-    window.addEventListener('aurora:open-map', map)
-    return () => { window.removeEventListener('aurora:read-paper', open); window.removeEventListener('aurora:open-map', map) }
+    window.addEventListener('pippin:read-paper', open)
+    window.addEventListener('pippin:open-map', map)
+    return () => { window.removeEventListener('pippin:read-paper', open); window.removeEventListener('pippin:open-map', map) }
   }, [])
   useEffect(() => {
     pageNow.current = page
@@ -2652,8 +2652,8 @@ export default function Home() {
   const [chatOpen, setChatOpen] = useState<ChatOpen>({ chat: null, n: 0 })
   useEffect(() => {
     const open = (e: Event) => { setChatOpen({ ...(e as CustomEvent<Omit<ChatOpen, 'n'>>).detail, n: Date.now() }); setPage('chat') }
-    window.addEventListener('aurora:open-chat', open)
-    return () => window.removeEventListener('aurora:open-chat', open)
+    window.addEventListener('pippin:open-chat', open)
+    return () => window.removeEventListener('pippin:open-chat', open)
   }, [])
   // the space the brainstorm page opens on (a project's, from its tab bar; else your own)
   const [bsSpace, setBsSpace] = useState<string | null>(null)
@@ -2661,8 +2661,8 @@ export default function Home() {
   const [bsOpening, setBsOpening] = useState<string | null>(null)
   useEffect(() => {
     const open = (e: Event) => { setBsSpace((e as CustomEvent<string>).detail); setPage('brainstorm') }
-    window.addEventListener('aurora:open-brainstorm', open)
-    return () => window.removeEventListener('aurora:open-brainstorm', open)
+    window.addEventListener('pippin:open-brainstorm', open)
+    return () => window.removeEventListener('pippin:open-brainstorm', open)
   }, [])
   // what used to be a side panel: analytics, skills, settings and search are pages; help is the drawer
   const openPanel = useCallback((p: string) => {
@@ -2678,8 +2678,8 @@ export default function Home() {
   }, [helpOpen])
   useEffect(() => {
     const panel = (e: Event) => openPanel((e as CustomEvent<string>).detail)
-    window.addEventListener('aurora:open-panel', panel)
-    return () => window.removeEventListener('aurora:open-panel', panel)
+    window.addEventListener('pippin:open-panel', panel)
+    return () => window.removeEventListener('pippin:open-panel', panel)
   }, [openPanel])
   const [sharing, setSharing] = useState<CampaignSummary | null>(null)
 
@@ -2741,9 +2741,9 @@ export default function Home() {
       const { campaignId, tab } = (e as CustomEvent<{ campaignId: string; tab: string }>).detail
       toProject(campaignId, { tab })
     }
-    window.addEventListener('aurora:ask-frontdesk', ask)
-    window.addEventListener('aurora:open-project-tab', tab)
-    return () => { window.removeEventListener('aurora:ask-frontdesk', ask); window.removeEventListener('aurora:open-project-tab', tab) }
+    window.addEventListener('pippin:ask-frontdesk', ask)
+    window.addEventListener('pippin:open-project-tab', tab)
+    return () => { window.removeEventListener('pippin:ask-frontdesk', ask); window.removeEventListener('pippin:open-project-tab', tab) }
   }, [selectCampaign])
 
   const selectExperiment = useCallback((expId: string | null) => {
@@ -2847,15 +2847,15 @@ export default function Home() {
     }
     const dup = (e: Event) => { duplicateExample((e as CustomEvent<string>).detail) }
     const changed = () => { fetchCampaigns() }
-    window.addEventListener('aurora:open-page', page)
-    window.addEventListener('aurora:open-run', run)
-    window.addEventListener('aurora:duplicate-example', dup)
-    window.addEventListener('aurora:projects-changed', changed)
+    window.addEventListener('pippin:open-page', page)
+    window.addEventListener('pippin:open-run', run)
+    window.addEventListener('pippin:duplicate-example', dup)
+    window.addEventListener('pippin:projects-changed', changed)
     return () => {
-      window.removeEventListener('aurora:open-page', page)
-      window.removeEventListener('aurora:open-run', run)
-      window.removeEventListener('aurora:duplicate-example', dup)
-      window.removeEventListener('aurora:projects-changed', changed)
+      window.removeEventListener('pippin:open-page', page)
+      window.removeEventListener('pippin:open-run', run)
+      window.removeEventListener('pippin:duplicate-example', dup)
+      window.removeEventListener('pippin:projects-changed', changed)
     }
   }, [duplicateExample, fetchCampaigns, openRun, openProject])
   const helpAction = (action: string) => {
@@ -3360,7 +3360,7 @@ function AdvancedSettings({
   const field = (role: keyof ModelSettings, label: string, placeholder = '') => (
     <label key={role} className="advanced-field">
       <span>{label}</span>
-      <input list="aurora-models" value={current(role)} placeholder={placeholder}
+      <input list="pippin-models" value={current(role)} placeholder={placeholder}
         onChange={(e) => setModel(role, e.target.value)} />
     </label>
   )
@@ -3376,7 +3376,7 @@ function AdvancedSettings({
       </button>
       {open && (
         <div className="advanced-body">
-          <datalist id="aurora-models">
+          <datalist id="pippin-models">
             {settings.model_suggestions.map((m) => <option key={m} value={m} />)}
           </datalist>
           <div className="advanced-group">

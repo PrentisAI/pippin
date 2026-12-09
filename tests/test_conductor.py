@@ -7,10 +7,10 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.brainstorm import agents as ag
-from aurora.brainstorm import conductor
-from aurora.brainstorm.store import bs_store
-from aurora.literature import indexes as indexes_mod
+from pippin.brainstorm import agents as ag
+from pippin.brainstorm import conductor
+from pippin.brainstorm.store import bs_store
+from pippin.literature import indexes as indexes_mod
 from tests.test_brainstorm import FakeModel, _reply
 from tests.test_literature import FakeIndexes
 
@@ -40,7 +40,7 @@ def _client(monkeypatch, move):
     monkeypatch.setattr(ag, "client_factory", lambda access: fake)
     monkeypatch.setattr(indexes_mod, "_shared", FakeIndexes())
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key-123456")
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     return TestClient(create_app()), fake
 
 

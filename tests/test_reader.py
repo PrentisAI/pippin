@@ -11,13 +11,13 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.brainstorm import agents as ag
-from aurora.brainstorm.store import bs_store
-from aurora.literature import indexes as indexes_mod
-from aurora.literature import zotero as z
-from aurora.literature.annotations import annotations, find_page
-from aurora.literature.library import library
-from aurora.literature.zotero import compose_comment, parse_comment, zotero_store
+from pippin.brainstorm import agents as ag
+from pippin.brainstorm.store import bs_store
+from pippin.literature import indexes as indexes_mod
+from pippin.literature import zotero as z
+from pippin.literature.annotations import annotations, find_page
+from pippin.literature.library import library
+from pippin.literature.zotero import compose_comment, parse_comment, zotero_store
 from tests.test_brainstorm_more import _pdf
 from tests.test_literature import BEHRENS, FakeIndexes
 from tests.test_zotero import FakeZotero
@@ -31,7 +31,7 @@ RECTS = [[72.0, 700.0, 300.5, 712.25]]
 
 def _paper_with_pdf() -> str:
     key = library.upsert_paper(BEHRENS)["key"]
-    folder = Path(os.environ["AURORA_HOME"]) / "library" / "local" / "papers"
+    folder = Path(os.environ["PIPPIN_HOME"]) / "library" / "local" / "papers"
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{key}.pdf").write_bytes(_pdf(LINES))
     return key
@@ -71,7 +71,7 @@ def model(monkeypatch):
 
 @pytest.fixture()
 def client(model):
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     return TestClient(create_app())
 
 
@@ -259,7 +259,7 @@ def zclient(model, monkeypatch):
     monkeypatch.setattr(indexes_mod, "_shared", FakeIndexes())
     monkeypatch.setattr(z, "http_client", httpx.AsyncClient(transport=httpx.MockTransport(fake.handler)))
     monkeypatch.setattr(z, "notes_soon", lambda *a, **k: None)       # the test syncs when it means to
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     c = TestClient(create_app())
     c.fake = fake
     return c
@@ -274,7 +274,7 @@ async def test_notes_go_to_zotero_and_come_back(zclient):
     key = "Behrens12"
     # writing to Zotero is off until allowed: the reader says so
     assert c.get(f"/api/reader/papers/{key}", params={"space": cid}).json()["zotero"]["state"] == "writes_off"
-    from aurora.auth import writes
+    from pippin.auth import writes
     writes.set_levels("local", {"zotero.annotate": "ask", "zotero.save": "ask"})
     r = c.get(f"/api/reader/papers/{key}", params={"space": cid}).json()
     # the highlight made in Zotero is in the reader, as the person's note
@@ -291,7 +291,7 @@ async def test_notes_go_to_zotero_and_come_back(zclient):
     assert (made["itemType"], made["parentItem"], made["annotationColor"], made["annotationComment"]) == \
         ("annotation", "A1", "#ffd400", "The gap.")
     assert json.loads(made["annotationPosition"]) == {"pageIndex": 2, "rects": RECTS}
-    assert made["annotationSortIndex"] == "00002|000000|00000" and made["tags"] == [{"tag": "aurora"}]
+    assert made["annotationSortIndex"] == "00002|000000|00000" and made["tags"] == [{"tag": "pippin"}]
     assert {x["ann_id"]: x["status"] for x in c.get(f"/api/reader/papers/{key}", params={"space": cid}).json()["notes"]}[
         n["ann_id"]] == "synced"
     # a kept suggestion of the Skeptic says who wrote it
@@ -301,7 +301,7 @@ async def test_notes_go_to_zotero_and_come_back(zclient):
     c.patch(f"/api/reader/notes/{sk['ann_id']}", json={"keep": True})
     await z.sync_notes("local")
     assert fake.created[-1]["annotationComment"] == "Skeptic (Pippin): Steps or interface?"
-    assert fake.created[-1]["annotationColor"] == "#f19837" and {"tag": "aurora:skeptic"} in fake.created[-1]["tags"]
+    assert fake.created[-1]["annotationColor"] == "#f19837" and {"tag": "pippin:skeptic"} in fake.created[-1]["tags"]
     # a reply changes the comment in Zotero
     c.post(f"/api/reader/notes/{n['ann_id']}/replies", json={"text": "Check the materials too."})
     await z.sync_notes("local")
@@ -332,7 +332,7 @@ async def test_notes_go_to_zotero_and_come_back(zclient):
 async def test_notes_stay_here_when_zotero_cannot_take_them(zclient):
     c, fake = zclient, zclient.fake
     key = _paper_with_pdf()
-    from aurora.auth import writes
+    from pippin.auth import writes
     writes.set_levels("local", {"zotero.annotate": "ask", "zotero.save": "ask"})
     c.post("/api/zotero/connect", json={"method": "web", "api_key": "secret-zotero-key-123"})
     n = c.post(f"/api/reader/papers/{key}/notes", json={"text": LINES[1], "rects": RECTS}).json()
@@ -354,8 +354,8 @@ def test_an_open_pdf_is_fetched_once_with_its_progress(client, tmp_path, monkeyp
 
     import httpx
 
-    from aurora.literature import reading
-    from aurora.literature.library import library
+    from pippin.literature import reading
+    from pippin.literature.library import library
     body = b"%PDF-1.4\n" + b"x" * 5000
     calls = []
     gate = asyncio.Event()
@@ -390,8 +390,8 @@ def test_a_page_that_is_not_a_pdf_is_not_kept(tmp_path, monkeypatch):
 
     import httpx
 
-    from aurora.literature import reading
-    from aurora.literature.library import library
+    from pippin.literature import reading
+    from pippin.literature.library import library
     monkeypatch.setattr(reading, "http_client", httpx.AsyncClient(transport=httpx.MockTransport(
         lambda request: httpx.Response(200, content=b"<html>captcha</html>"))))
     monkeypatch.setattr(reading, "cached_pdf", lambda pid: tmp_path / f"{pid}.pdf")
@@ -426,7 +426,7 @@ def test_with_no_idea_yet_the_agents_read_for_the_conversation(client, model):
 
 async def test_an_agent_reads_a_paper_it_has_no_pdf_of_from_its_open_copy(model, monkeypatch, tmp_path):
     """Not on this machine: the agent fetches the open copy (arXiv) once, then reads it. The Mentor may read too."""
-    from aurora.literature import reading
+    from pippin.literature import reading
     key = library.upsert_paper(BEHRENS)["key"]
     pid = library.paper(key)["paper_id"]
     fetched = []
@@ -452,8 +452,8 @@ async def test_an_agent_reads_a_paper_it_has_no_pdf_of_from_its_open_copy(model,
 def test_papers_cited_in_your_own_brainstorm_are_in_your_library(tmp_path):
     """A personal space's literature is the person's own library: what agents cite there shows on the Library page and
     in the space's Papers, and papers kept under the space before are found there too."""
-    from aurora.literature.library import LibraryStore
-    from aurora.literature.service import ProjectLiterature
+    from pippin.literature.library import LibraryStore
+    from pippin.literature.service import ProjectLiterature
     lib = LibraryStore(tmp_path)
     stored = lib.upsert_paper(BEHRENS)
     # kept under the space only (as before): put in the owner's library when the library opens

@@ -7,12 +7,12 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.literature import indexes as indexes_mod
-from aurora.literature import zotero as z
-from aurora.literature.library import library
-from aurora.literature.records import Paper
-from aurora.literature.service import ProjectLiterature, paper_card
-from aurora.literature.zotero import item_reference, paper_item, zotero_store
+from pippin.literature import indexes as indexes_mod
+from pippin.literature import zotero as z
+from pippin.literature.library import library
+from pippin.literature.records import Paper
+from pippin.literature.service import ProjectLiterature, paper_card
+from pippin.literature.zotero import item_reference, paper_item, zotero_store
 from tests.test_literature import BEHRENS, KULD, FakeIndexes
 
 PDF = b"%PDF-1.4 a highlighted paper"
@@ -131,7 +131,7 @@ def zot(monkeypatch):
 
 @pytest.fixture()
 def client(zot):
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     return TestClient(create_app())
 
 
@@ -140,7 +140,7 @@ def test_items_and_papers_translate_both_ways():
                           "date": "June 2017", "url": "https://arxiv.org/abs/1706.03762", "extra": "Citation Key: vaswani2017"})
     assert (ref.first_author, ref.year, ref.arxiv_id) == ("Vaswani", 2017, "1706.03762")
     item = paper_item(Paper(title="T", authors=["Malte Behrens", "Studt, Felix"], year=2012, doi="10.1/x", venue="Science"), "COL")
-    assert item["itemType"] == "journalArticle" and item["collections"] == ["COL"] and item["tags"] == [{"tag": "aurora"}]
+    assert item["itemType"] == "journalArticle" and item["collections"] == ["COL"] and item["tags"] == [{"tag": "pippin"}]
     assert item["creators"][1] == {"creatorType": "author", "firstName": "Felix", "lastName": "Studt"}
     pre = paper_item(Paper(title="T", authors=["A B"], year=2017, arxiv_id="1706.03762"), "COL")
     assert pre["itemType"] == "preprint" and pre["archiveID"] == "arXiv:1706.03762"
@@ -211,7 +211,7 @@ async def test_project_papers_go_to_the_collection_and_nothing_is_deleted(client
     zotero_store.set_maps("local", [{"library": "user", "collection_key": "COLA", "name": "Methanol", "campaign_id": cid}])
     await z.sync("local", "You")
     # writing into Zotero on its own is off until the person allows it
-    from aurora.auth import writes
+    from pippin.auth import writes
     writes.set_levels("local", {"zotero.save": "auto"})
     # an agent cites Kuld16 (already in the person's library, in another collection) and Vaswani17 (new);
     # a made-up reference is flagged and never sent
@@ -223,7 +223,7 @@ async def test_project_papers_go_to_the_collection_and_nothing_is_deleted(client
     assert report.pushed == 2
     (created,) = zot.created
     assert created["title"] == "Attention Is All You Need" and created["itemType"] == "preprint"
-    assert created["collections"] == ["COLA"] and created["tags"] == [{"tag": "aurora"}]
+    assert created["collections"] == ["COLA"] and created["tags"] == [{"tag": "pippin"}]
     (patched,) = zot.patched
     assert patched[0] == "OLD" and patched[1]["collections"] == ["COLB", "COLA"] and patched[2] == "3"
     assert zot.deleted == [] and all("does not exist" not in json.dumps(c) for c in zot.created)
@@ -245,7 +245,7 @@ def test_sending_needs_write_access_and_a_collection(client, zot):
 
 
 async def test_idea_summaries_go_to_zotero_as_notes_when_asked(client, zot):
-    from aurora.brainstorm.store import bs_store
+    from pippin.brainstorm.store import bs_store
     cid = client.post("/api/campaigns/quick", json={"prompt": "Methanol"}).json()["campaign_id"]
     client.post("/api/zotero/connect", json={"method": "web", "api_key": "secret-zotero-key-123"})
     zotero_store.set_maps("local", [{"library": "user", "collection_key": "COLA", "name": "Methanol", "campaign_id": cid}])
@@ -256,7 +256,7 @@ async def test_idea_summaries_go_to_zotero_as_notes_when_asked(client, zot):
     assert (await z.sync("local", "You")).idea_notes == 0                  # off unless asked
     zotero_store.set_options("local", {"idea_notes": True})
     assert (await z.sync("local", "You")).idea_notes == 0                  # and only if writing notes is allowed
-    from aurora.auth import writes
+    from pippin.auth import writes
     writes.set_levels("local", {"zotero.note": "auto"})
     assert (await z.sync("local", "You")).idea_notes == 1
     note = next(c for c in zot.created if c["itemType"] == "note")
@@ -275,7 +275,7 @@ async def test_papers_held_by_the_write_permission_are_counted_not_dropped(clien
     await lit.check_text("[ref: Attention Is All You Need; Vaswani; 2017]", by="p01", place="Ideation")
     report = await z.sync("local", "You")
     assert (report.pushed, report.held, report.held_level) == (0, 1, "off") and zot.created == []
-    from aurora.auth import writes
+    from pippin.auth import writes
     writes.set_levels("local", {"zotero.save": "ask"})
     report = await z.sync("local", "You")
     assert (report.pushed, report.held, report.held_level) == (0, 1, "ask")

@@ -5,8 +5,8 @@ about: Something does not work as documented
 
 **What you ran** (command and config, without API keys)
 
-**What happened** (the end of the log; `aurora doctor` output)
+**What happened** (the end of the log; `pippin doctor` output)
 
 **What you expected**
 
-**Environment** (OS, Python, `aurora --version`, `claude --version`, Docker version)
+**Environment** (OS, Python, `pippin --version`, `claude --version`, Docker version)

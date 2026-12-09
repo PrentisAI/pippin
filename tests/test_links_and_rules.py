@@ -2,14 +2,14 @@
 
 import time
 
-from aurora.auth.providers import model_problem, provider_of
-from aurora.auth.store import auth_store
+from pippin.auth.providers import model_problem, provider_of
+from pippin.auth.store import auth_store
 from tests.test_accounts import app, client, team, uid  # noqa: F401
 
 
 def _report(cid, text="# Findings\n\nWeekend demand rises. ![fig](figures/a.png)\n"):
     """A finished run with a report and a figure."""
-    from aurora.api.routes.campaigns import ExperimentRunState, _ensure_campaign
+    from pippin.api.routes.campaigns import ExperimentRunState, _ensure_campaign
     camp = _ensure_campaign(cid)
     run = ExperimentRunState("r1", cid, "weekend demand", "m", "supervised")
     run.started_at = time.time()
@@ -73,7 +73,7 @@ def test_skills_reach_the_team_after_approval(app, team):  # noqa: F811
     rule = "## Purpose\n\nx"
     sk = linda.post("/api/skills/", json={"name": "clean-gbfs", "rule": rule, "scope": "global", "source_campaign": cid}).json()
     assert sk["approval"] == "pending"
-    from aurora.api.routes.skills import get_skill_store
+    from pippin.api.routes.skills import get_skill_store
     store = get_skill_store()
     assert [s.name for s in store.list_for_experiment("e1", cid)] == ["clean-gbfs"]        # where it was learned
     assert store.list_for_experiment("e2", other) == []                                     # not elsewhere yet
@@ -104,10 +104,10 @@ def test_providers_for_confidential_projects(app, team):  # noqa: F811
     assert model_problem("anthropic/claude-sonnet-5.5", cid) == ""
     team["wei"].put("/api/team/rules", json={"allowed_providers": ["openai"]})
     assert "allow models from OpenAI only" in model_problem("anthropic/claude-sonnet-5.5", "")
-    from aurora.api.routes.campaigns import _ensure_campaign
-    from aurora.auth.providers import config_models
-    from aurora.config import AuroraConfig
-    cfg = AuroraConfig.model_validate({"objective": "x", "skip_phases": ["ideation"]})
+    from pippin.api.routes.campaigns import _ensure_campaign
+    from pippin.auth.providers import config_models
+    from pippin.config import PippinConfig
+    cfg = PippinConfig.model_validate({"objective": "x", "skip_phases": ["ideation"]})
     assert "moonshotai/kimi-k3" not in config_models(cfg)
     assert _ensure_campaign(cid)
 

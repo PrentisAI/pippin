@@ -1,7 +1,7 @@
 import json
 from types import SimpleNamespace
 
-from aurora.human.frontdesk import FrontDeskAgent, campaign_tools
+from pippin.human.frontdesk import FrontDeskAgent, campaign_tools
 
 
 class FakeCompletions:

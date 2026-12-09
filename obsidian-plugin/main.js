@@ -13,11 +13,11 @@
  * (account button → What Pippin may write): off gives you the text to copy, "ask" asks each time, "auto" writes.
  * Every write is logged there.
  *
- * Plain CommonJS so there is nothing to build: copy this folder into <vault>/.obsidian/plugins/aurora-memory/.
+ * Plain CommonJS so there is nothing to build: copy this folder into <vault>/.obsidian/plugins/pippin-memory/.
  */
 const { ItemView, Modal, Notice, Plugin, PluginSettingTab, Setting, TFile, MarkdownView, normalizePath, requestUrl } = require("obsidian");
 
-const VIEW = "aurora-memory-view";
+const VIEW = "pippin-memory-view";
 const DEFAULTS = {
   server: "http://localhost:8200",
   token: "",
@@ -31,7 +31,7 @@ const DEFAULTS = {
 const list = (s) => String(s || "").split(",").map((x) => x.trim().replace(/^\/+|\/+$/g, "")).filter(Boolean);
 const safeName = (s) => String(s || "Untitled").replace(/[\\/:*?"<>|#^[\]]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
 
-class AuroraView extends ItemView {
+class PippinView extends ItemView {
   constructor(leaf, plugin) { super(leaf); this.plugin = plugin; }
   getViewType() { return VIEW; }
   getDisplayText() { return "Pippin"; }
@@ -40,7 +40,7 @@ class AuroraView extends ItemView {
   draw() {
     const el = this.containerEl.children[1];
     el.empty();
-    el.addClass("aurora-view");
+    el.addClass("pippin-view");
     const s = this.plugin.settings;
     const url = `${s.server.replace(/\/$/, "")}/panel${s.token ? `?token=${encodeURIComponent(s.token)}` : ""}`;
     el.createEl("iframe", { attr: { src: url, title: "Pippin notebook" } });
@@ -50,10 +50,10 @@ class AuroraView extends ItemView {
 class TextModal extends Modal {
   constructor(app, title, text, actions) { super(app); this.title = title; this.text = text; this.actions = actions || []; }
   onOpen() {
-    this.modalEl.addClass("aurora-modal");
+    this.modalEl.addClass("pippin-modal");
     this.titleEl.setText(this.title);
     this.contentEl.createEl("pre", { text: this.text });
-    const row = this.contentEl.createDiv("aurora-row");
+    const row = this.contentEl.createDiv("pippin-row");
     for (const [label, fn] of this.actions) {
       const b = row.createEl("button", { text: label });
       b.onclick = async () => { await fn(); this.close(); };
@@ -67,7 +67,7 @@ class TextModal extends Modal {
 class AskModal extends Modal {
   constructor(app, title, placeholder, onSubmit) { super(app); this.title = title; this.placeholder = placeholder; this.onSubmit = onSubmit; }
   onOpen() {
-    this.modalEl.addClass("aurora-modal");
+    this.modalEl.addClass("pippin-modal");
     this.titleEl.setText(this.title);
     const input = this.contentEl.createEl("input", { type: "text", attr: { placeholder: this.placeholder, style: "width:100%" } });
     this.results = this.contentEl.createDiv();
@@ -77,7 +77,7 @@ class AskModal extends Modal {
   onClose() { this.contentEl.empty(); }
 }
 
-class AuroraSettings extends PluginSettingTab {
+class PippinSettings extends PluginSettingTab {
   constructor(app, plugin) { super(app, plugin); this.plugin = plugin; }
   display() {
     const el = this.containerEl;
@@ -103,13 +103,19 @@ class AuroraSettings extends PluginSettingTab {
   }
 }
 
-module.exports = class AuroraPlugin extends Plugin {
+module.exports = class PippinPlugin extends Plugin {
   async onload() {
-    this.settings = Object.assign({}, DEFAULTS, await this.loadData());
+    let saved = await this.loadData();
+    if (!saved) {
+      // compat: the settings of this plugin from before the rename, when it was installed as aurora-memory
+      const old = `${this.app.vault.configDir}/plugins/aurora-memory/data.json`;
+      try { if (await this.app.vault.adapter.exists(old)) saved = JSON.parse(await this.app.vault.adapter.read(old)); } catch (e) { /* none */ }
+    }
+    this.settings = Object.assign({}, DEFAULTS, saved);
     this.pending = new Map();
-    this.registerView(VIEW, (leaf) => new AuroraView(leaf, this));
+    this.registerView(VIEW, (leaf) => new PippinView(leaf, this));
     this.addRibbonIcon("sparkles", "Pippin notebook", () => this.openView());
-    this.addSettingTab(new AuroraSettings(this.app, this));
+    this.addSettingTab(new PippinSettings(this.app, this));
 
     this.addCommand({ id: "open-panel", name: "Open the notebook panel", callback: () => this.openView() });
     this.addCommand({ id: "literature-note", name: "Literature note from a paper (DOI, arXiv id or title)", callback: () => this.literatureNote() });
@@ -278,7 +284,7 @@ module.exports = class AuroraPlugin extends Plugin {
   literatureMarkdown(v) {
     const c = v.card || {};
     const pts = (k) => (c[k] || []).map((p) => `- ${p.text}${p.label === "inf" ? " *(inferred)*" : ""}`).join("\n") || "- (none)";
-    const out = ["---", `title: "${String(v.title).replace(/"/g, "'")}"`, `aurora: ${v.paper_id}`, "tags: [literature]", "---", "",
+    const out = ["---", `title: "${String(v.title).replace(/"/g, "'")}"`, `pippin: ${v.paper_id}`, "tags: [literature]", "---", "",
       `# ${v.title}`, "", c.one_line || "", "", "## Methods", pts("methods"), "", "## Findings", pts("findings"), "",
       "## Limitations", pts("limitations"), ""];
     if ((v.questions || []).length || (v.conflicts || []).length) {
@@ -300,9 +306,9 @@ module.exports = class AuroraPlugin extends Plugin {
         modal.results.empty();
         if (!hits.length) modal.results.setText("Nothing in your notebook matches.");
         for (const h of hits) {
-          const d = modal.results.createDiv("aurora-result");
+          const d = modal.results.createDiv("pippin-result");
           d.createDiv({ text: h.claim });
-          d.createDiv({ cls: "aurora-sub", text: `${h.sources} source${h.sources === 1 ? "" : "s"}` });
+          d.createDiv({ cls: "pippin-sub", text: `${h.sources} source${h.sources === 1 ? "" : "s"}` });
           d.onclick = async () => {
             modal.close();
             const md = (await this.api(`/memory/units/${h.unit_id}/markdown`)).markdown;

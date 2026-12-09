@@ -4,18 +4,18 @@ import asyncio
 
 import pytest
 
-from aurora.agents.base import AgentContext
-from aurora.agents.roundtable.roundtable import Roundtable
-from aurora.agents.roundtable.seat import RoundtableSeat
-from aurora.config import AuroraConfig
-from aurora.core import engine as engine_module
-from aurora.core.engine import ResearchEngine
-from aurora.llm.router import create_router
-from aurora.state.sessions import CONTINUE_NOTE, RESTART_NOTE
+from pippin.agents.base import AgentContext
+from pippin.agents.roundtable.roundtable import Roundtable
+from pippin.agents.roundtable.seat import RoundtableSeat
+from pippin.config import PippinConfig
+from pippin.core import engine as engine_module
+from pippin.core.engine import ResearchEngine
+from pippin.llm.router import create_router
+from pippin.state.sessions import CONTINUE_NOTE, RESTART_NOTE
 
 
 async def test_meeting_resumes_after_the_items_already_discussed(tmp_path, monkeypatch):
-    cfg = AuroraConfig(objective="Zn segregation in Cu(111)", mock_mode=True)
+    cfg = PippinConfig(objective="Zn segregation in Cu(111)", mock_mode=True)
     state = tmp_path / "meeting_state.json"
     ctx = AgentContext(campaign_id="c", current_goal="Zn segregation in Cu(111)", research_summary="")
     prepares = []
@@ -69,7 +69,7 @@ class FakeSession:
 def real_mode_engine(tmp_path, monkeypatch):
     monkeypatch.setattr(engine_module, "AgentSession", FakeSession)
     FakeSession.calls, FakeSession.results = [], []
-    eng = ResearchEngine(AuroraConfig(objective="x", campaign_id="c", workspace={"root": str(tmp_path)},
+    eng = ResearchEngine(PippinConfig(objective="x", campaign_id="c", workspace={"root": str(tmp_path)},
                                       sandbox={"docker": False}))
     eng._setup()
     return eng

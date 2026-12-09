@@ -106,7 +106,7 @@ up to `agent.max_followup_cycles` times; after that it writes up what there is.
 
 A campaign can be stopped at any time (Ctrl-C, *Stop* in the web console, a
 budget limit, a human *stop*, or a crash) and continued with
-`aurora resume <campaign dir>` (or *Resume* in the web console). Work in
+`pippin resume <campaign dir>` (or *Resume* in the web console). Work in
 progress is kept as far as possible:
 
 - **Finished phases and jobs** are not repeated (`checkpoint.json`).
@@ -130,7 +130,7 @@ report (OpenRouter) for all agent sessions and API calls.
 
 ## Mock mode
 
-`mock_mode: true` (or `aurora demo`) replaces every model with a scripted mock
+`mock_mode: true` (or `pippin demo`) replaces every model with a scripted mock
 and every tool with a simulation. Nothing external runs. The pipeline, the
 files and the events are the same as in a real run, which makes it useful for
 trying Pippin, for developing integrations and for tests.

@@ -131,8 +131,8 @@ export function DocViewer() {
   const [failed, setFailed] = useState<{ path: string; error: string } | null>(null)
   useEffect(() => {
     const on = (e: Event) => { const p = (e as CustomEvent<string>).detail; setHistory([]); setPath(p.split('#')[0]) }
-    window.addEventListener('aurora:open-doc', on)
-    return () => window.removeEventListener('aurora:open-doc', on)
+    window.addEventListener('pippin:open-doc', on)
+    return () => window.removeEventListener('pippin:open-doc', on)
   }, [])
   useEffect(() => {
     if (!path) return

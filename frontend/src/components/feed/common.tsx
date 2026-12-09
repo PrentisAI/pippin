@@ -3,7 +3,7 @@ import type { FeedIdentity } from '../../types'
 
 /** Ask a project's front desk about an item: the project chat opens with it attached. */
 export function askFrontDesk(campaignId: string, ref: unknown) {
-  window.dispatchEvent(new CustomEvent('aurora:ask-frontdesk', { detail: { campaignId, ref } }))
+  window.dispatchEvent(new CustomEvent('pippin:ask-frontdesk', { detail: { campaignId, ref } }))
 }
 
 export function ago(ts: number | null | undefined): string {

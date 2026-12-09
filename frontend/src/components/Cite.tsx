@@ -191,7 +191,7 @@ function CitePopover({ info, body, anchor, onClose }: { info: CiteInfo; body: st
   const left = Math.max(16, Math.min(anchor.left, window.innerWidth - width - 16))
   const below = anchor.bottom + 8 + 320 < window.innerHeight
   const style: React.CSSProperties = below ? { top: anchor.bottom + 8, left, width } : { bottom: window.innerHeight - anchor.top + 8, left, width }
-  const inLiterature = () => { window.dispatchEvent(new CustomEvent('aurora:open-project-tab', { detail: { campaignId: ctx.campaignId, tab: 'literature' } })); onClose() }
+  const inLiterature = () => { window.dispatchEvent(new CustomEvent('pippin:open-project-tab', { detail: { campaignId: ctx.campaignId, tab: 'literature' } })); onClose() }
   const replace = async () => {
     if (!info.ref_id) return
     setBusy(true)

@@ -16,8 +16,8 @@ let pending: Sel | null = null
 /** Open the notebook on a run's page (or the clips, a note), from anywhere in the console. */
 export function openNotebook(sel: Sel) {
   pending = sel
-  window.dispatchEvent(new CustomEvent('aurora:open-page', { detail: 'memory' }))
-  window.dispatchEvent(new CustomEvent('aurora:open-notebook'))
+  window.dispatchEvent(new CustomEvent('pippin:open-page', { detail: 'memory' }))
+  window.dispatchEvent(new CustomEvent('pippin:open-notebook'))
 }
 
 export function NotebookView({ onOpenRun }: { onOpenRun: (cid: string, rid: string, report?: boolean) => void }) {
@@ -31,15 +31,15 @@ export function NotebookView({ onOpenRun }: { onOpenRun: (cid: string, rid: stri
     try {
       const [d, c] = await Promise.all([api.notebook.get(), api.notebook.clips()])
       setData(d); setClips(c)
-      window.dispatchEvent(new Event('aurora:knowledge-changed'))
+      window.dispatchEvent(new Event('pippin:knowledge-changed'))
     } catch (e) { setError(describeError(e)) }
     api.notebook.records().then(setRecords).catch((e) => { setRecords([]); setError(describeError(e)) })
   }, [])
   useEffect(() => { load() }, [load])
   useEffect(() => {
     const take = () => { if (pending) { setSel(pending); pending = null } }
-    window.addEventListener('aurora:open-notebook', take)
-    return () => window.removeEventListener('aurora:open-notebook', take)
+    window.addEventListener('pippin:open-notebook', take)
+    return () => window.removeEventListener('pippin:open-notebook', take)
   }, [])
 
   const newNote = async () => {

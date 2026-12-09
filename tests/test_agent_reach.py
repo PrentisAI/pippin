@@ -56,7 +56,7 @@ def fake_reach(tmp_path, monkeypatch):
     exe.chmod(0o755)
     plan_file = tmp_path / "plan.json"
     plan_file.write_text("{}")
-    monkeypatch.setenv("AURORA_AGENT_REACH", str(exe))
+    monkeypatch.setenv("PIPPIN_AGENT_REACH", str(exe))
     monkeypatch.setenv("FAKE_REACH_PLAN", str(plan_file))
 
     def set_plan(plan):
@@ -74,7 +74,7 @@ POST = {"title": "Diffusion models for crystal structures, a thread", "url": "ht
 
 
 def test_its_json_becomes_feed_items(fake_reach):
-    from aurora.feed.sources import Sources
+    from pippin.feed.sources import Sources
     set_plan, calls = fake_reach
     set_plan({"reddit subreddit": ok("reddit", "subreddit", [POST]),
               "twitter search": ok("twitter", "search", [{"title": "", "url": "https://x.com/someone/status/42",
@@ -93,7 +93,7 @@ def test_its_json_becomes_feed_items(fake_reach):
 
 
 def test_ok_false_is_a_source_error_with_its_hint(fake_reach):
-    from aurora.feed.sources import ReachMissing, SourceError, Sources
+    from pippin.feed.sources import ReachMissing, SourceError, Sources
     set_plan, _ = fake_reach
     set_plan({"xiaohongshu search": failed("NEED_LOGIN", "Log in to Xiaohongshu in the Agent Reach browser")})
     with pytest.raises(SourceError) as e:
@@ -102,8 +102,8 @@ def test_ok_false_is_a_source_error_with_its_hint(fake_reach):
 
 
 def test_a_command_that_hangs_is_stopped(fake_reach):
-    from aurora.feed import reach
-    from aurora.feed.sources import SourceError, Sources
+    from pippin.feed import reach
+    from pippin.feed.sources import SourceError, Sources
     set_plan, _ = fake_reach
     set_plan({"v2ex hot": {**ok("v2ex", "hot", []), "sleep": 5}})
     t = time.time()
@@ -115,9 +115,9 @@ def test_a_command_that_hangs_is_stopped(fake_reach):
 
 
 def test_not_installed_the_feed_goes_on_as_before(monkeypatch, tmp_path):
-    from aurora.auth.permissions import LOCAL_USER
-    from aurora.feed import reach, service
-    from aurora.feed.sources import ReachMissing, Sources
+    from pippin.auth.permissions import LOCAL_USER
+    from pippin.feed import reach, service
+    from pippin.feed.sources import ReachMissing, Sources
     assert not reach.installed() and reach.channels() == [] and reach.version() == ""
     with pytest.raises(ReachMissing):
         asyncio.run(Sources().reach_posts("v2ex", "hot"))
@@ -127,10 +127,10 @@ def test_not_installed_the_feed_goes_on_as_before(monkeypatch, tmp_path):
 
 
 def test_forums_and_x_through_it_at_the_feeds_cadence(fake_reach, monkeypatch):
-    from aurora.auth.store import auth_store
-    from aurora.auth.permissions import LOCAL_USER
-    from aurora.feed import brief, service
-    from aurora.feed.sources import Sources
+    from pippin.auth.store import auth_store
+    from pippin.auth.permissions import LOCAL_USER
+    from pippin.feed import brief, service
+    from pippin.feed.sources import Sources
     set_plan, calls = fake_reach
     set_plan({"reddit search": ok("reddit", "search", [POST]), "v2ex node": ok("v2ex", "node", []),
               "twitter search": ok("twitter", "search", [])})
@@ -157,9 +157,9 @@ def test_forums_and_x_through_it_at_the_feeds_cadence(fake_reach, monkeypatch):
 
 
 def test_transcripts_for_the_picked_videos(fake_reach):
-    from aurora.feed import service
-    from aurora.feed.sources import Sources
-    from aurora.feed.store import feed_store
+    from pippin.feed import service
+    from pippin.feed.sources import Sources
+    from pippin.feed.store import feed_store
     set_plan, calls = fake_reach
     words = "In this talk we show that the model recovers known crystal structures. " * 10
     set_plan({"youtube subtitle": ok("youtube", "subtitle", [{"title": "t", "url": "u", "author": "", "published_at": None,
@@ -178,8 +178,8 @@ def test_transcripts_for_the_picked_videos(fake_reach):
 
 
 def test_the_setup_checklist_offers_it_and_says_what_installing_does(client, monkeypatch):  # noqa: F811
-    from aurora.api.routes import setup
-    from aurora.feed import reach
+    from pippin.api.routes import setup
+    from pippin.feed import reach
     item = next(c for c in client.get("/api/setup").json()["checks"] if c["key"] == "agent_reach")
     assert not item["ok"] and not item["required"] and item["action"] == "install"
     assert "~/.agent-reach/" in item["note"] and "Chrome" in item["note"] and "skills folders" in item["note"]
@@ -192,7 +192,7 @@ def test_the_setup_checklist_offers_it_and_says_what_installing_does(client, mon
         def poll(self):
             return None
     monkeypatch.setattr(setup, "_run", lambda cmd, timeout=15: (1, ""))
-    from aurora.core import requirements
+    from pippin.core import requirements
     monkeypatch.setattr(requirements, "_docker_ok", lambda: (False, "not here"))
     monkeypatch.setattr(setup.subprocess, "Popen", Proc)
     monkeypatch.setattr(setup, "_installs", {})
@@ -250,7 +250,7 @@ def test_the_sources_page_sees_its_channels(client, fake_reach):  # noqa: F811
 
 
 def test_its_skill_is_taken_out_only_where_chosen_and_only_if_its_own(fake_reach, tmp_path, monkeypatch):
-    from aurora.feed import reach
+    from pippin.feed import reach
     set_plan, _ = fake_reach
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     real = tmp_path / "home" / ".agents" / "skills" / "agent-reach"

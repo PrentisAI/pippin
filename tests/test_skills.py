@@ -5,12 +5,12 @@ import asyncio
 import json
 import sqlite3
 
-from aurora.config import AuroraConfig
-from aurora.core.engine import ResearchEngine
-from aurora.core.events import Event
-from aurora.skills import learning
-from aurora.skills.learning import SkillProposal
-from aurora.skills.store import DistilledSkill, SkillStore, missing_sections, skill_template
+from pippin.config import PippinConfig
+from pippin.core.engine import ResearchEngine
+from pippin.core.events import Event
+from pippin.skills import learning
+from pippin.skills.learning import SkillProposal
+from pippin.skills.store import DistilledSkill, SkillStore, missing_sections, skill_template
 
 TEXT = skill_template().replace("<", "").replace(">", "")
 
@@ -62,8 +62,8 @@ def test_a_new_skill_named_like_an_existing_one_revises_it():
 
 
 def make_engine(tmp_path, monkeypatch, **cfg):
-    monkeypatch.setenv("AURORA_HOME", str(tmp_path / "home"))
-    engine = ResearchEngine(AuroraConfig(objective="Citi Bike usage", mock_mode=True, campaign_id="sk",
+    monkeypatch.setenv("PIPPIN_HOME", str(tmp_path / "home"))
+    engine = ResearchEngine(PippinConfig(objective="Citi Bike usage", mock_mode=True, campaign_id="sk",
                                          workspace={"root": str(tmp_path)}, **cfg))
     engine._setup()
     events = []
@@ -148,8 +148,8 @@ async def test_learning_can_be_turned_off(tmp_path, monkeypatch):
 def test_api_accepts_a_revision_and_serves_the_template(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from aurora.api.app import create_app
-    from aurora.api.routes import skills as skills_routes
+    from pippin.api.app import create_app
+    from pippin.api.routes import skills as skills_routes
     monkeypatch.setattr(skills_routes, "_store", SkillStore(tmp_path / "api.db"))
     with TestClient(create_app()) as client:
         assert "## Validation checks" in client.get("/api/skills/template").json()["template"]
@@ -164,8 +164,8 @@ def test_api_accepts_a_revision_and_serves_the_template(tmp_path, monkeypatch):
 def test_answered_suggestions_stay_answered(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from aurora.api.app import create_app
-    from aurora.api.routes import skills as skills_routes
+    from pippin.api.app import create_app
+    from pippin.api.routes import skills as skills_routes
     monkeypatch.setattr(skills_routes, "_store", SkillStore(tmp_path / "api.db"))
     card = {"name": "chunked", "rule": "v1", "scope": "global", "origin": "self", "suggestion_id": "s1"}
     with TestClient(create_app()) as client:
@@ -206,8 +206,8 @@ def test_scopes_decide_who_uses_a_skill(tmp_path):
 def test_api_checks_and_changes_scopes(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from aurora.api.app import create_app
-    from aurora.api.routes import skills as skills_routes
+    from pippin.api.app import create_app
+    from pippin.api.routes import skills as skills_routes
     monkeypatch.setattr(skills_routes, "_store", SkillStore(tmp_path / "api.db"))
     with TestClient(create_app()) as client:
         assert client.post("/api/skills/suggest", json={"name": "a", "rule": "r", "scope": "projects"}).status_code == 400

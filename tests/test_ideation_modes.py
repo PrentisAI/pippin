@@ -6,9 +6,9 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.brainstorm import agents as ag
-from aurora.brainstorm import conductor, lead
-from aurora.brainstorm.store import bs_store
+from pippin.brainstorm import agents as ag
+from pippin.brainstorm import conductor, lead
+from pippin.brainstorm.store import bs_store
 from tests.test_brainstorm import _call, _reply
 
 
@@ -47,7 +47,7 @@ def model(monkeypatch):
 
 @pytest.fixture()
 def client(model):
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     return TestClient(create_app())
 
 

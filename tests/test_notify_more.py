@@ -6,10 +6,10 @@ from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 
-from aurora.config import NotificationsConfig, NotifyChannel
-from aurora.core.events import Event
-from aurora.human import actions
-from aurora.notify import Notifier, _request, held_digest, in_quiet_hours
+from pippin.config import NotificationsConfig, NotifyChannel
+from pippin.core.events import Event
+from pippin.human import actions
+from pippin.notify import Notifier, _request, held_digest, in_quiet_hours
 
 
 def test_quiet_hours_across_midnight():
@@ -51,10 +51,10 @@ async def test_held_in_quiet_hours_and_links_added():
 
 
 def test_a_decision_link_asks_then_acts(monkeypatch):
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     c = TestClient(create_app())
     cid = c.post("/api/campaigns/quick", json={"prompt": "p"}).json()["campaign_id"]
-    from aurora.api.routes.campaigns import _ensure_campaign
+    from pippin.api.routes.campaigns import _ensure_campaign
     resolved = []
 
     class Gate:

@@ -2,8 +2,8 @@ import asyncio
 
 import pytest
 
-from aurora.config import HumanConfig
-from aurora.core.human_gate import HumanGate
+from pippin.config import HumanConfig
+from pippin.core.human_gate import HumanGate
 
 
 def make_gate(**cfg):

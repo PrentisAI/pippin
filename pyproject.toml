@@ -3,14 +3,14 @@ requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "aurora-research"
+name = "pippin-research"
 version = "0.1.0"
-description = "AURORA: long-horizon, open-ended research with AI agents, auditors and a human in the loop"
+description = "Pippin: long-horizon, open-ended research with AI agents, auditors and a human in the loop"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-authors = [{ name = "The AURORA authors" }]
+authors = [{ name = "The Pippin authors" }]
 keywords = ["autoresearch", "ai-scientist", "agents", "claude-code", "human-in-the-loop"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -43,18 +43,20 @@ dev = ["pytest>=8", "pytest-asyncio>=0.23", "httpx>=0.27", "ruff>=0.6"]
 docs = ["mkdocs>=1.6,<2", "mkdocs-material>=9.5,<10"]
 
 [project.urls]
-Homepage = "https://github.com/prentisai/aurora"
-Documentation = "https://github.com/prentisai/aurora/tree/main/docs"
-Issues = "https://github.com/prentisai/aurora/issues"
+Homepage = "https://github.com/PrentisAI/pippin"
+Documentation = "https://github.com/PrentisAI/pippin/tree/main/docs"
+Issues = "https://github.com/PrentisAI/pippin/issues"
 
 [project.scripts]
-aurora = "aurora.cli:main"
+pippin = "pippin.cli:main"
+# compat: the command's name before the rename; prints a note and runs `pippin`
+aurora = "pippin.legacy:aurora_main"
 
 [tool.setuptools.packages.find]
-include = ["aurora*"]
+include = ["pippin*"]
 
 [tool.setuptools.package-data]
-aurora = ["web/**/*", "examples/**/*", "_docs/**/*", "third_party/**/*"]
+pippin = ["web/**/*", "examples/**/*", "_docs/**/*", "third_party/**/*"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -65,7 +67,7 @@ filterwarnings = ["ignore::DeprecationWarning"]
 line-length = 120
 target-version = "py311"
 # the examples keep the code their runs wrote, as it was
-extend-exclude = ["aurora/examples/*/run"]
+extend-exclude = ["pippin/examples/*/run"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B"]

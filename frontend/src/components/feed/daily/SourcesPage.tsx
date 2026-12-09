@@ -73,8 +73,8 @@ export function SourcesPage() {
   }, [])
   useEffect(() => { load() }, [load])
   useEffect(() => {
-    window.addEventListener('aurora:connectors-changed', load)
-    return () => window.removeEventListener('aurora:connectors-changed', load)
+    window.addEventListener('pippin:connectors-changed', load)
+    return () => window.removeEventListener('pippin:connectors-changed', load)
   }, [load])
   // the end of a daily sent us here, maybe with something already said to Pip: that daily's conversation
   useEffect(() => {
@@ -87,8 +87,8 @@ export function SourcesPage() {
     }
     take()
     const on = (e: Event) => { if ((e as CustomEvent).detail === 'sources') window.setTimeout(take, 0) }
-    window.addEventListener('aurora:open-page', on)
-    return () => window.removeEventListener('aurora:open-page', on)
+    window.addEventListener('pippin:open-page', on)
+    return () => window.removeEventListener('pippin:open-page', on)
   }, [])
 
   /** Change some settings; the toast offers to undo it. */

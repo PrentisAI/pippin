@@ -19,7 +19,7 @@ import './connectors.css'
  * Pippin use it, and its state; Connect and Manage open inline. Elsewhere you only use them: what to read is chosen
  * in Sources, Zotero imports happen in the Library, a report goes to Overleaf from the report.
  *
- * The list itself comes from the server (aurora/connectors.py). What each row can do here is in PANELS below:
+ * The list itself comes from the server (pippin/connectors.py). What each row can do here is in PANELS below:
  * adding a connector is one entry there and one in the server's REGISTRY.
  */
 
@@ -458,8 +458,8 @@ export function ConnectorsPage() {
     }
     take()
     const on = (e: Event) => { if ((e as CustomEvent).detail === 'connectors') window.setTimeout(take, 0) }
-    window.addEventListener('aurora:open-page', on)
-    return () => window.removeEventListener('aurora:open-page', on)
+    window.addEventListener('pippin:open-page', on)
+    return () => window.removeEventListener('pippin:open-page', on)
   }, [])
   useEffect(() => {
     if (!view || !scrollTo.current) return
@@ -482,7 +482,7 @@ export function ConnectorsPage() {
       try {
         await api.feed.settings({ reach: [...(f.reach ?? []), fl], sources: [...new Set([...f.sources, 'forums'])] })
         sessionStorage.setItem('pippin.sources.said', `${c.name} connected. Following ${followLabel(fl)}.`)
-        window.dispatchEvent(new CustomEvent('aurora:open-page', { detail: 'sources' }))
+        window.dispatchEvent(new CustomEvent('pippin:open-page', { detail: 'sources' }))
         return
       } catch (e) { setError(describeError(e)) }
     }
@@ -567,7 +567,7 @@ export function ConnectorsPage() {
           <header className="hub-head">
             <div><h1>Connectors</h1>
               <p className="sub">Everything Pippin connects to, set up in one place. Elsewhere you only use them: what to read is in{' '}
-                <button className="linkish" type="button" onClick={() => window.dispatchEvent(new CustomEvent('aurora:open-page', { detail: 'sources' }))}>Sources</button>.</p>
+                <button className="linkish" type="button" onClick={() => window.dispatchEvent(new CustomEvent('pippin:open-page', { detail: 'sources' }))}>Sources</button>.</p>
               <p className="cn-sum">{on} connected{needs.length ? <> · <b className="cn-red">{needs.length} need{needs.length === 1 ? 's' : ''} you</b></> : ''} · {rows.length - on - needs.length} more you can add</p></div>
             <div className="seg" role="group" aria-label="Show">{([['all', 'All'], ['on', 'Connected'], ['off', 'Not connected']] as const).map(([k, t]) => (
               <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{t}</button>))}</div>

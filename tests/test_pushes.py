@@ -4,10 +4,10 @@ import asyncio
 import time
 from datetime import datetime
 
-from aurora.config import NotificationsConfig
-from aurora.core.events import Event
-from aurora.feed import service as svc
-from aurora.notify import Notifier
+from pippin.config import NotificationsConfig
+from pippin.core.events import Event
+from pippin.feed import service as svc
+from pippin.notify import Notifier
 from tests.test_feed import _project, _refresh, client, sources  # noqa: F401  (fixtures)
 
 
@@ -57,8 +57,8 @@ async def test_progress_can_be_turned_off():
 
 
 def test_the_digest_twice_a_day_in_the_chat_app_and_read_2(client, monkeypatch):  # noqa: F811
-    from aurora import im
-    from aurora.auth.store import auth_store
+    from pippin import im
+    from pippin.auth.store import auth_store
     cid = _project(client)
     _refresh(client)
     pushed = []
@@ -82,16 +82,16 @@ def test_the_digest_twice_a_day_in_the_chat_app_and_read_2(client, monkeypatch):
     assert svc._due("local", morning.replace(hour=11)) == ""           # this half's was sent
     assert svc._due("local", evening)                                   # the evening's is still due
 
-    from aurora.auth.permissions import LOCAL_USER
+    from pippin.auth.permissions import LOCAL_USER
     assert asyncio.run(svc.send_digest(LOCAL_USER)) == ""
     title, text = pushed[-1]
     assert title.startswith("Pippin briefing · ") and "1. " in text and "read 2" in text
     numbered = auth_store.get_pref("local", "feed_digest_items")
     assert numbered
 
-    from aurora.api.routes import reader
+    from pippin.api.routes import reader
     monkeypatch.setattr(reader, "companion_read", _fake_companion)
-    from aurora.im import _as
+    from pippin.im import _as
     said = asyncio.run(_as("local", lambda: svc.digest_word("local", "读 1")))
     assert said.startswith("已保存「") and "Pippin 正在读它" in said
     assert numbered[0] in client.get("/api/feed/saved").text or client.get("/api/feed/saved").json()["items"]

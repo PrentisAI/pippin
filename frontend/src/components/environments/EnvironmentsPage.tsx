@@ -21,12 +21,12 @@ interface Ask { projectId?: string; project?: string; text?: string }
 /** Open Environments with Pip ready to set one up (from a project's "Somewhere else… tell Pip"). */
 export function goEnvironments(ask: Ask = {}) {
   try { sessionStorage.setItem(ASK, JSON.stringify(ask)) } catch { /* private window */ }
-  window.dispatchEvent(new CustomEvent('aurora:open-page', { detail: 'environments' }))
+  window.dispatchEvent(new CustomEvent('pippin:open-page', { detail: 'environments' }))
 }
 function takeAsk(): Ask | null {
   try { const a = sessionStorage.getItem(ASK); sessionStorage.removeItem(ASK); return a ? JSON.parse(a) : null } catch { return null }
 }
-const openProject = (campaignId: string) => window.dispatchEvent(new CustomEvent('aurora:open-run', { detail: { campaignId } }))
+const openProject = (campaignId: string) => window.dispatchEvent(new CustomEvent('pippin:open-run', { detail: { campaignId } }))
 
 export function EnvironmentsPage() {
   const [view, setView] = useState<EnvironmentsView | null>(null)
@@ -51,8 +51,8 @@ export function EnvironmentsPage() {
     }
     take()
     const on = (e: Event) => { if ((e as CustomEvent).detail === 'environments') window.setTimeout(take, 0) }
-    window.addEventListener('aurora:open-page', on)
-    return () => window.removeEventListener('aurora:open-page', on)
+    window.addEventListener('pippin:open-page', on)
+    return () => window.removeEventListener('pippin:open-page', on)
   }, [])
 
   if (!view) return (
@@ -76,7 +76,7 @@ export function EnvironmentsPage() {
             : 'Not a default; pick it when you start a run'}</div>
           <div className="cn-used">{e.used.length ? <>Used by {e.used.map((u) => (
             <button key={u.run_id} type="button" className="cn-chip linkish-chip" title={`${u.project}: ${u.run}, ${ago(u.at)}`}
-              onClick={() => window.dispatchEvent(new CustomEvent('aurora:open-run', { detail: { campaignId: u.project_id, runId: u.run_id } }))}>
+              onClick={() => window.dispatchEvent(new CustomEvent('pippin:open-run', { detail: { campaignId: u.project_id, runId: u.run_id } }))}>
               {u.project}: {u.run}</button>))}</>
             : e.made_for ? `Made for ${e.made_for}; not used by a run yet` : 'Not used by a run yet'}</div></div>
         <div className="cn-st">{e.state.ok ? <span className="pill ok" title={e.state.text}>Works</span>

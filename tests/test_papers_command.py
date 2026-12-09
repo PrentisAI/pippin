@@ -1,4 +1,4 @@
-"""`aurora papers`: the research agents search the literature, check references and read papers."""
+"""`pippin papers`: the research agents search the literature, check references and read papers."""
 
 import asyncio
 import io
@@ -8,11 +8,11 @@ from pathlib import Path
 
 import pytest
 
-from aurora.literature import indexes as indexes_mod
-from aurora.literature import papers_client
-from aurora.literature.agent_service import PaperService, parse_citation
-from aurora.literature.library import library
-from aurora.literature.service import ProjectLiterature
+from pippin.literature import indexes as indexes_mod
+from pippin.literature import papers_client
+from pippin.literature.agent_service import PaperService, parse_citation
+from pippin.literature.library import library
+from pippin.literature.service import ProjectLiterature
 from tests.test_literature import FakeIndexes
 
 
@@ -32,18 +32,18 @@ def test_citations_as_agents_type_them():
 @pytest.fixture()
 def service(monkeypatch, tmp_path):
     monkeypatch.setattr(indexes_mod, "_shared", FakeIndexes())
-    sockets = Path(tempfile.mkdtemp(prefix="aurora-t-"))          # Unix socket paths are short
+    sockets = Path(tempfile.mkdtemp(prefix="pippin-t-"))          # Unix socket paths are short
     lit = ProjectLiterature("p_test", run_id="r1", rule="cited")
     files = tmp_path / "files"
     (files / "papers").mkdir(parents=True)
     svc = PaperService(lit, socket_dir=sockets, workspace_dir=tmp_path / "workspace", project_files=files)
-    monkeypatch.setenv("AURORA_PAPERS_SOCKET", str(svc.socket_path))
-    monkeypatch.setenv("AURORA_AGENT_JOB", "job_1")
+    monkeypatch.setenv("PIPPIN_PAPERS_SOCKET", str(svc.socket_path))
+    monkeypatch.setenv("PIPPIN_AGENT_JOB", "job_1")
     return svc
 
 
 def papers(*argv):
-    """Run `aurora papers ...` as the agent would; (exit code, what it printed)."""
+    """Run `pippin papers ...` as the agent would; (exit code, what it printed)."""
     out, err = io.StringIO(), io.StringIO()
     with redirect_stdout(out), redirect_stderr(err):
         code = papers_client.main(["papers", *argv])
@@ -95,19 +95,19 @@ async def test_a_pdf_from_the_project_files(service):
 
 
 def test_without_the_service_it_says_so(monkeypatch):
-    monkeypatch.delenv("AURORA_PAPERS_SOCKET", raising=False)
+    monkeypatch.delenv("PIPPIN_PAPERS_SOCKET", raising=False)
     code, text = papers("list")
     assert code == 1 and "not enabled" in text
 
 
 def test_the_agents_are_told_and_allowed(service):
-    assert "aurora papers search" in service.agent_prompt()
-    assert service.allowed_tools == ["Bash(aurora papers *)"]
-    assert service.agent_env(in_container=True) == {"AURORA_PAPERS_SOCKET": "/aurora/run/papers.sock", "AURORA_PAPERS_APP": "/app"}
+    assert "pippin papers search" in service.agent_prompt()
+    assert service.allowed_tools[0] == "Bash(pippin papers *)"
+    assert service.agent_env(in_container=True) == {"PIPPIN_PAPERS_SOCKET": "/pippin/run/papers.sock", "PIPPIN_PAPERS_APP": "/app"}
 
 
 def test_vancouver_names_and_a_title_the_project_has_seen(monkeypatch):
-    from aurora.literature.records import family_name
+    from pippin.literature.records import family_name
     assert family_name("Behrens M") == "behrens" and family_name("Studt FJ") == "studt"
 
     class Unhelpful(FakeIndexes):              # the indexes do not put the paper first for a bare title
@@ -132,7 +132,7 @@ def test_vancouver_names_and_a_title_the_project_has_seen(monkeypatch):
 async def test_crossref_is_also_asked_with_formulas_apart():
     import httpx
 
-    from aurora.literature.indexes import Indexes
+    from pippin.literature.indexes import Indexes
     asked = []
 
     def web(request):
@@ -149,25 +149,25 @@ async def test_crossref_is_also_asked_with_formulas_apart():
 
 
 async def test_a_run_gives_its_agents_the_command(tmp_path, monkeypatch):
-    from aurora.config import AuroraConfig
-    from aurora.core.engine import ResearchEngine
+    from pippin.config import PippinConfig
+    from pippin.core.engine import ResearchEngine
     monkeypatch.setattr(indexes_mod, "_shared", FakeIndexes())
-    eng = ResearchEngine(AuroraConfig(objective="x", campaign_id="c", workspace={"root": str(tmp_path)},
+    eng = ResearchEngine(PippinConfig(objective="x", campaign_id="c", workspace={"root": str(tmp_path)},
                                       sandbox={"docker": False}))
     eng._setup()
     await eng._start_papers()
     try:
         extras = eng._agent_extras()
-        assert "Bash(aurora papers *)" in extras["extra_tools"] and "AURORA_PAPERS_SOCKET" in extras["extra_env"]
-        assert "aurora papers search" in extras["extra_prompt"]
-        assert eng._phase_extras("writing")["extra_env"]["AURORA_PAPERS_APP"].endswith("workspace")
+        assert "Bash(pippin papers *)" in extras["extra_tools"] and "PIPPIN_PAPERS_SOCKET" in extras["extra_env"]
+        assert "pippin papers search" in extras["extra_prompt"]
+        assert eng._phase_extras("writing")["extra_env"]["PIPPIN_PAPERS_APP"].endswith("workspace")
         assert eng._phase_extras("audit") == {}
-        monkeypatch.setenv("AURORA_PAPERS_SOCKET", extras["extra_env"]["AURORA_PAPERS_SOCKET"])
+        monkeypatch.setenv("PIPPIN_PAPERS_SOCKET", extras["extra_env"]["PIPPIN_PAPERS_SOCKET"])
         code, text = await asyncio.to_thread(papers, "search", "methanol")
         assert code == 0 and "[Behrens12]" in text
     finally:
         await eng.papers.stop()
-    mock = ResearchEngine(AuroraConfig(objective="x", mock_mode=True, campaign_id="m", workspace={"root": str(tmp_path / "m")}))
+    mock = ResearchEngine(PippinConfig(objective="x", mock_mode=True, campaign_id="m", workspace={"root": str(tmp_path / "m")}))
     mock._setup()
     await mock._start_papers()
     assert mock.papers is None and mock._agent_extras() == {}

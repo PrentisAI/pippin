@@ -2,8 +2,8 @@
 // questions and to what you saved, with saving it to your notebook and to Zotero. It stays a small tab when the paper
 // has nothing to do with your work.
 (() => {
-  if (window.__auroraPaper) return
-  window.__auroraPaper = true
+  if (window.__pippinPaper) return
+  window.__pippinPaper = true
   const host = document.createElement('div')
   host.style.cssText = 'position:fixed;top:96px;right:0;z-index:2147483646'
   const root = host.attachShadow({ mode: 'open' })
@@ -51,13 +51,13 @@
     const s = card.querySelector('[data-a="save"]')
     if (s) s.onclick = async () => {
       s.disabled = true; s.textContent = 'Saving…'
-      const r = await chrome.runtime.sendMessage({ type: 'aurora:save' })
+      const r = await chrome.runtime.sendMessage({ type: 'pippin:save' })
       s.textContent = r && r.ok ? 'In your notebook' : 'Could not save'
     }
     const db = card.querySelector('[data-a="dissent"]')
     if (db) db.onclick = async () => {
       db.disabled = true; db.textContent = 'Reading it against your notebook…'
-      const r = await chrome.runtime.sendMessage({ type: 'aurora:api', path: `/memory/dissent?paper=${encodeURIComponent(d.paper.paper_id)}` })
+      const r = await chrome.runtime.sendMessage({ type: 'pippin:api', path: `/memory/dissent?paper=${encodeURIComponent(d.paper.paper_id)}` })
       if (!r || !r.ok) { db.textContent = (r && r.error) || 'Could not reach Pippin'; return }
       const pdf = d.paper.arxiv ? `https://arxiv.org/pdf/${d.paper.arxiv}` : ''
       const list = r.data.items.map((it) => `<div class="u" style="border-left:3px solid #f59e0b">
@@ -68,7 +68,7 @@
     const zb = card.querySelector('[data-a="zotero"]')
     if (zb) zb.onclick = async () => {
       zb.disabled = true
-      const r = await chrome.runtime.sendMessage({ type: 'aurora:zotero', paper_id: d.paper.paper_id })
+      const r = await chrome.runtime.sendMessage({ type: 'pippin:zotero', paper_id: d.paper.paper_id })
       if (r && r.ok && r.data.saved) { zb.textContent = 'In Zotero'; return }
       zb.disabled = false
       const why = r && r.ok ? r.data.reason : (r && r.error) || 'Could not reach Pippin'
@@ -76,7 +76,7 @@
     }
   }
 
-  chrome.runtime.sendMessage({ type: 'aurora:relate', url: location.href, title: document.title }).then((r) => {
+  chrome.runtime.sendMessage({ type: 'pippin:relate', url: location.href, title: document.title }).then((r) => {
     if (!r || !r.ok) return              // Pippin not reachable: stay out of the way
     data = r.data
     render()

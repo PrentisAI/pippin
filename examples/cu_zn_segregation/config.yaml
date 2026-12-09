@@ -3,9 +3,9 @@
 #
 # This is a long campaign: DFT (Quantum ESPRESSO) and machine-learned
 # interatomic potentials run inside the container. Build the image first:
-#   docker build -t aurora-materials:latest examples/cu_zn_segregation
+#   docker build -t pippin-materials:latest examples/cu_zn_segregation
 # then:
-#   aurora run examples/cu_zn_segregation/config.yaml
+#   pippin run examples/cu_zn_segregation/config.yaml
 # On a workstation the DFT steps take days; give the container many cores.
 
 objective: >
@@ -28,7 +28,7 @@ agent:
   max_followup_cycles: 3
 
 sandbox:
-  image: aurora-materials:latest
+  image: pippin-materials:latest
   cpus: 32
   memory_mb: 131072
 

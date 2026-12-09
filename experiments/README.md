@@ -1,6 +1,6 @@
 # Reproducing the paper's component-wise evaluation
 
-This directory reproduces the "Component-wise System Evaluation" section of the AURORA paper and its appendix "Evaluation Details":
+This directory reproduces the "Component-wise System Evaluation" section of the Pippin paper and its appendix "Evaluation Details":
 the live auditor, the milestone auditor, auditor interventions, and multi-agent ideation, all evaluated
 on recorded runs of other agents from [AutoResearchEval](https://huggingface.co/datasets/PrentisAI/AutoResearchEval)
 (Fei et al., arXiv:2608.14905).
@@ -11,14 +11,14 @@ Each experiment can also be **re-run** with models (needs an OpenRouter key; cos
 ## Setup
 
 ```bash
-pip install -e ..                     # the aurora package (from the repository root)
+pip install -e ..                     # the pippin package (from the repository root)
 pip install -r requirements.txt       # httpx, huggingface_hub
 cd experiments
 python scripts/download_data.py       # release tarball (8.5 MB, 32 MB unpacked) + AutoResearchEval open-ended subset (~0.5 GB)
 python scripts/download_data.py --skip-are   # enough for the offline recomputation
 ```
 
-Data goes to `experiments/data/` (or `--data-dir`, or `$AURORA_EXPERIMENTS_DATA`); new results go to
+Data goes to `experiments/data/` (or `--data-dir`, or `$PIPPIN_EXPERIMENTS_DATA`); new results go to
 `experiments/runs/` (`--out-dir`).  All commands are run from `experiments/` as modules
 (`python -m supervisor.summarize`, ...).  Re-runs need `OPENROUTER_API_KEY`; the two auditor
 experiments also need Docker and the Claude Code CLI (`claude`), whose binary is mounted into the
@@ -37,15 +37,15 @@ sandbox containers.
 
 ## Comparable, not identical
 
-The released outputs were produced with the pre-release implementation of AURORA.  The scripts here
-run against the released `aurora` package, which changed in two places that matter:
+The released outputs were produced with the pre-release implementation of Pippin.  The scripts here
+run against the released `pippin` package, which changed in two places that matter:
 
-* **Live auditor.** `aurora.core.supervisor.Supervisor` now returns verdicts as `VERDICT {...}` lines in
+* **Live auditor.** `pippin.core.supervisor.Supervisor` now returns verdicts as `VERDICT {...}` lines in
   its replies (four outcomes: continue / advise / interrupt / escalate) instead of appending them to a
   verdict file.  `supervisor/replay.py` keeps the evaluation protocol (Docker sandbox with only the run
   directory mounted, five normalized steps per push, the next push only after the auditor's turn, web
   tools disabled, the principal-investigator prompt), changing only the verdict instructions in that prompt.
-* **Ideation.** The meeting code (`aurora.agents.roundtable`) is the same as in the paper runs except that
+* **Ideation.** The meeting code (`pippin.agents.roundtable`) is the same as in the paper runs except that
   a failed chair decision now raises instead of returning a fallback proposal.
 
 Model outputs are stochastic and hosted models change, so a re-run gives comparable but not identical

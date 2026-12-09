@@ -1,10 +1,10 @@
 # Campaign files
 
 Everything a campaign produces is in its directory, `<workspace.root>/<campaign_id>/`
-(web console: `~/.aurora/projects/<project>/<experiment>/`):
+(web console: `~/.pippin/projects/<project>/<experiment>/`):
 
 ```text
-config.yaml              effective configuration, without secrets (used by `aurora resume`)
+config.yaml              effective configuration, without secrets (used by `pippin resume`)
 checkpoint.json          where the campaign is; resume continues from here
 artifacts.json           experiments, observations and claims recorded so far
 human_gates.jsonl        every human gate and its decision
@@ -19,8 +19,8 @@ phases/
   analysis/round_N/      verdict.json and the session transcript
   writing/               draft_N.md: the report
 workspace/               the container's /app, copied out when the campaign ends
-  .aurora/environment.txt  the Python version and `pip freeze` of the container at the end
-  .aurora/jobs/<id>-<name>/  a GPU job's command (run.sh), output (slurm.out or job.out), exit_code
+  .pippin/environment.txt  the Python version and `pip freeze` of the container at the end
+  .pippin/jobs/<id>-<name>/  a GPU job's command (run.sh), output (slurm.out or job.out), exit_code
 results.jsonl            every recorded result (R1, R2, ...) with its script, command, files, job
 provenance/R<n>/         the script of result R<n> as it was when it was recorded
 cost.json                the cost so far (a resumed or forked run counts it against its budget)

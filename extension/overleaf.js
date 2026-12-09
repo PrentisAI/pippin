@@ -3,10 +3,10 @@
 // Writing into the manuscript (inserting \cite, adding to the .bib) happens only as far as you allowed it in
 // Pippin (account button → What Pippin may write); otherwise you get the text to copy.
 (() => {
-  if (window.__auroraOverleaf) return
-  window.__auroraOverleaf = true
+  if (window.__pippinOverleaf) return
+  window.__pippinOverleaf = true
   const send = (msg) => chrome.runtime.sendMessage(msg)
-  const call = (path, body, method) => send({ type: 'aurora:api', path, body, method })
+  const call = (path, body, method) => send({ type: 'pippin:api', path, body, method })
   const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 
   const host = document.createElement('div')
@@ -42,7 +42,7 @@
 
   async function cite() {
     show('<div class="sub">Reading the sentence at your cursor…</div>')
-    const r = await send({ type: 'aurora:overleaf', action: 'read' })
+    const r = await send({ type: 'pippin:overleaf', action: 'read' })
     if (!r || !r.ok) return show(`<div class="bad">${esc((r && r.error) || 'Could not read the editor')}</div>`)
     const { sentence, context, file } = r.data
     if (!sentence || sentence.length < 8) return show('<div class="sub">Put the cursor in the sentence that needs a citation.</div>')
@@ -63,7 +63,7 @@
       if (b.dataset.a === 'copy') { await navigator.clipboard.writeText(`\\cite{${c.key}}`); b.textContent = 'Copied' }
       else if (b.dataset.a === 'copybib') { await navigator.clipboard.writeText(c.bibtex); b.textContent = 'Copied: paste it into your .bib' }
       else if (b.dataset.a === 'ins') {
-        const done = await send({ type: 'aurora:overleaf', action: 'insert', text: `\\cite{${c.key}}` })
+        const done = await send({ type: 'pippin:overleaf', action: 'insert', text: `\\cite{${c.key}}` })
         if (done && done.ok) {
           b.textContent = 'Inserted (⌘Z undoes it)'; b.disabled = true
           call('/me/writes/log', { write: 'overleaf.cite', detail: { key: c.key, sentence }, undo: { kind: 'overleaf', how: 'Undo it in the Overleaf editor (⌘Z).' } })
@@ -75,7 +75,7 @@
           }
         } else b.textContent = (done && done.error) || 'Could not insert'
       } else if (b.dataset.a === 'bib') {
-        const done = await send({ type: 'aurora:overleaf', action: 'append', text: c.bibtex })
+        const done = await send({ type: 'pippin:overleaf', action: 'append', text: c.bibtex })
         if (done && done.ok) {
           b.textContent = 'Added to the .bib'; b.disabled = true
           call('/me/writes/log', { write: 'overleaf.bib', detail: { key: c.key }, undo: { kind: 'overleaf', how: 'Undo it in the Overleaf editor (⌘Z).' } })
@@ -87,7 +87,7 @@
   // The .bib the manuscript uses (\bibliography{refs} or \addbibresource{refs.bib}), else the project's first one:
   // opened in the editor, the entry appended if its key is missing, then back to the file you were writing.
   let addedTo = ''
-  const editor = (action, text) => send({ type: 'aurora:overleaf', action, text })
+  const editor = (action, text) => send({ type: 'pippin:overleaf', action, text })
   async function waitFor(name) {
     for (let i = 0; i < 25; i++) {
       await new Promise((r) => setTimeout(r, 200))
@@ -188,7 +188,7 @@
 
   root.querySelector('[data-a="cite"]').onclick = cite
   root.querySelector('[data-a="audit"]').onclick = audit
-  chrome.runtime.onMessage.addListener((m) => { if (m.type === 'aurora:cite-now') cite() })
+  chrome.runtime.onMessage.addListener((m) => { if (m.type === 'pippin:cite-now') cite() })
 
   // what you are writing, as context: the sentence at the cursor, a few seconds after you stop typing. When it is a
   // claim without a citation and papers you have may back it, a quiet hint offers one (nothing is asked of a model
@@ -201,7 +201,7 @@
     clearTimeout(timer)
     hintEl.hidden = true
     timer = setTimeout(async () => {
-      const r = await send({ type: 'aurora:overleaf', action: 'read' }).catch(() => null)
+      const r = await send({ type: 'pippin:overleaf', action: 'read' }).catch(() => null)
       if (!r || !r.ok || !card.hidden) return
       const s = r.data.sentence || ''
       if (s.length < 60 || /\\cite/.test(s) || !CLAIMISH.test(s) || r.data.file.endsWith('.bib') || s === hinted) return

@@ -1,4 +1,4 @@
-/** Types of the web console API (see aurora/api/routes/campaigns.py). */
+/** Types of the web console API (see pippin/api/routes/campaigns.py). */
 
 // ---------------------------------------------------------------------------
 // Phases
@@ -375,7 +375,7 @@ export interface ConsoleEnvironment {
   claude: { ok: boolean; version: string }
   host_cpus: number
   host_memory_mb: number
-  aurora_home: string
+  pippin_home: string
   disk_free_gb: number
   server_config: string | null
   console_settings: string
@@ -1330,7 +1330,7 @@ export interface ReaderNote {
   /** Pippin made a figure to try the passage out (shown in a gap under it). */
   figure: boolean
   idea_text: string
-  source: 'aurora' | 'zotero'
+  source: 'pippin' | 'zotero'
   status: 'suggested' | 'draft' | 'synced' | 'saving' | 'local' | 'error' | 'shared'
   why: string
   created_at: number
@@ -1864,7 +1864,7 @@ export interface ConnectorsView {
 }
 
 // ---------------------------------------------------------------------------
-// Environments: where runs run (aurora/environments)
+// Environments: where runs run (pippin/environments)
 // ---------------------------------------------------------------------------
 
 export type EnvKind = 'local-docker' | 'local-host' | 'ssh' | 'slurm'

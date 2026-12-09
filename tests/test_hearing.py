@@ -8,7 +8,7 @@ import struct
 
 import httpx
 
-from aurora.memory import voice
+from pippin.memory import voice
 from tests.test_memory import client, model  # noqa: F401  (fixtures)
 
 
@@ -53,7 +53,7 @@ class _Fake:
 
 
 def test_a_model_hears_it_told_the_names_and_terms_of_the_projects(client, monkeypatch):  # noqa: F811
-    from aurora.feed import service as feed
+    from pippin.feed import service as feed
     monkeypatch.setattr(feed, "project_profiles", lambda user: [
         {"name": "Tabular scaling", "objective": "Does the advantage of GBDT over MLPs shrink? Revisit Grinsztajn et al.",
          "papers": ["TabPFN: a transformer that solves small tabular classification problems in a second"]}])
@@ -87,7 +87,7 @@ def test_whisper_hears_when_the_model_cannot_and_when_asked_to(client, monkeypat
     w = tmp_path / "whisper-cli"
     w.write_text("#!/bin/sh\necho 'read the second one'\n")
     w.chmod(w.stat().st_mode | stat.S_IEXEC)
-    monkeypatch.setenv("AURORA_WHISPER", f"{w} -f {{audio}}")
+    monkeypatch.setenv("PIPPIN_WHISPER", f"{w} -f {{audio}}")
     fake = _Fake(status=502).install(monkeypatch)
     said = base64.b64encode(SPEECH).decode()
     assert client.post("/api/memory/voice/transcribe", json={"audio": said, "audio_type": "wav"}).json()["text"] == "read the second one"
@@ -99,11 +99,11 @@ def test_whisper_hears_when_the_model_cannot_and_when_asked_to(client, monkeypat
 
 
 def test_a_chat_app_voice_message_is_heard_as_the_person(monkeypatch):
-    from aurora import im
+    from pippin import im
     seen = []
 
     async def transcribe(data, suffix=".wav", **kw):
-        from aurora.auth.guard import current_user
+        from pippin.auth.guard import current_user
         seen.append(current_user().user_id)
         return "读第二篇"
     monkeypatch.setattr(voice, "transcribe", transcribe)

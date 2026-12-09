@@ -27,7 +27,7 @@ def test_fork_after_planning_with_something_done_differently(client):  # noqa: F
     phases = [e["data"]["phase"] for e in exp["events"] if e["event_type"] == "phase_started"]
     assert "ideation" not in phases and "planning" not in phases and phases[0] in ("preflight", "research")
     assert "campaign_started" in types
-    from aurora.api.routes.campaigns import _get_run
+    from pippin.api.routes.campaigns import _get_run
     run = _get_run(cid, new)
     fork = json.loads((run.campaign_dir / "fork.json").read_text())
     assert fork["run_id"] == eid and fork["guidance"] == "Use 3x3 cells only."
@@ -37,7 +37,7 @@ def test_fork_after_planning_with_something_done_differently(client):  # noqa: F
 
 
 def test_a_fork_takes_another_idea(client, monkeypatch):  # noqa: F811
-    from aurora.core.engine import ResearchEngine
+    from pippin.core.engine import ResearchEngine
     seen = []
 
     async def adopt(self, text, rerun=None):

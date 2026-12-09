@@ -2,8 +2,8 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "aurora-console",
-      "runtimeExecutable": ".venv/bin/aurora",
+      "name": "pippin-console",
+      "runtimeExecutable": ".venv/bin/pippin",
       "runtimeArgs": [
         "serve",
         "--port",
@@ -12,8 +12,8 @@
       "port": 8002
     },
     {
-      "name": "aurora-backend",
-      "runtimeExecutable": ".venv/bin/aurora",
+      "name": "pippin-backend",
+      "runtimeExecutable": ".venv/bin/pippin",
       "runtimeArgs": [
         "serve",
         "--port",
@@ -22,7 +22,7 @@
       "port": 8000
     },
     {
-      "name": "aurora-frontend",
+      "name": "pippin-frontend",
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "--prefix",

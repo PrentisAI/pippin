@@ -9,8 +9,8 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.notebook import entry as nb_entry
-from aurora.notebook.store import nb_store
+from pippin.notebook import entry as nb_entry
+from pippin.notebook.store import nb_store
 
 
 def _run(tmp_path, *, expected=True):
@@ -52,7 +52,7 @@ def test_a_run_page_is_written_from_the_run(tmp_path):
 
 async def test_expected_is_set_against_actual(tmp_path):
     e = nb_entry.entry(_run(tmp_path))
-    from aurora.review import llm
+    from pippin.review import llm
     seen = {}
 
     async def ask(access, task, body, **kw):
@@ -71,9 +71,9 @@ async def test_expected_is_set_against_actual(tmp_path):
 
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
-    from aurora.api.app import create_app
-    from aurora.api.routes import memory, run_results
-    from aurora.memory import ingest
+    from pippin.api.app import create_app
+    from pippin.api.routes import memory, run_results
+    from pippin.memory import ingest
     run = _run(tmp_path)
     monkeypatch.setattr(run_results, "_run", lambda cid, rid: run)
     monkeypatch.setattr(memory, "_access", lambda: (SimpleNamespace(), {"memory": "m"}))
@@ -135,7 +135,7 @@ def test_notes_are_written_and_kept(client):
 
 
 def test_the_records_list_every_run_in_short_without_judging(client, monkeypatch):
-    from aurora.api.routes import campaigns
+    from pippin.api.routes import campaigns
     calls = []
 
     async def judge(access, models, e):

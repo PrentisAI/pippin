@@ -13,7 +13,7 @@ export function ProjectUpdates() {
   const head = (n ? `${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you.` : 'Nothing needs you.')
     + (r ? ` ${r === 1 ? 'One run is' : `${r} runs are`} working.` : '')
   const groups = changesByProject(w)
-  const done = () => { w.reload(); window.dispatchEvent(new Event('aurora:needs-changed')) }
+  const done = () => { w.reload(); window.dispatchEvent(new Event('pippin:needs-changed')) }
   return (
     <div className="fp">
       <div className="fp-page">

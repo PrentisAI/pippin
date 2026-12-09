@@ -59,9 +59,9 @@ In the web console's *Skills* panel (*+ New* starts from the template), with the
 CLI:
 
 ```bash
-aurora skills add dft-convergence @dft-convergence.md --description "Our DFT convergence protocol"
-aurora skills list
-aurora skills remove dft-convergence
+pippin skills add dft-convergence @dft-convergence.md --description "Our DFT convergence protocol"
+pippin skills list
+pippin skills remove dft-convergence
 ```
 
 or as files, listing the directories in the config:

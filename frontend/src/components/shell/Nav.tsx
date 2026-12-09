@@ -89,12 +89,12 @@ export function useNavCounts(): NavCounts {
     }
     waits(); rest()
     const id = window.setInterval(waits, 60000)
-    window.addEventListener('aurora:needs-changed', waits)
-    window.addEventListener('aurora:knowledge-changed', rest)
+    window.addEventListener('pippin:needs-changed', waits)
+    window.addEventListener('pippin:knowledge-changed', rest)
     return () => {
       live = false; window.clearInterval(id)
-      window.removeEventListener('aurora:needs-changed', waits)
-      window.removeEventListener('aurora:knowledge-changed', rest)
+      window.removeEventListener('pippin:needs-changed', waits)
+      window.removeEventListener('pippin:knowledge-changed', rest)
     }
   }, [])
   return c

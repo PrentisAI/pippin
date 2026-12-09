@@ -1,6 +1,6 @@
 # Simulation environment for the Cu-Zn case study: Quantum ESPRESSO, ASE,
 # pymatgen and two machine-learned interatomic potentials (MACE, CHGNet).
-#   docker build -t aurora-materials:latest examples/cu_zn_segregation
+#   docker build -t pippin-materials:latest examples/cu_zn_segregation
 FROM mambaorg/micromamba:1.5.10
 
 RUN micromamba install -y -n base -c conda-forge \

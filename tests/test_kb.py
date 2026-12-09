@@ -6,10 +6,10 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.auth.writes import set_levels
-from aurora.literature import kb, pages
-from aurora.literature.annotations import annotations
-from aurora.memory import vault
+from pippin.auth.writes import set_levels
+from pippin.literature import kb, pages
+from pippin.literature.annotations import annotations
+from pippin.memory import vault
 from tests.test_pages import HTML
 
 
@@ -18,7 +18,7 @@ def client(monkeypatch):
     async def fetch_html(url):
         return (HTML, url) if "example.org" in url else ("", url)
     monkeypatch.setattr(pages, "fetch_html", fetch_html)
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     return TestClient(create_app())
 
 

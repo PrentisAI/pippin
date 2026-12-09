@@ -9,9 +9,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from aurora.core import docker_backend
-from aurora.core.docker_backend import DockerBackend
-from aurora.llm.agent_loops import ClaudeCodeLoop
+from pippin.core import docker_backend
+from pippin.core.docker_backend import DockerBackend
+from pippin.llm.agent_loops import ClaudeCodeLoop
 
 
 @pytest.fixture()
@@ -35,10 +35,10 @@ def proxy(monkeypatch):
 
     up = ThreadingHTTPServer(("127.0.0.1", 0), Upstream)
     threading.Thread(target=up.serve_forever, daemon=True).start()
-    monkeypatch.setenv("AURORA_UPSTREAM", f"http://127.0.0.1:{up.server_address[1]}/api")
-    monkeypatch.setenv("AURORA_KEY", "sk-real")
-    monkeypatch.setenv("AURORA_TOKEN", "tok123")
-    from aurora.core import key_proxy
+    monkeypatch.setenv("PIPPIN_UPSTREAM", f"http://127.0.0.1:{up.server_address[1]}/api")
+    monkeypatch.setenv("PIPPIN_KEY", "sk-real")
+    monkeypatch.setenv("PIPPIN_TOKEN", "tok123")
+    from pippin.core import key_proxy
     importlib.reload(key_proxy)
     px = ThreadingHTTPServer(("127.0.0.1", 0), key_proxy.Handler)
     threading.Thread(target=px.serve_forever, daemon=True).start()
@@ -86,7 +86,7 @@ async def test_backend_keeps_the_key_out_of_the_campaign_container(monkeypatch, 
     assert "--internal" in net
     agent_run = [c for c in calls if c[:3] == ("docker", "run", "-d")][-1]
     assert agent_run[agent_run.index("--network") + 1] == net[-1]               # no internet: the proxy only
-    assert "/usr/bin/claude:/aurora/bin/claude:ro" in agent_run
+    assert "/usr/bin/claude:/pippin/bin/claude:ro" in agent_run
     assert f"{tmp_path.resolve()}:{tmp_path.resolve()}:ro" in agent_run
     assert not any(c[:4] == ("docker", "network", "connect", "bridge") for c in calls)
     assert backend.agent_env["ANTHROPIC_AUTH_TOKEN"] and backend.agent_env["ANTHROPIC_API_KEY"] == ""
@@ -104,7 +104,7 @@ async def test_loop_starts_claude_in_the_container(monkeypatch, tmp_path):
     monkeypatch.setattr(asyncio, "create_subprocess_exec", fake_exec)
     loop = ClaudeCodeLoop(model="m", api_key="sk-real", base_url="https://openrouter.ai/api", cwd=str(tmp_path),
                           docker_container="c1", container_agent={"container": "c1", "ANTHROPIC_AUTH_TOKEN": "tok",
-                                                                  "HOME": "/aurora/home"})
+                                                                  "HOME": "/pippin/home"})
     with pytest.raises(RuntimeError):
         await loop.run("sys", "task")
     cmd = captured["cmd"]

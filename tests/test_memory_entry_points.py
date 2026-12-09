@@ -6,10 +6,10 @@ import time
 
 import pytest
 
-from aurora.literature.library import library
-from aurora.literature.records import Paper
-from aurora.memory import alerts, surface, voice
-from aurora.memory.store import mem_store
+from pippin.literature.library import library
+from pippin.literature.records import Paper
+from pippin.memory import alerts, surface, voice
+from pippin.memory.store import mem_store
 from tests.test_brainstorm import _reply
 from tests.test_memory import COLLAPSE, EN, ZH, FakeModel, save
 from tests.test_memory import client as client  # noqa: F401  (the fixture)
@@ -56,8 +56,8 @@ class EntryModel(FakeModel):
 
 @pytest.fixture()
 def model(monkeypatch):
-    from aurora.brainstorm import agents as ag
-    from aurora.review import llm
+    from pippin.brainstorm import agents as ag
+    from pippin.review import llm
     fake = EntryModel()
     monkeypatch.setattr(ag, "client_factory", lambda access: fake)
     monkeypatch.setattr(llm, "client_factory", lambda access: fake)
@@ -136,8 +136,8 @@ def test_citations_come_from_your_library_with_the_passage_that_backs_them(clien
 
 
 def test_the_reference_check_reports_retractions_miscitations_and_undefined_keys(client, monkeypatch):
-    from aurora.literature import check as check_mod
-    from aurora.memory import audit
+    from pippin.literature import check as check_mod
+    from pippin.memory import audit
 
     p = _paper(abstract="Sparse attention gives a 1.2x speedup at long context.")
 
@@ -209,7 +209,7 @@ def test_the_plugin_sends_notes_and_a_unit_copies_as_markdown(client):
     s = _wait(r["source_id"])
     uid = s["result"]["units"][0]
     md = client.get(f"/api/memory/units/{uid}/markdown").json()["markdown"]
-    assert md.startswith("## ") and "> " in md and f"aurora:{uid}" in md
+    assert md.startswith("## ") and "> " in md and f"pippin:{uid}" in md
     assert client.request("DELETE", "/api/memory/notes?vault_name=V&path=a.md").json() == {"removed": True}
 
 
@@ -248,7 +248,7 @@ def test_voice_answers_short_aloud_and_in_full_with_sources_on_the_panel(client)
     assert t["items"] and t["items"][0]["sources"][0]["quote"]
 
 
-def test_voice_notes_stay_in_aurora_unless_zotero_notes_are_allowed_and_the_digest_is_numbered(client):
+def test_voice_notes_stay_in_pippin_unless_zotero_notes_are_allowed_and_the_digest_is_numbered(client):
     t = client.post("/api/memory/voice", json={"text": "note that batch size matters"}).json()
     assert t["intent"] == "note" and t["undo_id"]
     s = mem_store.sources("local", 5)[0]
@@ -265,7 +265,7 @@ def test_voice_notes_stay_in_aurora_unless_zotero_notes_are_allowed_and_the_dige
 
 
 def test_audio_needs_a_recogniser(client, monkeypatch):
-    monkeypatch.delenv("AURORA_WHISPER", raising=False)
+    monkeypatch.delenv("PIPPIN_WHISPER", raising=False)
     client.put("/api/settings", json={"changes": {"voice.hearing": "local"}})
     r = client.post("/api/memory/voice", json={"audio": "UklGRg=="})
-    assert r.status_code == 400 and "AURORA_WHISPER" in r.json()["detail"]
+    assert r.status_code == 400 and "PIPPIN_WHISPER" in r.json()["detail"]

@@ -1,8 +1,8 @@
 {
-  "name": "aurora-desktop",
+  "name": "pippin-desktop",
   "private": true,
   "version": "0.1.0",
-  "description": "AURORA on the macOS desktop: the orb, the memory panel, what you are doing as context.",
+  "description": "Pippin on the macOS desktop: the orb, the memory panel, what you are doing as context.",
   "scripts": {
     "icons": "tauri icon src-tauri/icons/icon.png",
     "dev": "tauri dev",

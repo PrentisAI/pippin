@@ -15,7 +15,7 @@ function when(t: number): string {
   return days < 1 ? 'today' : days < 2 ? 'yesterday' : days < 7 ? d.toLocaleDateString('en-GB', { weekday: 'long' }) : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 }
 const openChat = (detail: { chat: string | null; fresh?: boolean; project?: string }) =>
-  window.dispatchEvent(new CustomEvent('aurora:open-chat', { detail }))
+  window.dispatchEvent(new CustomEvent('pippin:open-chat', { detail }))
 
 export function ProjectThinking({ campaignId, name, onNewRun, readOnly = false }: { campaignId: string; name: string; onNewRun: () => void
   /** An example: nothing can be linked to it. */
@@ -58,7 +58,7 @@ export function ProjectThinking({ campaignId, name, onNewRun, readOnly = false }
         <div className="pj-card">
           <p>Think it through with the Mentor, the Skeptic, Methods and the Librarian. Ideas are kept as arguments, with evidence for and against, and one can be turned into a run.</p>
           <div className="pj-btns">
-            <button className="pj-btn" type="button" onClick={() => window.dispatchEvent(new CustomEvent('aurora:open-brainstorm', { detail: campaignId }))}>Open the brainstorm</button>
+            <button className="pj-btn" type="button" onClick={() => window.dispatchEvent(new CustomEvent('pippin:open-brainstorm', { detail: campaignId }))}>Open the brainstorm</button>
             {!readOnly && <button className="pj-btn primary" type="button" onClick={onNewRun}>Plan a run</button>}
           </div>
         </div>
@@ -86,7 +86,7 @@ export function ProjectNotes({ campaignId, onOpenRun }: { campaignId: string; on
       <NotesList data={data} records={records} clips={clips} project={campaignId} onNew={newNote}
         onRun={(cid, rid) => openNotebook({ kind: 'run', cid, rid })} onOpenRun={(_, rid) => onOpenRun(rid)}
         onNote={(id) => openNotebook({ kind: 'note', id })} onClips={() => openNotebook({ kind: 'clips' })}
-        onSaved={() => window.dispatchEvent(new CustomEvent('aurora:open-page', { detail: 'memory' }))} />
+        onSaved={() => window.dispatchEvent(new CustomEvent('pippin:open-page', { detail: 'memory' }))} />
     </div></div>
   )
 }

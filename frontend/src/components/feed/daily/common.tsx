@@ -12,11 +12,11 @@ import PippinMark from '../../PippinMark'
 export type FeedPage = 'brief' | 'feed' | 'feed-news' | 'feed-papers' | 'sources' | 'library' | 'memory'
 
 export function goPage(page: FeedPage | 'chat' | 'skills') {
-  window.dispatchEvent(new CustomEvent('aurora:open-page', { detail: page }))
+  window.dispatchEvent(new CustomEvent('pippin:open-page', { detail: page }))
 }
 /** A project (or one of its runs) in the console. */
 export function goProject(campaignId: string, runId?: string) {
-  window.dispatchEvent(new CustomEvent('aurora:open-run', { detail: { campaignId, runId } }))
+  window.dispatchEvent(new CustomEvent('pippin:open-run', { detail: { campaignId, runId } }))
 }
 /** A page of the feed asks Sources to open on a daily, with something said to Pip already in the box. */
 export function goSources(daily: 'news' | 'papers', say = '') {
@@ -85,7 +85,7 @@ export function useItemActions(setFeed: React.Dispatch<React.SetStateAction<Feed
         const cid = it.fits[0]?.campaign_id || it.campaign_id || ''
         const r = await api.feed.save(it.item_id, cid).catch((e) => { if (!cid) throw e; return api.feed.save(it.item_id, '') })
         patch(it.item_id, { saved: r.saved })
-        window.dispatchEvent(new Event('aurora:knowledge-changed'))
+        window.dispatchEvent(new Event('pippin:knowledge-changed'))
         toast({ text: r.saved.campaign_id ? `Saved to the Library and to ${r.saved.project}.` : 'Saved to the Library.',
           undo: async () => { await api.feed.unsave(it.item_id); patch(it.item_id, { saved: null }) } })
       }

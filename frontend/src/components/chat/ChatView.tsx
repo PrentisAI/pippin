@@ -16,9 +16,9 @@ function tipDone(): boolean { try { return localStorage.getItem(TIP_KEY) === '1'
 
 /** Tell the sidebar what is open, and that the list may have changed. */
 function announce(chat: string | null, side: string | null, map: boolean) {
-  window.dispatchEvent(new CustomEvent('aurora:chat-current', { detail: { chat, side: map ? null : side } }))
+  window.dispatchEvent(new CustomEvent('pippin:chat-current', { detail: { chat, side: map ? null : side } }))
 }
-const changed = () => window.dispatchEvent(new Event('aurora:chats-changed'))
+const changed = () => window.dispatchEvent(new Event('pippin:chats-changed'))
 
 function Body({ text }: { text: string }) {
   return <div className="cv-body">{text.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}</div>

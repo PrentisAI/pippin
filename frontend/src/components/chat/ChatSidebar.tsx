@@ -9,7 +9,7 @@ const FOLD_KEY = 'pip.chat.fold'
 
 /** Open a chat (and a side chat in it), or a new chat, on the Chat page. */
 function openChat(detail: { chat?: string | null; side?: string | null; fresh?: boolean }) {
-  window.dispatchEvent(new CustomEvent('aurora:open-chat', { detail }))
+  window.dispatchEvent(new CustomEvent('pippin:open-chat', { detail }))
 }
 
 type Side = ChatListing['sides'][number]
@@ -72,9 +72,9 @@ export function ChatSidebar({ active }: { active: boolean }) {
     const load = () => api.pipChat.list().then(setChats).catch(() => {})
     const now = (e: Event) => setCur((e as CustomEvent<{ chat: string | null; side: string | null }>).detail)
     load()
-    window.addEventListener('aurora:chats-changed', load)
-    window.addEventListener('aurora:chat-current', now)
-    return () => { window.removeEventListener('aurora:chats-changed', load); window.removeEventListener('aurora:chat-current', now) }
+    window.addEventListener('pippin:chats-changed', load)
+    window.addEventListener('pippin:chat-current', now)
+    return () => { window.removeEventListener('pippin:chats-changed', load); window.removeEventListener('pippin:chat-current', now) }
   }, [])
   const toggle = (id: string, open: boolean) => {
     const next = { ...fold, [id]: open }          // folded when it was open

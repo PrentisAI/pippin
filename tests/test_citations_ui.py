@@ -4,17 +4,17 @@ import asyncio
 
 from fastapi.testclient import TestClient
 
-from aurora.literature import indexes as indexes_mod
-from aurora.literature.check import parse_ref_tag
-from aurora.literature.library import library
-from aurora.literature.service import ProjectLiterature
-from aurora.models.roundtable import IdeaScore
+from pippin.literature import indexes as indexes_mod
+from pippin.literature.check import parse_ref_tag
+from pippin.literature.library import library
+from pippin.literature.service import ProjectLiterature
+from pippin.models.roundtable import IdeaScore
 from tests.test_literature import FakeIndexes
 
 
 def _client(monkeypatch):
     monkeypatch.setattr(indexes_mod, "_shared", FakeIndexes())
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     return TestClient(create_app())
 
 
@@ -42,10 +42,10 @@ def test_what_the_citations_in_a_text_point_to(monkeypatch):
 
 
 def test_screening_names_its_closest_prior_work(monkeypatch, tmp_path):
-    from aurora.config import AuroraConfig
-    from aurora.core.engine import ResearchEngine
+    from pippin.config import PippinConfig
+    from pippin.core.engine import ResearchEngine
     monkeypatch.setattr(indexes_mod, "_shared", FakeIndexes())
-    eng = ResearchEngine(AuroraConfig(objective="x", campaign_id="c", workspace={"root": str(tmp_path)},
+    eng = ResearchEngine(PippinConfig(objective="x", campaign_id="c", workspace={"root": str(tmp_path)},
                                       sandbox={"docker": False}))
     eng._setup()
     asyncio.run(eng.literature.search("methanol synthesis", by="Screening"))
@@ -61,7 +61,7 @@ def test_a_run_can_start_from_seed_papers(monkeypatch):
     c = _client(monkeypatch)
     cid = c.post("/api/campaigns/quick", json={"prompt": "Methanol"}).json()["campaign_id"]
     asyncio.run(ProjectLiterature(cid).search("methanol", by="Me"))
-    from aurora.api.routes.campaigns import _seed_block, _seed_keys
+    from pippin.api.routes.campaigns import _seed_block, _seed_keys
     assert _seed_keys(cid, ["[Behrens12]", "Nope11", "Behrens12"]) == ["Behrens12"]
     block = _seed_block(cid, ["Behrens12"])
     assert "## Seed papers" in block and "[Behrens12]" in block

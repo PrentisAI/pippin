@@ -18,14 +18,14 @@ def test_the_checklist_says_what_is_missing(client, monkeypatch):  # noqa: F811
 
 
 def test_the_server_key_from_the_console(client, monkeypatch, tmp_path):  # noqa: F811
-    from aurora.paths import aurora_home
+    from pippin.paths import pippin_home
     monkeypatch.setattr(httpx, "get", lambda url, headers, timeout: httpx.Response(
         401 if "bad" in headers["Authorization"] else 200, json={}))
     assert client.put("/api/setup/key", json={"key": "not-a-key"}).status_code == 400
     assert client.put("/api/setup/key", json={"key": "sk-or-v1-bad" + "x" * 30}).status_code == 400
     r = client.put("/api/setup/key", json={"key": "sk-or-v1-" + "a" * 40})
     assert r.status_code == 200 and next(c for c in r.json()["checks"] if c["key"] == "model_key")["ok"]
-    env = aurora_home() / ".env"
+    env = pippin_home() / ".env"
     assert env.read_text().strip() == "OPENROUTER_API_KEY=sk-or-v1-" + "a" * 40 and oct(env.stat().st_mode)[-3:] == "600"
     monkeypatch.delenv("OPENROUTER_API_KEY")
     assert os.environ.get("OPENROUTER_API_KEY") is None
@@ -59,7 +59,7 @@ def _fake_installs(monkeypatch, setup, code=None):
 
 
 def test_claude_code_is_installed_in_the_background(client, monkeypatch):  # noqa: F811
-    from aurora.api.routes import setup
+    from pippin.api.routes import setup
     ran = []
     monkeypatch.setattr(setup, "_run", lambda cmd, timeout=15: (ran.append(tuple(cmd)), (1, ""))[1])
     started = _fake_installs(monkeypatch, setup)
@@ -83,7 +83,7 @@ def test_claude_code_is_installed_in_the_background(client, monkeypatch):  # noq
 
 
 def test_an_install_from_before_a_restart_is_not_started_twice(client, monkeypatch):  # noqa: F811
-    from aurora.api.routes import setup
+    from pippin.api.routes import setup
     started = _fake_installs(monkeypatch, setup)
     monkeypatch.setattr(setup, "_run", lambda cmd, timeout=15: (0, "") if cmd[0] == "pgrep" else (1, ""))
     monkeypatch.setattr(setup.shutil, "which", lambda name: "/usr/bin/npm" if name == "npm" else None)
@@ -94,7 +94,7 @@ def test_an_install_from_before_a_restart_is_not_started_twice(client, monkeypat
 def test_docker_desktop_is_left_to_the_person(client, monkeypatch):  # noqa: F811
     import sys
 
-    from aurora.api.routes import setup
+    from pippin.api.routes import setup
     monkeypatch.setattr(sys, "platform", "darwin")
     monkeypatch.setattr(setup.os.path, "exists", lambda p: False)
     monkeypatch.setattr(setup, "_run", lambda cmd, timeout=15: (1, ""))
@@ -106,7 +106,7 @@ def test_docker_desktop_is_left_to_the_person(client, monkeypatch):  # noqa: F81
 def test_a_docker_desktop_installed_by_hand_is_linked(client, monkeypatch, tmp_path):  # noqa: F811
     import sys
 
-    from aurora.api.routes import setup
+    from pippin.api.routes import setup
     app_bin, brew_bin = tmp_path / "Docker.app" / "Contents" / "Resources" / "bin", tmp_path / "brew" / "bin"
     app_bin.mkdir(parents=True)
     brew_bin.mkdir(parents=True)
@@ -133,22 +133,22 @@ def test_a_docker_desktop_installed_by_hand_is_linked(client, monkeypatch, tmp_p
 def test_the_person_says_where_docker_is(client, monkeypatch, tmp_path):  # noqa: F811
     import os
 
-    from aurora.api.routes import setup
-    from aurora.paths import aurora_home
+    from pippin.api.routes import setup
+    from pippin.paths import pippin_home
     bin_dir = tmp_path / ".docker" / "bin"
     bin_dir.mkdir(parents=True)
     docker = bin_dir / "docker"
     docker.write_text("#!/bin/sh\necho 'Docker version 29.9.2, build x'\n")
     docker.chmod(0o755)
     monkeypatch.setenv("PATH", "/usr/bin:/bin")
-    monkeypatch.delenv("AURORA_DOCKER_DIR", raising=False)      # put back after the test
+    monkeypatch.delenv("PIPPIN_DOCKER_DIR", raising=False)      # put back after the test
     monkeypatch.setattr(setup, "_run", lambda cmd, timeout=15: (0, "Docker version 29.9.2") if cmd[-1] == "--version" else (1, ""))
     assert client.put("/api/setup/docker/path", json={"path": str(tmp_path / "nothing")}).status_code == 400
     # the directory or the command itself, as `which docker` prints it
     r = client.put("/api/setup/docker/path", json={"path": f" '{bin_dir}' "})
     assert r.status_code == 200, r.text
     assert os.environ["PATH"].split(os.pathsep)[0] == str(bin_dir)
-    assert f"AURORA_DOCKER_DIR={bin_dir}" in (aurora_home() / ".env").read_text()
+    assert f"PIPPIN_DOCKER_DIR={bin_dir}" in (pippin_home() / ".env").read_text()
     monkeypatch.setattr(setup, "_run", lambda cmd, timeout=15: (0, "not it"))
     assert client.put("/api/setup/docker/path", json={"path": str(docker)}).status_code == 400
 
@@ -156,10 +156,10 @@ def test_the_person_says_where_docker_is(client, monkeypatch, tmp_path):  # noqa
 def test_a_docker_directory_from_env_goes_on_path(tmp_path, monkeypatch):
     import os
 
-    from aurora.env import load_dotenv
+    from pippin.env import load_dotenv
     env = tmp_path / ".env"
-    env.write_text("AURORA_DOCKER_DIR=/opt/docker/bin\n")
-    monkeypatch.delenv("AURORA_DOCKER_DIR", raising=False)
+    env.write_text("PIPPIN_DOCKER_DIR=/opt/docker/bin\n")
+    monkeypatch.delenv("PIPPIN_DOCKER_DIR", raising=False)
     monkeypatch.setenv("PATH", "/usr/bin")
     load_dotenv(env)
     assert os.environ["PATH"].split(os.pathsep)[0] == "/opt/docker/bin"

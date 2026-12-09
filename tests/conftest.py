@@ -1,5 +1,12 @@
+import os
+import tempfile
+
 import httpx
 import pytest
+
+# Before anything imports pippin: a data folder of its own, so no test touches (or moves
+# an old ~/.aurora into) the real one; each test then gets its own (isolated_home)
+os.environ["PIPPIN_HOME"] = tempfile.mkdtemp(prefix="pippin-tests-")
 
 
 def _offline() -> httpx.AsyncClient:
@@ -10,31 +17,31 @@ def _offline() -> httpx.AsyncClient:
 
 @pytest.fixture(autouse=True)
 def isolated_home(tmp_path, monkeypatch):
-    """Every test gets its own AURORA_HOME and working directory, and no API keys."""
-    monkeypatch.setenv("AURORA_HOME", str(tmp_path / "aurora_home"))
+    """Every test gets its own PIPPIN_HOME and working directory, and no API keys."""
+    monkeypatch.setenv("PIPPIN_HOME", str(tmp_path / "pippin_home"))
     monkeypatch.chdir(tmp_path)
-    for key in ("OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "AURORA_SERVER_CONFIG"):
+    for key in ("OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "PIPPIN_SERVER_CONFIG"):
         monkeypatch.delenv(key, raising=False)
     # Agent Reach as if not installed, whatever this machine has; its tests bring a fake one
-    monkeypatch.setenv("AURORA_AGENT_REACH", str(tmp_path / "no-agent-reach"))
+    monkeypatch.setenv("PIPPIN_AGENT_REACH", str(tmp_path / "no-agent-reach"))
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
     # no network in tests: model IDs are not checked against OpenRouter unless a test says so
-    from aurora.core import requirements
+    from pippin.core import requirements
     monkeypatch.setattr(requirements, "available_models", lambda *a, **k: None)
-    from aurora.api.routes import campaigns, skills
-    from aurora.auth.store import auth_store
-    from aurora.auth.writes import write_log
-    from aurora.brainstorm.store import bs_store
-    from aurora.feed import sources as feed_sources
-    from aurora.feed.store import feed_store
-    from aurora.literature import indexes
-    from aurora.literature.annotations import annotations
-    from aurora.literature.library import library
-    from aurora.literature.zotero import zotero_store
-    from aurora.memory.store import mem_store
-    from aurora.figures import figures
-    from aurora.notebook.store import nb_store
-    from aurora.review.store import review_store
+    from pippin.api.routes import campaigns, skills
+    from pippin.auth.store import auth_store
+    from pippin.auth.writes import write_log
+    from pippin.brainstorm.store import bs_store
+    from pippin.feed import sources as feed_sources
+    from pippin.feed.store import feed_store
+    from pippin.literature import indexes
+    from pippin.literature.annotations import annotations
+    from pippin.literature.library import library
+    from pippin.literature.zotero import zotero_store
+    from pippin.memory.store import mem_store
+    from pippin.figures import figures
+    from pippin.notebook.store import nb_store
+    from pippin.review.store import review_store
     bs_store.reset()
     feed_store.reset()
     auth_store.reset()
@@ -45,7 +52,7 @@ def isolated_home(tmp_path, monkeypatch):
     write_log.reset()
     mem_store.reset()
     nb_store.reset()
-    from aurora.memory import onpage
+    from pippin.memory import onpage
     onpage.reset()
     figures.reset()
     indexes.clear_cache()
@@ -74,5 +81,5 @@ def isolated_home(tmp_path, monkeypatch):
 @pytest.fixture(autouse=True)
 def no_conductor(monkeypatch):
     """No agent joins a brainstorm unasked, unless a test turns the conductor on (its own tests do)."""
-    from aurora.brainstorm import conductor
+    from pippin.brainstorm import conductor
     monkeypatch.setattr(conductor, "ENABLED", False)

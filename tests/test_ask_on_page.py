@@ -4,10 +4,10 @@ pages too) with the selection; a paper's page is read from its PDF; an answer ca
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.literature.annotations import annotations
-from aurora.literature.library import library
-from aurora.literature.records import Paper
-from aurora.memory import assistant, onpage
+from pippin.literature.annotations import annotations
+from pippin.literature.library import library
+from pippin.literature.records import Paper
+from pippin.memory import assistant, onpage
 from test_assistant import ACCESS, Scripted
 
 URL = "https://example.org/posts/agents/"
@@ -18,7 +18,7 @@ TEXT = f"{FILLER}\n\n{REFLECT}\n\n{FILLER}"
 
 @pytest.fixture()
 def model(monkeypatch):
-    from aurora.human.frontdesk import FrontDeskAgent
+    from pippin.human.frontdesk import FrontDeskAgent
     holder = {}
     monkeypatch.setattr(FrontDeskAgent, "_get_client", lambda self: holder["m"])
     assistant._agents.clear()
@@ -27,8 +27,8 @@ def model(monkeypatch):
 
 @pytest.fixture()
 def client(monkeypatch, model):
-    from aurora.api.app import create_app
-    from aurora.api.routes import assistant as route
+    from pippin.api.app import create_app
+    from pippin.api.routes import assistant as route
     monkeypatch.setattr(route, "_access", lambda: (ACCESS, None, {}))
     with TestClient(create_app()) as c:
         yield c
@@ -74,8 +74,8 @@ def test_without_a_selection_the_note_hangs_on_the_passage_the_answer_drew_on(cl
 
 
 def test_a_papers_page_is_read_from_its_pdf_and_opened_in_pippin(client, model, monkeypatch):
-    from aurora.api.routes import reader
-    from aurora.memory import relate
+    from pippin.api.routes import reader
+    from pippin.memory import relate
     stored = library.upsert_paper(Paper(title="Reflexion", authors=["Noah Shinn"], year=2023, arxiv_id="2303.11366"))
 
     async def paper(url):

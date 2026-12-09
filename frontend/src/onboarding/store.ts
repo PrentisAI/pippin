@@ -37,12 +37,12 @@ export type TourChapter = 'run' | 'app' | 'start'
 
 /** Start a chapter of the guided tour (the Tour component listens). */
 export function startTour(chapter: TourChapter) {
-  window.dispatchEvent(new CustomEvent('aurora:tour', { detail: chapter }))
+  window.dispatchEvent(new CustomEvent('pippin:tour', { detail: chapter }))
 }
 
 /** Open a page of the documentation in the console. */
 export function openDoc(path: string) {
-  window.dispatchEvent(new CustomEvent('aurora:open-doc', { detail: path }))
+  window.dispatchEvent(new CustomEvent('pippin:open-doc', { detail: path }))
 }
 
 let traced = false

@@ -85,7 +85,7 @@ it is connected you are taken back to where you were.
 
 ## Adding a connector
 
-A connector is one entry in `aurora/connectors.py` (`REGISTRY`), plus one entry in `PANELS` in
+A connector is one entry in `pippin/connectors.py` (`REGISTRY`), plus one entry in `PANELS` in
 `frontend/src/components/connectors/ConnectorsPage.tsx`:
 
 - The `REGISTRY` entry gives the group, name, what it does, *Used by*, a function that says its state, and the

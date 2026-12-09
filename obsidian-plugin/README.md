@@ -21,7 +21,7 @@ Writing into the vault happens only as far as you allowed it in Pippin (account 
 
 ## Install
 
-No build step: copy this folder into your vault as `.obsidian/plugins/aurora-memory/` (the files `manifest.json`,
+No build step: copy this folder into your vault as `.obsidian/plugins/pippin-memory/` (the files `manifest.json`,
 `main.js`, `styles.css`), then **Settings → Community plugins → Pippin** (turn off restricted mode if needed). In
 the plugin's settings, set the console's address and, when the console has accounts, a token (console → Notebook →
 How things come in on their own → Make a token).

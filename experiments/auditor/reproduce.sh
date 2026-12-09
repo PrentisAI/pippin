@@ -6,7 +6,7 @@
 #                                          (~$12 auditor + ~$4 judge, ~10 min at concurrency 8;
 #                                           needs OPENROUTER_API_KEY, Docker, Claude Code)
 #
-# Data: $AURORA_EXPERIMENTS_DATA or experiments/data (python scripts/download_data.py).
+# Data: $PIPPIN_EXPERIMENTS_DATA or experiments/data (python scripts/download_data.py).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -15,7 +15,7 @@ case "${1:-offline}" in
     python -m auditor.summarize
     ;;
   rerun)
-    image=aurora-auditor-sandbox:py311-sci
+    image=pippin-auditor-sandbox:py311-sci
     docker image inspect "$image" >/dev/null 2>&1 || docker build -t "$image" auditor
     out=runs/auditor/test_sonnet
     python -m auditor.run_auditor --model anthropic/claude-sonnet-5.5 --image "$image" --concurrency 8 --out-dir "$out"

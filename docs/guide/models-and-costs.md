@@ -39,7 +39,7 @@ chair from yet another one.
 To use another OpenRouter-compatible endpoint, set `api_base_url` and
 `api_key`. To call a provider directly for the ideation seats or the chair (for
 example `claude-...` model IDs with an Anthropic key), install the extra
-(`pip install "aurora-research[anthropic]"`) and add it under `providers`.
+(`pip install "pippin-research[anthropic]"`) and add it under `providers`.
 
 ## What a campaign costs
 

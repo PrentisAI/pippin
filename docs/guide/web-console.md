@@ -1,7 +1,7 @@
 # Web console
 
 ```bash
-aurora serve              # then open http://localhost:8000
+pippin serve              # then open http://localhost:8000
 ```
 
 ![The web console: the report of the bundled Citi Bike example run](../assets/console-report.png)
@@ -27,7 +27,7 @@ skill that the search finds. ↑ ↓ choose, Esc closes. An answer opens in the 
 **The start page is a conversation.** *Hi, I'm Pippin. What would you like to do?* — start your own experiment,
 work out the question first (with the Mentor), or see how it works (a finished run with the tour, or a scripted run
 to watch). It then sets this machine up for what you chose, one thing at a time and only what that needs: the model
-key (pasted there, checked with OpenRouter and saved in `AURORA_HOME/.env`, readable only by the console's user),
+key (pasted there, checked with OpenRouter and saved in `PIPPIN_HOME/.env`, readable only by the console's user),
 Claude Code (installed for you in the background) and Docker (the one thing you install yourself, since its
 installer asks for your password; the page notices when it runs, or takes the path of its `docker` command). Once a
 key is there, what you type is read by a model, so *no idea yet* brings the Mentor and examples rather than being
@@ -251,10 +251,10 @@ You can also say it in the chat:
 
 Everything not set on the proposal card comes from *Settings*, and what Settings
 leaves alone from the server's base config. Settings are kept in
-`AURORA_HOME/console_settings.yaml`; the base config file is not changed:
+`PIPPIN_HOME/console_settings.yaml`; the base config file is not changed:
 
 ```bash
-aurora serve --config base.yaml
+pippin serve --config base.yaml
 ```
 
 ```yaml

@@ -4,8 +4,8 @@
   // After the extension is reloaded or updated, a script left in an open page has lost it: it stops quietly and the
   // new one (injected by the background) takes over.
   const alive = () => { try { return !!chrome.runtime.id } catch { return false } }
-  if (window.__auroraContent && window.__auroraContent()) return
-  window.__auroraContent = alive
+  if (window.__pippinContent && window.__pippinContent()) return
+  window.__pippinContent = alive
   const send = (m) => { if (!alive()) return; try { chrome.runtime.sendMessage(m).catch(() => {}) } catch { /* reloaded */ } }
 
   const mainText = () => {
@@ -15,7 +15,7 @@
   const selection = () => String(window.getSelection ? window.getSelection() : '').trim().slice(0, 4000)
 
   chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
-    if (msg.type === 'aurora:page') {
+    if (msg.type === 'pippin:page') {
       reply({ url: location.href, title: document.title, text: mainText(), selection: selection() })
     }
     return false
@@ -26,7 +26,7 @@
     if (document.visibilityState !== 'visible') return
     clearTimeout(timer)
     timer = setTimeout(() => {
-      send({ type: 'aurora:context', url: location.href, title: document.title,
+      send({ type: 'pippin:context', url: location.href, title: document.title,
         selection: selection(), text: mainText().slice(0, 6000) })
     }, 1200)
   }
@@ -39,7 +39,7 @@
   let told = null
   document.addEventListener('selectionchange', () => {
     clearTimeout(told)
-    told = setTimeout(() => send({ type: 'aurora:selection' }), 400)
+    told = setTimeout(() => send({ type: 'pippin:selection' }), 400)
   })
 
   // "Ask Pippin" beside words you select (not in fields you type in; off in the options or on excluded sites)
@@ -59,7 +59,7 @@
       <button type="button" title="Ask Pippin about the selected words (Alt+Shift+A opens the panel)">Ask Pippin</button>`
     const b = root.querySelector('button')
     b.addEventListener('mousedown', (e) => e.preventDefault())     // keep the selection
-    b.addEventListener('click', () => { hide(); send({ type: 'aurora:ask-selection' }) })
+    b.addEventListener('click', () => { hide(); send({ type: 'pippin:ask-selection' }) })
     document.documentElement.appendChild(host)
     return host
   }

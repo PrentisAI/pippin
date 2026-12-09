@@ -7,8 +7,8 @@
   "icons": { "48": "icons/48.png" },
   "applications": {
     "zotero": {
-      "id": "aurora@prentis.ai",
-      "update_url": "https://raw.githubusercontent.com/prentisai/aurora/main/zotero-plugin/updates.json",
+      "id": "pippin@prentis.ai",
+      "update_url": "https://raw.githubusercontent.com/PrentisAI/pippin/main/zotero-plugin/updates.json",
       "strict_min_version": "6.999",
       "strict_max_version": "7.*"
     }

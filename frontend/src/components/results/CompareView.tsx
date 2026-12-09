@@ -113,7 +113,7 @@ export function CompareView({ campaignId, onOpenRun }: { campaignId: string; onO
           </table>
         </div>
       )}
-      {!data.results.length && runs.length > 1 && <div className="team-note">None of these runs recorded results with <code>aurora results</code>, so there is nothing to line up by name yet.</div>}
+      {!data.results.length && runs.length > 1 && <div className="team-note">None of these runs recorded results with <code>pippin results</code>, so there is nothing to line up by name yet.</div>}
     </div>
   )
 }

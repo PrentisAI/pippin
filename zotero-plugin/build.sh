@@ -3,8 +3,8 @@
 # Plugin From File…
 set -euo pipefail
 cd "$(dirname "$0")"
-out=../dist/aurora-zotero.xpi
+out=../dist/pippin-zotero.xpi
 mkdir -p ../dist
 rm -f "$out"
-zip -qr "$out" manifest.json bootstrap.js aurora.js prefs.js prefs.xhtml icons locale
+zip -qr "$out" manifest.json bootstrap.js pippin.js prefs.js prefs.xhtml icons locale
 echo "$out"

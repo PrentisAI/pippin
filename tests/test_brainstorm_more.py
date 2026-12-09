@@ -7,14 +7,14 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.brainstorm import agents as ag
-from aurora.brainstorm import background as bg
-from aurora.brainstorm.live import LiveMeeting
-from aurora.brainstorm.store import bs_store
-from aurora.literature import indexes as indexes_mod
-from aurora.literature.bibtex import parse_ris
-from aurora.literature.library import library
-from aurora.literature.records import Paper
+from pippin.brainstorm import agents as ag
+from pippin.brainstorm import background as bg
+from pippin.brainstorm.live import LiveMeeting
+from pippin.brainstorm.store import bs_store
+from pippin.literature import indexes as indexes_mod
+from pippin.literature.bibtex import parse_ris
+from pippin.literature.library import library
+from pippin.literature.records import Paper
 from tests.test_brainstorm import FakeModel, _reply, wait
 from tests.test_literature import BEHRENS, KULD, VASWANI, FakeIndexes
 
@@ -30,7 +30,7 @@ def model(monkeypatch):
 
 @pytest.fixture()
 def client(model):
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     return TestClient(create_app())
 
 
@@ -116,7 +116,7 @@ async def test_whats_new_and_the_agents_own_work(client, model, monkeypatch):
              "cards": [idea["card_id"]], "paper_key": "Behrens12", "rel": "supports"},
             {"by": "Methods", "kind": "combine", "short": "made-up", "act": "x", "cards": ["c_nope"]}]}))
     model.chat.completions.create = suggest_create
-    from aurora.api.routes import brainstorm as routes
+    from pippin.api.routes import brainstorm as routes
     n = await bg.suggest(cid, "local", cards, [], routes._literature(cid, cid), ag.ModelAccess("k", "u", "m"))
     assert n == 1
     space = client.get(f"/api/brainstorm/spaces/{cid}").json()
@@ -158,13 +158,13 @@ async def test_a_live_round_table_in_the_brainstorm(client, model):
     assert seat["text"] == "Zn at steps is the site." and not seat["pending"] and seat["steps"] == ["m/a"]
     # the researcher speaks: the meeting hears it before the next turn (only while it meets)
     assert client.post(f"/api/brainstorm/chats/{chat['chat_id']}/messages", json={"text": "Consider weather."}).status_code == 409
-    from aurora.agents.roundtable.roundtable import Roundtable
-    from aurora.config import AuroraConfig
-    from aurora.core.engine import ResearchEngine
-    cfg = AuroraConfig(objective="x", campaign_id="run1", ideation={"live": True})
+    from pippin.agents.roundtable.roundtable import Roundtable
+    from pippin.config import PippinConfig
+    from pippin.core.engine import ResearchEngine
+    cfg = PippinConfig(objective="x", campaign_id="run1", ideation={"live": True})
     engine = ResearchEngine(cfg)
     engine._roundtable = Roundtable(cfg, router=None)
-    from aurora.api.routes.campaigns import ExperimentRunState, _ensure_campaign
+    from pippin.api.routes.campaigns import ExperimentRunState, _ensure_campaign
     run = ExperimentRunState("run1", cid, "Run 1", "", "supervised")
     run.engine = engine
     _ensure_campaign(cid).experiments["run1"] = run
@@ -174,7 +174,7 @@ async def test_a_live_round_table_in_the_brainstorm(client, model):
 
 
 def test_remark_tags_as_models_write_them():
-    from aurora.brainstorm.live import _TAG
+    from pippin.brainstorm.live import _TAG
     assert [(_TAG.match(t).group(1).upper(), _TAG.match(t).group(2)) for t in
             ["**[CONCERN]** It may not hold.", "- [QUESTION]: Why?", "[BUILD-ON] Add a control."]] == [
         ("CONCERN", "It may not hold."), ("QUESTION", "Why?"), ("BUILD-ON", "Add a control.")]
@@ -186,7 +186,7 @@ def test_promote_with_the_live_round_table(client, model):
     client.post(f"/api/brainstorm/cards/{idea['card_id']}/promote", json={"ideation": "brainstorm"})
     prop = [m for m in client.get(f"/api/campaigns/{cid}/chat/history").json() if m.get("proposal")][0]["proposal"]
     assert prop["params"]["ideation_live"] is True and prop["skip_phases"] == []
-    from aurora.api.routes.campaigns import StartExperimentRequest, _ensure_campaign, _experiment_config
+    from pippin.api.routes.campaigns import StartExperimentRequest, _ensure_campaign, _experiment_config
     cfg = _experiment_config(_ensure_campaign(cid), "r9", StartExperimentRequest(instruction="x", ideation_live=True))
     assert cfg.ideation.live and cfg.ideation.mode == "roundtable"
 
@@ -238,7 +238,7 @@ def test_ris_pasted_ids_the_projects_rule_and_newer_versions(client):
     # the project's own rule for papers the agents find
     assert client.get(L).json()["rule"] == "cited"
     assert client.put(L + "/rule", json={"add_found": "all"}).json()["rule"] == "all"
-    from aurora.api.routes.campaigns import StartExperimentRequest, _ensure_campaign, _experiment_config
+    from pippin.api.routes.campaigns import StartExperimentRequest, _ensure_campaign, _experiment_config
     assert _experiment_config(_ensure_campaign(cid), "r1", StartExperimentRequest(instruction="x")).literature.add_found == "all"
     # v1 was cited; arXiv has v7
     library.upsert_paper(Paper.from_dict({**VASWANI.to_dict(), "arxiv_version": 7, "arxiv_comment": "v7: typos fixed"}))

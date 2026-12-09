@@ -5,13 +5,13 @@
 Pippin needs Python 3.11 or newer.
 
 ```bash
-pip install -e .                     # from a clone (pip install aurora-research once it is on PyPI)
-aurora quickstart                    # check this machine, set the key, see the demo, open the console
+pip install -e .                     # from a clone (pip install pippin-research once it is on PyPI)
+pippin quickstart                    # check this machine, set the key, see the demo, open the console
 ```
 
-`aurora quickstart` walks through the next steps in the terminal: it checks
+`pippin quickstart` walks through the next steps in the terminal: it checks
 Python, Claude Code and Docker (and offers to pull the container image), asks for
-your OpenRouter key (checked with OpenRouter and saved in `~/.aurora/.env`,
+your OpenRouter key (checked with OpenRouter and saved in `~/.pippin/.env`,
 readable only by you), runs the offline demo, and starts the web console, whose
 start page takes it from there. Every question can be answered no; `-y` answers
 yes to all of them and `--no-serve` stops before the console.
@@ -19,10 +19,10 @@ yes to all of them and `--no-serve` stops before the console.
 To try only the pipeline first:
 
 ```bash
-aurora demo                          # offline run with scripted mock models
+pippin demo                          # offline run with scripted mock models
 ```
 
-`aurora demo` runs the whole pipeline in a few seconds without any API key,
+`pippin demo` runs the whole pipeline in a few seconds without any API key,
 Docker or Claude Code. It replays a small scripted materials study, so the
 content is canned — it shows what a campaign produces and where.
 
@@ -59,7 +59,7 @@ accounts, on the machine it runs on). Nothing is installed until you click. The 
 3. it runs `agent-reach setup`.
 
 The setup checklist (`GET /api/setup`) lists it as recommended, not required. It counts as there when
-`agent-reach version` prints its JSON. The log is in `~/.aurora/logs/install-agent-reach.log`.
+`agent-reach version` prints its JSON. The log is in `~/.pippin/logs/install-agent-reach.log`.
 
 Installing it changes three things on your machine:
 
@@ -74,10 +74,10 @@ To install it yourself instead, use the same three steps in a terminal, with the
 ## 3. Add your API key
 
 Create a `.env` file with your OpenRouter key, in the directory you run Pippin
-from or in `~/.aurora/`:
+from or in `~/.pippin/`:
 
 ```bash
-mkdir -p ~/.aurora && echo "OPENROUTER_API_KEY=sk-or-..." > ~/.aurora/.env
+mkdir -p ~/.pippin && echo "OPENROUTER_API_KEY=sk-or-..." > ~/.pippin/.env
 ```
 
 An exported environment variable works too and takes precedence.
@@ -85,15 +85,15 @@ An exported environment variable works too and takes precedence.
 ## 4. Check
 
 ```bash
-aurora doctor
+pippin doctor
 ```
 
 ```text
 Pippin 0.1.0, Python 3.12.4
   [ok] Claude Code CLI — 2.1.300 (Claude Code)
   [ok] Docker — /usr/bin/docker
-  [ok] .env file — /home/you/.aurora/.env
-  [..] data directory — /home/you/.aurora
+  [ok] .env file — /home/you/.pippin/.env
+  [..] data directory — /home/you/.pippin
   [ok] requirements of the default config
 ```
 
@@ -104,20 +104,20 @@ instructions, if something is missing.
 
 | What | Where |
 |---|---|
-| Campaigns started with `aurora run` | `./workspace/<campaign>/` (set `workspace.root`) |
-| Web console projects and experiments | `~/.aurora/projects/` |
-| Skill library | `~/.aurora/skills.db` |
-| Web console database and event logs | `~/.aurora/` |
+| Campaigns started with `pippin run` | `./workspace/<campaign>/` (set `workspace.root`) |
+| Web console projects and experiments | `~/.pippin/projects/` |
+| Skill library | `~/.pippin/skills.db` |
+| Web console database and event logs | `~/.pippin/` |
 
-Set `AURORA_HOME` to move `~/.aurora` elsewhere.
+Set `PIPPIN_HOME` to move `~/.pippin` elsewhere.
 
 ## Installing from source
 
 ```bash
-git clone https://github.com/prentisai/aurora && cd aurora
+git clone https://github.com/PrentisAI/pippin && cd pippin
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 cd frontend && npm ci && npm run build && cd ..   # the web console
-cp -r frontend/dist aurora/web
+cp -r frontend/dist pippin/web
 pytest
 ```

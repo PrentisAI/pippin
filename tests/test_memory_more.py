@@ -7,10 +7,10 @@ import time
 
 import pytest
 
-from aurora.literature.library import library
-from aurora.literature.records import Paper
-from aurora.memory import alerts, surface, voice
-from aurora.memory.store import mem_store
+from pippin.literature.library import library
+from pippin.literature.records import Paper
+from pippin.memory import alerts, surface, voice
+from pippin.memory.store import mem_store
 from tests.test_brainstorm import _reply
 from tests.test_memory import EN, ZH, save
 from tests.test_memory import client as client  # noqa: F401  (the fixture)
@@ -42,8 +42,8 @@ class MoreModel(EntryModel):
 
 @pytest.fixture()
 def model(monkeypatch):
-    from aurora.brainstorm import agents as ag
-    from aurora.review import llm
+    from pippin.brainstorm import agents as ag
+    from pippin.review import llm
     fake = MoreModel()
     monkeypatch.setattr(ag, "client_factory", lambda access: fake)
     monkeypatch.setattr(llm, "client_factory", lambda access: fake)
@@ -72,7 +72,7 @@ def test_a_split_is_remembered_when_aligning_later(client, model):
 
 
 def test_an_answer_to_ask_me_joins_the_research_plan(client, model):
-    from aurora.brainstorm.store import bs_store
+    from pippin.brainstorm.store import bs_store
     chat = bs_store.new_chat("user:local", "local", "Sparse attention")
     q = mem_store.add_question("local", "Does sparse attention save compute for single requests?", origin="mentor",
                                ref=chat["chat_id"])
@@ -86,8 +86,8 @@ def test_an_answer_to_ask_me_joins_the_research_plan(client, model):
 def test_a_claim_goes_onto_a_brainstorm_board_and_agents_can_search_the_memory(client, model):
     import asyncio
 
-    from aurora.brainstorm import agents as ag
-    from aurora.brainstorm.store import bs_store
+    from pippin.brainstorm import agents as ag
+    from pippin.brainstorm.store import bs_store
     s = save(client, url="https://x.com/someone/status/1", text=EN)
     uid = s["result"]["units"][0]
     idea = bs_store.add_card("user:local", "local", "idea", "Sparse attention for chat serving")
@@ -133,8 +133,8 @@ def test_an_experiment_waiting_for_you_interrupts_until_decided(client):
 def test_a_manuscript_pdf_is_checked_numbered_or_author_year(client, model, monkeypatch):
     import asyncio
 
-    from aurora.literature import pdfs
-    from aurora.memory import audit
+    from pippin.literature import pdfs
+    from pippin.memory import audit
     numbered = ("Sparse Gains\nAbstract\nWe study sparse attention. " + "Long context matters. " * 8 +
                 "\n1 Introduction\nSparse attention gives 3x [1, 2]. Engines differ [2].\n"
                 "References\n[1] Lovelace A. Sparse attention at scale. NeurIPS 2024.\n"
@@ -148,7 +148,7 @@ def test_a_manuscript_pdf_is_checked_numbered_or_author_year(client, model, monk
                    "Babbage (2023) disagrees.\nReferences\nLovelace, A. (2024). Sparse attention at scale. NeurIPS.\n"
                    "Babbage, C. (2023). Engines of difference. Journal of Machines.\n")
     monkeypatch.setattr(pdfs, "_text", lambda data, pages=2: (author_year, {}))
-    from aurora.api.routes.memory import _access
+    from pippin.api.routes.memory import _access
     access, _ = _access()
     tex, entries, _ = asyncio.run(audit.from_pdf(access, b"%PDF"))
     assert [k for k, _ in entries] == ["lovelace2024", "babbage2023"]
@@ -176,7 +176,7 @@ def test_a_new_paper_overlapping_a_checked_manuscript_interrupts(client, model):
     mem_store.save_snapshot(src["source_id"], "The sparse attention speedup vanishes at batch size 1. " * 5, "")
     import asyncio
 
-    from aurora.api.routes.memory import _access
+    from pippin.api.routes.memory import _access
     access, models = _access()
     a = asyncio.run(alerts.check_overlap(access, models, "local", src["source_id"]))
     assert a and "manuscript" in a["title"] and "manuscript" in model.prompts["memory_overlap"]
@@ -199,8 +199,8 @@ def test_acting_on_the_digest_to_read_and_compare(client, model):
 
 
 def test_a_questions_synthesis_starts_from_the_map_of_its_field(client, model):
-    from aurora.brainstorm.store import bs_store
-    from aurora.review.store import review_store
+    from pippin.brainstorm.store import bs_store
+    from pippin.review.store import review_store
     chat = bs_store.new_chat("user:local", "local", "Sparse attention")
     q = mem_store.add_question("local", "Does sparse attention save compute for single requests?", origin="mentor",
                                ref=chat["chat_id"])
@@ -220,12 +220,12 @@ def test_a_recording_becomes_words_for_a_message_box(client, monkeypatch, tmp_pa
     whisper = tmp_path / "whisper-cli"
     whisper.write_text("#!/bin/sh\necho '[00:00:00.000 --> 00:00:02.000]  I want to work on egocentric memory'\n")
     whisper.chmod(whisper.stat().st_mode | stat.S_IEXEC)
-    monkeypatch.delenv("AURORA_WHISPER", raising=False)
+    monkeypatch.delenv("PIPPIN_WHISPER", raising=False)
     client.put("/api/settings", json={"changes": {"voice.hearing": "local"}})   # only whisper, on this machine
     assert client.get("/api/memory/voice/status").json()["hear"] is False
     audio = base64.b64encode(b"RIFF....WAVEfmt fake").decode()
     assert client.post("/api/memory/voice/transcribe", json={"audio": audio, "audio_type": "wav"}).status_code == 400
-    monkeypatch.setenv("AURORA_WHISPER", f"{whisper} -nt -f {{audio}}")
+    monkeypatch.setenv("PIPPIN_WHISPER", f"{whisper} -nt -f {{audio}}")
     assert client.get("/api/memory/voice/status").json()["hear"] is True
     r = client.post("/api/memory/voice/transcribe", json={"audio": audio, "audio_type": "wav"})
     assert r.status_code == 200, r.text
@@ -244,8 +244,8 @@ def test_words_while_speaking_use_the_fast_model_and_a_window_cut_to_the_recordi
         w.chmod(w.stat().st_mode | stat.S_IEXEC)
         return w
     client.put("/api/settings", json={"changes": {"voice.hearing": "local"}})
-    monkeypatch.setenv("AURORA_WHISPER", f"{whisper('main')} -f {{audio}}")
-    monkeypatch.setenv("AURORA_WHISPER_LIVE", f"{whisper('small')} -f {{audio}}")
+    monkeypatch.setenv("PIPPIN_WHISPER", f"{whisper('main')} -f {{audio}}")
+    monkeypatch.setenv("PIPPIN_WHISPER_LIVE", f"{whisper('small')} -f {{audio}}")
     # two seconds of 16 kHz mono WAV: a window of 2 * 50 + 64 frames
     import math
     pcm = b"\0\0" * 16000 + b"".join(struct.pack("<h", int(8000 * math.sin(i / 5))) for i in range(16000))  # a second of quiet, a second of sound
@@ -273,7 +273,7 @@ def test_answers_are_read_aloud_by_a_model_that_talks(client, monkeypatch):  # n
 
     import httpx
 
-    from aurora.memory import voice
+    from pippin.memory import voice
     rate = 24000
     pcm = array.array("h", [0] * rate + [8000, -8000] * (rate // 2) + [0] * rate * 3).tobytes()   # 1 s quiet, 1 s said, 3 s quiet
     seen = {}
@@ -288,7 +288,7 @@ def test_answers_are_read_aloud_by_a_model_that_talks(client, monkeypatch):  # n
     real = httpx.AsyncClient
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-v1-" + "a" * 40)
-    monkeypatch.delenv("AURORA_TTS_BASE_URL", raising=False)
+    monkeypatch.delenv("PIPPIN_TTS_BASE_URL", raising=False)
     assert client.get("/api/memory/voice/status").json()["cloud_voice"] is True
     r = client.post("/api/memory/voice/speak", json={"text": "你提到想让 agent 记住用户每天的生活。Which part matters most?"})
     assert r.status_code == 200, r.text
@@ -327,7 +327,7 @@ def test_a_reading_that_answers_the_text_is_tried_again_then_refused(client, mon
     real = httpx.AsyncClient
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-v1-" + "a" * 40)
-    monkeypatch.delenv("AURORA_TTS_BASE_URL", raising=False)
+    monkeypatch.delenv("PIPPIN_TTS_BASE_URL", raising=False)
     r = client.post("/api/memory/voice/speak", json={"text": "停掉这个实验？"})
     assert r.status_code == 200 and len(calls) == 2                 # the second reading was the text
     said[:] = ["好的，我明白了。"]

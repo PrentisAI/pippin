@@ -30,7 +30,7 @@ function excluded(url, list) {
 
 async function pageOf(tabId) {
   try {
-    return await chrome.tabs.sendMessage(tabId, { type: 'aurora:page' })
+    return await chrome.tabs.sendMessage(tabId, { type: 'pippin:page' })
   } catch {
     return null           // a page the content script cannot run in (the browser's own pages, the PDF viewer)
   }
@@ -74,7 +74,7 @@ async function save(tab, { selection = '', link = '' } = {}) {
 function askAbout(tab) {
   if (!tab || !chrome.sidePanel || !chrome.sidePanel.open) return
   chrome.sidePanel.open({ tabId: tab.id }).catch(() => {})
-  setTimeout(() => chrome.runtime.sendMessage({ type: 'aurora:ask', tabId: tab.id }).catch(() => {}), 300)
+  setTimeout(() => chrome.runtime.sendMessage({ type: 'pippin:ask', tabId: tab.id }).catch(() => {}), 300)
 }
 
 function tell(message) {
@@ -82,7 +82,7 @@ function tell(message) {
 }
 
 function refreshPanel() {
-  chrome.runtime.sendMessage({ type: 'aurora:refresh' }).catch(() => {})
+  chrome.runtime.sendMessage({ type: 'pippin:refresh' }).catch(() => {})
 }
 
 chrome.runtime.onInstalled.addListener(async () => {
@@ -118,7 +118,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 chrome.commands.onCommand.addListener(async (command, tab) => {
   if (command === 'cite-sentence') {
     const [active] = tab ? [tab] : await chrome.tabs.query({ active: true, currentWindow: true })
-    chrome.tabs.sendMessage(active.id, { type: 'aurora:cite-now' }).catch(() => {})
+    chrome.tabs.sendMessage(active.id, { type: 'pippin:cite-now' }).catch(() => {})
     return
   }
   if (command !== 'save-page') return
@@ -145,42 +145,42 @@ export function panelUrl(s) {
 
 let lastContext = ''
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
-  if (msg.type === 'aurora:context') {
+  if (msg.type === 'pippin:context') {
     reportContext(msg, sender.tab).catch(() => {})
     return false
   }
-  if (msg.type === 'aurora:relate') {
+  if (msg.type === 'pippin:relate') {
     api(`/memory/relate?url=${encodeURIComponent(msg.url)}&title=${encodeURIComponent(msg.title || '')}`)
       .then((r) => reply({ ok: true, data: r })).catch((err) => reply({ ok: false, error: err.message }))
     return true
   }
-  if (msg.type === 'aurora:ask-selection') {    // "Ask Pippin" on the words selected on a page
+  if (msg.type === 'pippin:ask-selection') {    // "Ask Pippin" on the words selected on a page
     askAbout(sender.tab)
     return false
   }
-  if (msg.type === 'aurora:save') {
+  if (msg.type === 'pippin:save') {
     save(sender.tab).then((s) => reply({ ok: !!s, data: s }))
     return true
   }
-  if (msg.type === 'aurora:zotero') {
+  if (msg.type === 'pippin:zotero') {
     api('/memory/zotero', { method: 'POST', body: JSON.stringify({ paper_id: msg.paper_id }) })
       .then((r) => reply({ ok: true, data: r })).catch((err) => reply({ ok: false, error: err.message }))
     return true
   }
-  if (msg.type === 'aurora:overleaf') {
+  if (msg.type === 'pippin:overleaf') {
     overleaf(sender.tab, msg).then((r) => reply({ ok: true, data: r })).catch((err) => reply({ ok: false, error: err.message }))
     return true
   }
-  if (msg.type === 'aurora:api') {          // a call for a content script, with the console's address and token
+  if (msg.type === 'pippin:api') {          // a call for a content script, with the console's address and token
     api(msg.path, msg.body === undefined ? {} : { method: msg.method || 'POST', body: JSON.stringify(msg.body) })
       .then((r) => reply({ ok: true, data: r })).catch((err) => reply({ ok: false, error: err.message }))
     return true
   }
-  if (msg.type === 'aurora:read-follows') {
+  if (msg.type === 'pippin:read-follows') {
     readFollows({ now: true }).then((taken) => reply({ ok: true, taken })).catch((err) => reply({ ok: false, error: err.message }))
     return true
   }
-  if (msg.type === 'aurora:panel-url') {
+  if (msg.type === 'pippin:panel-url') {
     settings().then((s) => reply({ url: panelUrl(s) }))
     return true
   }

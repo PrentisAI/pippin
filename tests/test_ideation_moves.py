@@ -9,11 +9,11 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.brainstorm import agents as ag
-from aurora.brainstorm import ideas
-from aurora.brainstorm.store import bs_store
-from aurora.literature import indexes as indexes_mod
-from aurora.review import llm
+from pippin.brainstorm import agents as ag
+from pippin.brainstorm import ideas
+from pippin.brainstorm.store import bs_store
+from pippin.literature import indexes as indexes_mod
+from pippin.review import llm
 from tests.test_brainstorm import _call, _reply
 from tests.test_literature import FakeIndexes
 
@@ -68,7 +68,7 @@ def model(monkeypatch):
 
 @pytest.fixture()
 def client(model):
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     with TestClient(create_app()) as c:
         yield c
 
@@ -165,7 +165,7 @@ def test_a_round_table_starts_from_the_idea_and_hands_its_decision_back(client, 
     cid = client.post("/api/campaigns/quick", json={"prompt": "Robot memory"}).json()["campaign_id"]
     idea = client.post(f"/api/brainstorm/spaces/{cid}/cards", json={"text": "Robots learn who moves things."}).json()["card"]
     r = client.post(f"/api/brainstorm/cards/{idea['card_id']}/promote", json={"ideation": "brainstorm"}).json()
-    from aurora.api.routes.campaigns import StartExperimentRequest, _ensure_campaign, _experiment_config
+    from pippin.api.routes.campaigns import StartExperimentRequest, _ensure_campaign, _experiment_config
     camp = _ensure_campaign(cid)
     p = camp.proposals[r["proposal_id"]].params
     assert p["ideation_develop"] is True and p["source_card"] == idea["card_id"]
@@ -174,9 +174,9 @@ def test_a_round_table_starts_from_the_idea_and_hands_its_decision_back(client, 
     assert cfg.ideation.develop_objective and cfg.ideation.source_card == idea["card_id"] and cfg.ideation.live
 
     # the live meeting: the chair's decision comes back as drafts, the run waits at a gate
-    from aurora.brainstorm.live import LiveMeeting
-    from aurora.config import HumanConfig
-    from aurora.core.human_gate import HumanGate
+    from pippin.brainstorm.live import LiveMeeting
+    from pippin.config import HumanConfig
+    from pippin.core.human_gate import HumanGate
     meeting = LiveMeeting(cid, "run_x", "Robot memory", "local", source_card=idea["card_id"])
     events = []
 
@@ -224,11 +224,11 @@ def test_a_round_table_starts_from_the_idea_and_hands_its_decision_back(client, 
 
 
 def _live_engine(tmp_path, cid, monkeypatch):
-    from aurora.agents.roundtable import roundtable as rt_mod
-    from aurora.config import AuroraConfig
-    from aurora.core import engine as engine_mod
-    from aurora.core.engine import ResearchEngine
-    from aurora.llm.router import LLMRouter
+    from pippin.agents.roundtable import roundtable as rt_mod
+    from pippin.config import PippinConfig
+    from pippin.core import engine as engine_mod
+    from pippin.core.engine import ResearchEngine
+    from pippin.llm.router import LLMRouter
 
     real_gs = LLMRouter.generate_structured
 
@@ -246,7 +246,7 @@ def _live_engine(tmp_path, cid, monkeypatch):
         return await real_run(self, ctx, topic=topic)
 
     monkeypatch.setattr(rt_mod.Roundtable, "run", run)
-    cfg = AuroraConfig(objective="Robots learn who moves things.", mock_mode=True, campaign_id=cid,
+    cfg = PippinConfig(objective="Robots learn who moves things.", mock_mode=True, campaign_id=cid,
                        workspace={"root": str(tmp_path)}, human={"autonomy": "supervised"},
                        ideation={"live": True, "mode": "roundtable", "develop_objective": True})
     engine = ResearchEngine(cfg)

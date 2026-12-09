@@ -1,14 +1,14 @@
 # Development
 
 ```bash
-git clone https://github.com/prentisai/aurora && cd aurora
+git clone https://github.com/PrentisAI/pippin && cd pippin
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev,docs]"
 pytest                                   # offline, about half a minute
-ruff check aurora tests
-python scripts/gen_config_reference.py   # after changing aurora/config.py
+ruff check pippin tests
+python scripts/gen_config_reference.py   # after changing pippin/config.py
 mkdocs serve -a localhost:8001           # docs at http://localhost:8001
-cd frontend && npm ci && npm run dev     # console at :3000, proxies /api to `aurora serve` on :8000
+cd frontend && npm ci && npm run dev     # console at :3000, proxies /api to `pippin serve` on :8000
 ```
 
 The tests run entirely in mock mode and need no API key, Docker or Claude
@@ -18,22 +18,22 @@ Code.
 
 | Module | What it does |
 |---|---|
-| `aurora/config.py` | the configuration schema (`AuroraConfig`) and `load_config` |
-| `aurora/core/engine.py` | `ResearchEngine`: the phase loop, milestone audits, budgets, checkpoints, wiring of the live auditor and the front desk |
-| `aurora/core/terminal_iteration.py` | the research phase: one Claude Code session per job, acceptance tests |
-| `aurora/core/agent_session.py` | a Claude Code session for one phase |
-| `aurora/llm/agent_loops.py` | `ClaudeCodeLoop` (stream-json subprocess, message injection, interrupt) and the sandbox permission flags |
-| `aurora/core/supervisor.py` | the live auditor |
-| `aurora/core/human_gate.py` | human gates |
-| `aurora/human/frontdesk.py` | the front desk agent |
-| `aurora/agents/roundtable/` | multi-agent ideation (seats, chair, meeting) |
-| `aurora/core/docker_backend.py`, `execution_backend.py` | the container per campaign / the host fallback |
-| `aurora/core/requirements.py` | start-up checks |
-| `aurora/state/` | campaign directory layout, artifact store |
-| `aurora/skills/` | skill library (`store.py`), writing skills for Claude Code (`materializer.py`); `materials/` are the simulated skills of mock mode |
-| `aurora/api/` | the web console's API |
-| `aurora/llm/router.py`, providers | direct LLM calls (ideation, front desk, mock mode) |
-| `aurora/core/lifecycle.py`, `planning/`, `screening/`, `agents/analyzer.py`, `agents/writer.py`, `tools/`, `hooks/` | the scripted pipeline of mock mode |
+| `pippin/config.py` | the configuration schema (`PippinConfig`) and `load_config` |
+| `pippin/core/engine.py` | `ResearchEngine`: the phase loop, milestone audits, budgets, checkpoints, wiring of the live auditor and the front desk |
+| `pippin/core/terminal_iteration.py` | the research phase: one Claude Code session per job, acceptance tests |
+| `pippin/core/agent_session.py` | a Claude Code session for one phase |
+| `pippin/llm/agent_loops.py` | `ClaudeCodeLoop` (stream-json subprocess, message injection, interrupt) and the sandbox permission flags |
+| `pippin/core/supervisor.py` | the live auditor |
+| `pippin/core/human_gate.py` | human gates |
+| `pippin/human/frontdesk.py` | the front desk agent |
+| `pippin/agents/roundtable/` | multi-agent ideation (seats, chair, meeting) |
+| `pippin/core/docker_backend.py`, `execution_backend.py` | the container per campaign / the host fallback |
+| `pippin/core/requirements.py` | start-up checks |
+| `pippin/state/` | campaign directory layout, artifact store |
+| `pippin/skills/` | skill library (`store.py`), writing skills for Claude Code (`materializer.py`); `materials/` are the simulated skills of mock mode |
+| `pippin/api/` | the web console's API |
+| `pippin/llm/router.py`, providers | direct LLM calls (ideation, front desk, mock mode) |
+| `pippin/core/lifecycle.py`, `planning/`, `screening/`, `agents/analyzer.py`, `agents/writer.py`, `tools/`, `hooks/` | the scripted pipeline of mock mode |
 | `frontend/` | the web console (React + Vite) |
 
 ## Conventions

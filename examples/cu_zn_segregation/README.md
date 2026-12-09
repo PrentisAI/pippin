@@ -6,12 +6,12 @@ case study. The objective and the quality gates the domain experts used are in
 
 **This is a long, expensive campaign.** It runs plane-wave DFT; a full run
 takes days on a 32-core machine and several hundred US$ of API use. Use the
-[quickstart](../quickstart/) to try AURORA first.
+[quickstart](../quickstart/) to try Pippin first.
 
 ```bash
-docker build -t aurora-materials:latest examples/cu_zn_segregation   # QE, ASE, MACE, CHGNet
-aurora doctor examples/cu_zn_segregation/config.yaml
-aurora run examples/cu_zn_segregation/config.yaml
+docker build -t pippin-materials:latest examples/cu_zn_segregation   # QE, ASE, MACE, CHGNet
+pippin doctor examples/cu_zn_segregation/config.yaml
+pippin run examples/cu_zn_segregation/config.yaml
 ```
 
 Notes

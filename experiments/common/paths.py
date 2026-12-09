@@ -1,6 +1,6 @@
 """Where the experiments read their inputs and write their outputs.
 
-* ``--data-dir`` (env ``AURORA_EXPERIMENTS_DATA``, default ``experiments/data``): the unpacked
+* ``--data-dir`` (env ``PIPPIN_EXPERIMENTS_DATA``, default ``experiments/data``): the unpacked
   release data (``scripts/download_data.py`` puts it there).  Layout::
 
       <data-dir>/MANIFEST.md
@@ -21,7 +21,7 @@ from pathlib import Path
 
 EXPERIMENTS_DIR = Path(__file__).resolve().parents[1]
 RUNS_DIR = EXPERIMENTS_DIR / "runs"
-DATA_ENV = "AURORA_EXPERIMENTS_DATA"
+DATA_ENV = "PIPPIN_EXPERIMENTS_DATA"
 ARE_ENV = "AUTORESEARCHEVAL_DIR"
 
 

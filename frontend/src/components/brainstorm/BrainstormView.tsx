@@ -25,7 +25,7 @@ type Dialog = null | { kind: 'share' } | { kind: 'projectShare' } | { kind: 'pro
 /** The brainstorm space of a project (or your own): conversations with the agents and the ideas they produce. */
 // the widths of the side columns, kept in this browser
 const BS_COLS = { left: 240, right: 400, reader: 640 }
-const BS_COLS_KEY = 'aurora.brainstorm.cols'
+const BS_COLS_KEY = 'pippin.brainstorm.cols'
 const BS_CENTER_MIN = 360
 /** Conversations with their tangents right under them, indented (a tangent whose parent is not listed stands alone). */
 function withTangents(chats: BsChat[]): { c: BsChat; depth: number }[] {

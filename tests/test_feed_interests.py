@@ -36,7 +36,7 @@ def test_interests_are_cleaned_and_saved(client):  # noqa: F811
 
 
 def test_reading_an_interest_without_a_model(client, monkeypatch):  # noqa: F811
-    from aurora.feed import service
+    from pippin.feed import service
     monkeypatch.setattr(service, "_access_for", lambda user: type("A", (), {"api_key": "", "model": ""})())
     r = client.post("/api/feed/interests/read", json={"text": "solid-state electrolytes, battery degradation and 固态电池"}).json()
     assert r["terms"] == ["solid-state electrolytes", "battery degradation", "固态电池"] and r["note"]
@@ -44,8 +44,8 @@ def test_reading_an_interest_without_a_model(client, monkeypatch):  # noqa: F811
 
 
 def test_where_the_searches_go(monkeypatch):
-    from aurora.auth.permissions import LOCAL_USER
-    from aurora.feed import brief, interests, service
+    from pippin.auth.permissions import LOCAL_USER
+    from pippin.feed import brief, interests, service
     cfg = {**service.DEFAULTS, "interests": interests.clean(INTERESTS)}
     assert interests.terms(cfg) == (["gas-dependent selectivity", "operando spectroscopy"], ["单原子催化"])
     monkeypatch.setattr(service, "project_profiles", lambda user: [])
@@ -55,9 +55,9 @@ def test_where_the_searches_go(monkeypatch):
 
 
 def test_connected_accounts_are_searched_for_what_you_are_into(fake_reach):  # noqa: F811
-    from aurora.auth.permissions import LOCAL_USER
-    from aurora.feed import interests, service
-    from aurora.feed.sources import Sources
+    from pippin.auth.permissions import LOCAL_USER
+    from pippin.feed import interests, service
+    from pippin.feed.sources import Sources
     set_plan, calls = fake_reach
     set_plan({"bilibili search": ok("bilibili", "search", [{**POST, "url": "https://www.bilibili.com/video/BV1x"}]),
               "bilibili hot": ok("bilibili", "hot", []), "reddit search": ok("reddit", "search", [])})
@@ -75,8 +75,8 @@ def test_connected_accounts_are_searched_for_what_you_are_into(fake_reach):  # n
 
 
 def test_x_pages_can_be_left_unread(monkeypatch):
-    from aurora.auth.permissions import LOCAL_USER
-    from aurora.feed import brief, service, xsearch
+    from pippin.auth.permissions import LOCAL_USER
+    from pippin.feed import brief, service, xsearch
 
     async def searches(user, cfg):
         return [{"q": "operando spectroscopy", "why": ""}]
@@ -89,7 +89,7 @@ def test_x_pages_can_be_left_unread(monkeypatch):
 
 
 def test_a_refresh_is_recorded(client):  # noqa: F811
-    from aurora.feed import service
+    from pippin.feed import service
     service._save_round("local", {**service.DEFAULTS, "sources": ["arxiv", "hf"]}, {"arxiv": 41, "hf": "off"}, {},
                         [{"site": "bilibili", "what": "search", "q": "单原子催化", "found": 2, "ukeys": ["bilibili:a", "bilibili:b"], "error": ""}],
                         {"bilibili:a"})

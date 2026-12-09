@@ -1,14 +1,14 @@
 /** The panel on its own page, for the entry points that show it: the browser extension's side panel and the desktop
  *  app. It opens on the conversation with Pippin (the orb's, typed or spoken), with the notebook a tab away. Drop a
  *  link, a selection or a file on it to save it; the entry point tells it when what you are reading changes, or
- *  when you spoke to the orb (a `aurora:refresh` message). */
+ *  when you spoke to the orb (a `pippin:refresh` message). */
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../../api/client'
 import type { MemSource } from '../../types'
 import { AssistantChat } from './AssistantChat'
 import { MemoryPanel } from './MemoryPanel'
 
-const VIEW_KEY = 'aurora_panel_view'
+const VIEW_KEY = 'pippin_panel_view'
 
 function savedView(): 'chat' | 'memory' {
   try { return localStorage.getItem(VIEW_KEY) === 'memory' ? 'memory' : 'chat' } catch { return 'chat' }
@@ -28,7 +28,7 @@ export function PanelPage() {
 
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
-      if (e.data && typeof e.data === 'object' && (e.data as { type?: string }).type === 'aurora:refresh') setRefresh((x) => x + 1)
+      if (e.data && typeof e.data === 'object' && (e.data as { type?: string }).type === 'pippin:refresh') setRefresh((x) => x + 1)
     }
     window.addEventListener('message', onMsg)
     return () => window.removeEventListener('message', onMsg)

@@ -3,7 +3,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.api.app import create_app
+from pippin.api.app import create_app
 
 
 @pytest.fixture()
@@ -60,7 +60,7 @@ def test_unknown_project_is_404(client):
 
 
 def test_console_experiments_get_a_default_budget(client):
-    from aurora.api.routes import campaigns
+    from pippin.api.routes import campaigns
     cid = client.post("/api/campaigns/quick", json={"prompt": "p"}).json()["campaign_id"]
     campaign = campaigns._ensure_campaign(cid)
     req = campaigns.StartExperimentRequest(instruction="x", mock_mode=True)
@@ -72,7 +72,7 @@ def test_console_experiments_get_a_default_budget(client):
 def test_stop_and_resume_in_the_console(client, monkeypatch):
     import asyncio
 
-    from aurora.core.engine import ResearchEngine
+    from pippin.core.engine import ResearchEngine
     original = ResearchEngine._run_analysis
 
     async def slow_analysis(self):
@@ -103,7 +103,7 @@ def test_stop_and_resume_in_the_console(client, monkeypatch):
 
 
 def test_confirm_uses_the_chosen_ideation_mode(client, monkeypatch):
-    from aurora.api.routes import campaigns
+    from pippin.api.routes import campaigns
     cid = client.post("/api/campaigns/quick", json={"prompt": "p"}).json()["campaign_id"]
     campaign = campaigns._ensure_campaign(cid)
     proposal = campaigns.ExperimentProposal({"instruction": "Investigate Zn segregation", "ideation_mode": "roundtable"},
@@ -126,7 +126,7 @@ def test_confirm_uses_the_chosen_ideation_mode(client, monkeypatch):
 
 
 def test_settings_and_per_role_overrides(client, monkeypatch):
-    from aurora.api.routes import campaigns
+    from pippin.api.routes import campaigns
     s = client.get("/api/settings").json()
     assert s["models"]["agent"] and s["models"]["research"] == "" and s["autonomy_mode"] == "supervised"
     assert "anthropic/claude-opus-5.5" in s["model_suggestions"]
@@ -161,7 +161,7 @@ def test_settings_and_per_role_overrides(client, monkeypatch):
 
 
 def test_rename_and_delete_projects_and_runs(client):
-    from aurora.api.routes.campaigns import _projects_root
+    from pippin.api.routes.campaigns import _projects_root
     cid = client.post("/api/campaigns/quick", json={"prompt": "p"}).json()["campaign_id"]
     eid = client.post(f"/api/campaigns/{cid}/experiments",
                       json={"instruction": "x", "mock_mode": True, "skip_phases": ["ideation", "screening"]}
@@ -192,7 +192,7 @@ def test_rename_and_delete_projects_and_runs(client):
 
 
 def test_running_experiments_are_not_deleted(client, monkeypatch):
-    from aurora.core.engine import ResearchEngine
+    from pippin.core.engine import ResearchEngine
 
     async def slow(self, *a, **k):
         import asyncio

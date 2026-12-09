@@ -12,10 +12,10 @@ to the browser over
 To consume them in Python, subscribe to the engine's bus:
 
 ```python
-from aurora.config import load_config
-from aurora.core.engine import ResearchEngine
+from pippin.config import load_config
+from pippin.core.engine import ResearchEngine
 
-engine = ResearchEngine(load_config("aurora.yaml"))
+engine = ResearchEngine(load_config("pippin.yaml"))
 
 async def on_event(event):
     print(event.name, event.data)

@@ -1,8 +1,8 @@
 """Build a bundled example project from a finished run of a console's data directory.
 
-    python scripts/build_example.py --home ~/.aurora --project p_20261019_16dc60 \
+    python scripts/build_example.py --home ~/.pippin --project p_20261019_16dc60 \
         --run 20261019-025018_citi-bike-usage-patterns --id citi-bike \
-        --title "Citi Bike usage patterns" --out aurora/examples/citi-bike
+        --title "Citi Bike usage patterns" --out pippin/examples/citi-bike
 
 What is kept: the run's state files, its phases (proposals, plans, transcripts, the report and its
 figures), the audit records, and from its workspace the code and the outputs (logs, tables,
@@ -24,7 +24,7 @@ from pathlib import Path
 RUN_FILES = ("artifacts.json", "checkpoint.json", "cost.json", "human_gates.jsonl", "mental_model.json",
              "trajectory.jsonl", "results.jsonl", "fork.json")
 RUN_DIRS = ("phases", "audit_records", "provenance")
-WORKSPACE_KEEP = re.compile(r"^(?!.*__pycache__)(code/|output/|[^/]+\.py$|[^/]+\.(png|svg|md|csv|txt|json)$|\.aurora/(environment\.txt|jobs/[^/]+/(run\.sh|exit_code|[^/]+\.out)))")
+WORKSPACE_KEEP = re.compile(r"^(?!.*__pycache__)(code/|output/|[^/]+\.py$|[^/]+\.(png|svg|md|csv|txt|json)$|\.pippin/(environment\.txt|jobs/[^/]+/(run\.sh|exit_code|[^/]+\.out)))")
 MAX_FILE = 3 * 1024 * 1024
 DROP_EVENTS = {"autonomy_changed"}
 SECRET = re.compile(r"sk-or-[A-Za-z0-9_-]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}")
@@ -60,7 +60,7 @@ def build(home: Path, project: str, run: str, out: Path, *, example_id: str, tit
 
     # the configuration, with the console's paths as placeholders
     config = (src / "config.yaml").read_text()
-    (target / "config.yaml").write_text(config.replace(str(home), "{AURORA_HOME}").replace(project, "{PROJECT_ID}"))
+    (target / "config.yaml").write_text(config.replace(str(home), "{PIPPIN_HOME}").replace(project, "{PROJECT_ID}"))
 
     # the stream: engine events, and the researcher's questions worth keeping with the front desk's answers
     events_in = home / "events" / project / f"{run}.jsonl"
@@ -77,10 +77,10 @@ def build(home: Path, project: str, run: str, out: Path, *, example_id: str, tit
             dropping = False if kind not in DROP_EVENTS else dropping
         if dropping or kind in DROP_EVENTS:
             continue
-        kept.append(json.dumps(e, ensure_ascii=False).replace(str(home), "{AURORA_HOME}"))
+        kept.append(json.dumps(e, ensure_ascii=False).replace(str(home), "{PIPPIN_HOME}"))
     (out / "events.jsonl").write_text("\n".join(kept) + "\n")
 
-    db = sqlite3.connect(home / "aurora.db")
+    db = sqlite3.connect(home / "pippin.db")
     db.row_factory = sqlite3.Row
     row = dict(db.execute("SELECT * FROM experiments WHERE run_id = ?", (run,)).fetchone())
     camp = dict(db.execute("SELECT * FROM campaigns WHERE campaign_id = ?", (project,)).fetchone())
@@ -103,7 +103,7 @@ def build(home: Path, project: str, run: str, out: Path, *, example_id: str, tit
             text = f.read_text(errors="replace")
             if SECRET.search(text):
                 raise SystemExit(f"{f} contains something that looks like a key; not building")
-            scrubbed = path_re.sub("{AURORA_HOME}", text).replace(project, "{PROJECT_ID}")
+            scrubbed = path_re.sub("{PIPPIN_HOME}", text).replace(project, "{PROJECT_ID}")
             for old, new in scrub:
                 scrubbed = scrubbed.replace(old, new)
             if scrubbed != text:

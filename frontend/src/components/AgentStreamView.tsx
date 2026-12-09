@@ -600,7 +600,7 @@ function OversightCard({ event }: { event: StreamEvent }) {
 }
 
 function openTab(campaignId: string, tab: string) {
-  window.dispatchEvent(new CustomEvent('aurora:open-project-tab', { detail: { campaignId, tab } }))
+  window.dispatchEvent(new CustomEvent('pippin:open-project-tab', { detail: { campaignId, tab } }))
 }
 
 function SystemEventRow({ info, campaignId }: { info: Described; campaignId: string }) {

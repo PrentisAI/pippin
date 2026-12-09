@@ -1,4 +1,4 @@
-from aurora.llm.agent_loops import claude_code_env, permission_args
+from pippin.llm.agent_loops import claude_code_env, permission_args
 
 
 def test_without_container_only_workspace_files(tmp_path):

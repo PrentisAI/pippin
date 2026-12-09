@@ -2,13 +2,13 @@ import json
 
 import pytest
 
-from aurora.cli import main
-from aurora.config import AuroraConfig
-from aurora.core.engine import ResearchEngine
+from pippin.cli import main
+from pippin.config import PippinConfig
+from pippin.core.engine import ResearchEngine
 
 
 async def test_mock_campaign_runs_every_phase(tmp_path):
-    cfg = AuroraConfig(objective="Investigate Zn segregation in Cu(111)", mock_mode=True,
+    cfg = PippinConfig(objective="Investigate Zn segregation in Cu(111)", mock_mode=True,
                        campaign_id="t1", workspace={"root": str(tmp_path / "ws")})
     events = []
     engine = ResearchEngine(cfg)
@@ -30,14 +30,14 @@ async def test_mock_campaign_runs_every_phase(tmp_path):
 
 
 async def test_skipping_phases(tmp_path):
-    cfg = AuroraConfig(objective="x", mock_mode=True, campaign_id="t2", workspace={"root": str(tmp_path)},
+    cfg = PippinConfig(objective="x", mock_mode=True, campaign_id="t2", workspace={"root": str(tmp_path)},
                        skip_phases=["ideation", "screening", "writing"])
     result = await ResearchEngine(cfg).run_campaign()
     assert result.status == "completed" and result.manuscript_path is None
 
 
 async def test_budget_stops_the_campaign(tmp_path):
-    cfg = AuroraConfig(objective="x", mock_mode=True, campaign_id="t3", workspace={"root": str(tmp_path)},
+    cfg = PippinConfig(objective="x", mock_mode=True, campaign_id="t3", workspace={"root": str(tmp_path)},
                        budget={"max_hours": 1e-9})
     result = await ResearchEngine(cfg).run_campaign()
     assert result.status == "stopped" and "time budget" in result.summary
@@ -61,12 +61,12 @@ def test_cli_init_writes_a_valid_config(tmp_path):
         main(["init", str(tmp_path / "a.yaml")])
     except SystemExit as exc:
         assert exc.code == 0
-    from aurora.config import load_config
+    from pippin.config import load_config
     assert load_config(tmp_path / "a.yaml").ideation.mode == "roundtable"
 
 
 async def test_independent_ideation(tmp_path):
-    cfg = AuroraConfig(objective="Investigate Zn segregation in Cu(111)", mock_mode=True, campaign_id="t4",
+    cfg = PippinConfig(objective="Investigate Zn segregation in Cu(111)", mock_mode=True, campaign_id="t4",
                        workspace={"root": str(tmp_path)}, ideation={"mode": "independent"},
                        skip_phases=["planning", "research", "analysis", "writing"])
     result = await ResearchEngine(cfg).run_campaign()
@@ -78,7 +78,7 @@ async def test_stop_cancels_a_long_phase_promptly(tmp_path):
     import asyncio
     import time
 
-    cfg = AuroraConfig(objective="x", mock_mode=True, campaign_id="t5", workspace={"root": str(tmp_path)})
+    cfg = PippinConfig(objective="x", mock_mode=True, campaign_id="t5", workspace={"root": str(tmp_path)})
     engine = ResearchEngine(cfg)
 
     async def slow_ideation(guidance=""):
@@ -97,7 +97,7 @@ async def test_stop_cancels_a_long_phase_promptly(tmp_path):
 async def test_stop_then_resume_continues_from_the_checkpoint(tmp_path):
     import asyncio
 
-    cfg = AuroraConfig(objective="Investigate Zn segregation", mock_mode=True, campaign_id="t6",
+    cfg = PippinConfig(objective="Investigate Zn segregation", mock_mode=True, campaign_id="t6",
                        workspace={"root": str(tmp_path)}, skip_phases=["ideation"])
     first = ResearchEngine(cfg)
 
@@ -132,8 +132,8 @@ async def test_stop_then_resume_continues_from_the_checkpoint(tmp_path):
 def _gate_engine(tmp_path, cid, monkeypatch, reading=None):
     """A campaign whose screening rejects everything; *reading* is how the model reads the
     researcher's direction (None: the model call fails)."""
-    from aurora.core import engine as engine_mod
-    from aurora.llm.router import LLMRouter
+    from pippin.core import engine as engine_mod
+    from pippin.llm.router import LLMRouter
 
     real = LLMRouter.generate_structured
 
@@ -145,7 +145,7 @@ def _gate_engine(tmp_path, cid, monkeypatch, reading=None):
         return await real(self, stage, messages, schema, **kw)
 
     monkeypatch.setattr(LLMRouter, "generate_structured", fake)
-    cfg = AuroraConfig(objective="Citi Bike usage", mock_mode=True, campaign_id=cid,
+    cfg = PippinConfig(objective="Citi Bike usage", mock_mode=True, campaign_id=cid,
                        workspace={"root": str(tmp_path)}, human={"autonomy": "supervised"})
     engine = ResearchEngine(cfg)
     screened, planned = [], []
@@ -183,7 +183,7 @@ async def test_researcher_picks_a_proposal_at_the_screening_gate(tmp_path, monke
     """'The latest one is fine' means the latest proposal, not a proposal titled with that sentence."""
     import re
 
-    from aurora.core.engine import ResearcherDirection
+    from pippin.core.engine import ResearcherDirection
 
     def read(request):
         latest = re.findall(r"### (prop_\w+) \(the latest\)", request)[0]
@@ -260,7 +260,7 @@ async def test_resume_at_the_screening_gate_does_not_screen_again(tmp_path):
     ideation or screening, and keeps the verdicts."""
     import asyncio
 
-    cfg = AuroraConfig(objective="Citi Bike usage", mock_mode=True, campaign_id="t8",
+    cfg = PippinConfig(objective="Citi Bike usage", mock_mode=True, campaign_id="t8",
                        workspace={"root": str(tmp_path)}, human={"autonomy": "supervised"})
 
     def make(screen_log, ideation_log):
@@ -273,7 +273,7 @@ async def test_resume_at_the_screening_gate_does_not_screen_again(tmp_path):
 
         async def reject(proposal):
             screen_log.append(proposal.proposal_id)
-            from aurora.models.roundtable import IdeaScore
+            from pippin.models.roundtable import IdeaScore
             score = IdeaScore(novelty=4, feasibility=8, significance=4, composite=5.6, explanation="vanilla")
             return proposal.model_copy(update={"selected": False, "score": score})
 
@@ -308,7 +308,7 @@ async def test_resume_at_the_screening_gate_does_not_screen_again(tmp_path):
 
 
 async def test_cost_carries_over_to_a_resumed_campaign(tmp_path):
-    cfg = AuroraConfig(objective="x", mock_mode=True, campaign_id="t9", workspace={"root": str(tmp_path)},
+    cfg = PippinConfig(objective="x", mock_mode=True, campaign_id="t9", workspace={"root": str(tmp_path)},
                        skip_phases=["ideation", "screening", "writing"], budget={"max_cost_usd": 5})
     (tmp_path / "t9").mkdir(parents=True)
     (tmp_path / "t9" / "cost.json").write_text('{"cost_usd": 4.5}')
@@ -326,7 +326,7 @@ async def test_unanswered_live_auditor_question_does_not_break_the_finish(tmp_pa
     cleanly (it used to be cancelled while cleaning up and stay 'running')."""
     import asyncio
 
-    cfg = AuroraConfig(objective="x", mock_mode=True, campaign_id="t10", workspace={"root": str(tmp_path)},
+    cfg = PippinConfig(objective="x", mock_mode=True, campaign_id="t10", workspace={"root": str(tmp_path)},
                        skip_phases=["ideation", "screening"], human={"autonomy": "supervised"})
     engine = ResearchEngine(cfg)
     resolved = []
@@ -354,7 +354,7 @@ async def test_unanswered_live_auditor_question_does_not_break_the_finish(tmp_pa
 async def test_a_stop_while_cleaning_up_does_not_cancel_the_clean_up(tmp_path):
     import asyncio
 
-    cfg = AuroraConfig(objective="x", mock_mode=True, campaign_id="t11", workspace={"root": str(tmp_path)},
+    cfg = PippinConfig(objective="x", mock_mode=True, campaign_id="t11", workspace={"root": str(tmp_path)},
                        skip_phases=["ideation", "screening"])
     engine = ResearchEngine(cfg)
     real_stop = engine._stop_frontdesk

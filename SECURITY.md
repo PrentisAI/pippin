@@ -1,9 +1,9 @@
 # Security
 
-AURORA runs AI agents that write and execute code. The default setup confines
+Pippin runs AI agents that write and execute code. The default setup confines
 them to one Docker container per campaign and to the campaign directory on the
 host (see docs/guide/sandbox.md). Settings that weaken this —
-`sandbox.allow_host_bash`, exposing `aurora serve` on a public interface — are
+`sandbox.allow_host_bash`, exposing `pippin serve` on a public interface — are
 documented as such.
 
 To report a vulnerability (for example a way for an agent to escape the

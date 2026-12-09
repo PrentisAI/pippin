@@ -13,7 +13,7 @@ Kimi K3; web search off.  Per task, `ideation.run_meeting` makes
   `single:<m>` (the first idea of a model, written up), `bestof3:sonnet` / `bestof3:gpt` (the chair picks
   one of three samples of one model) and `hetero_pick` (the chair picks one of the three models' ideas,
   no discussion); and
-* a **group meeting** (`heterogeneous`, `aurora.agents.roundtable.Roundtable`): presentations, tagged
+* a **group meeting** (`heterogeneous`, `pippin.agents.roundtable.Roundtable`): presentations, tagged
   remarks, ACCEPT / REBUT / DEFER answers, open discussion, chair notes and decision, final proposal.
 
 `ideation.analyze_meeting` reads the chair's selection rationales and the meeting transcripts.
@@ -84,5 +84,5 @@ python -m ideation.judge agents --inputs runs/ideation/agent_ideas/ideation_inpu
 stops launching new runs past that spend, `--tasks` restricts to some task IDs, `--split dev` runs the
 three development tasks.  For a new run, the "same study" count needs a fresh reading of the chair's
 rationales (`--annotations none` prints the keyword heuristic only).  The meeting code is the released
-`aurora.agents.roundtable`, identical to the paper runs except that a failed chair decision now raises
+`pippin.agents.roundtable`, identical to the paper runs except that a failed chair decision now raises
 instead of returning a fallback proposal; model outputs differ from run to run.

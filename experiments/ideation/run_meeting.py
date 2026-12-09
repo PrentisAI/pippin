@@ -8,7 +8,7 @@ Two kinds of run per task (``--conditions``):
                   single:<m>       the first idea of model m, written up as a proposal
                   bestof3:<m>      three ideas of model m (sonnet, gpt); the chair picks one
                   hetero_pick      one idea per model; the chair picks one, no discussion
-  heterogeneous a group meeting of one seat of each model (aurora.agents.roundtable.Roundtable)
+  heterogeneous a group meeting of one seat of each model (pippin.agents.roundtable.Roundtable)
 
 Final proposals share one schema with word limits.  Web search is off (with it, the seats find the
 source paper and the meeting replays its idea).  Each run writes <task>__<condition>.json (record),
@@ -34,14 +34,14 @@ from common.dataset import AutoResearchEval
 from common.openrouter import BASE_URL, api_key, client, key_usage
 from common.paths import add_data_args, are_root
 
-from aurora.agents.base import AgentContext
-from aurora.agents.roundtable import Roundtable
-from aurora.agents.roundtable.chair import RoundtableChair
-from aurora.agents.roundtable.seat import RoundtableSeat
-from aurora.config import AuroraConfig
-from aurora.llm.base import UsageTracker
-from aurora.llm.openai_provider import OpenAIProvider
-from aurora.llm.router import LLMRouter
+from pippin.agents.base import AgentContext
+from pippin.agents.roundtable import Roundtable
+from pippin.agents.roundtable.chair import RoundtableChair
+from pippin.agents.roundtable.seat import RoundtableSeat
+from pippin.config import PippinConfig
+from pippin.llm.base import UsageTracker
+from pippin.llm.openai_provider import OpenAIProvider
+from pippin.llm.router import LLMRouter
 
 MODELS = {"sonnet": "anthropic/claude-sonnet-5.5", "gpt": "openai/gpt-5.6-sol", "gemini": "google/gemini-3.1-pro-preview"}
 CHAIR = "moonshotai/kimi-k3"
@@ -92,9 +92,9 @@ def leak_check(task: dict, contribs: list[dict]) -> dict:
     return {"source_seen": bool(hits), "where": hits}
 
 
-def make(seats: list[str], web: bool, calls: list) -> tuple[AuroraConfig, LLMRouter, UsageTracker]:
+def make(seats: list[str], web: bool, calls: list) -> tuple[PippinConfig, LLMRouter, UsageTracker]:
     """Config, router and usage tracker for one run; every chat-completion call is appended to *calls*."""
-    cfg = AuroraConfig.model_validate({
+    cfg = PippinConfig.model_validate({
         "objective": "ideation", "campaign_id": "meeting_eval",
         "models": {"ideation_seats": seats, "ideation_chair": CHAIR},
         "ideation": {"mode": "roundtable", "rounds_per_item": 2, "web_search": web}})

@@ -11,12 +11,12 @@ Every number the agents report is **recorded** when it is computed, with what
 produced it. The agents (research, analysis, writing) have a command for it:
 
 ```
-aurora results record "weekend demand elasticity" -0.42 --uncertainty 0.05 \
+pippin results record "weekend demand elasticity" -0.42 --uncertainty 0.05 \
     --script analysis/elasticity.py --command "python analysis/elasticity.py --weekend" \
     --inputs data/trips.parquet --outputs figures/elasticity.png \
     --note "log-log OLS of trips on price, station fixed effects"
-aurora results list            # what was recorded, with IDs
-aurora results show R3         # one result and its provenance
+pippin results list            # what was recorded, with IDs
+pippin results show R3         # one result and its provenance
 ```
 
 Each result gets an ID (`R1`, `R2`, ...). The agents are told to cite every
@@ -81,7 +81,7 @@ produced the recorded results and the commands of its GPU jobs, in the order
 they first ran. Unpack the report zip next to the run's `workspace/` (the
 *Everything* zip has both) and run `bash reproduce.sh`. Before the run's
 workspace was taken out of the container, Pippin saved `pip freeze` as
-`.aurora/environment.txt`; the script installs from it first. It needs Docker,
+`.pippin/environment.txt`; the script installs from it first. It needs Docker,
 and, for GPU jobs, the NVIDIA container toolkit. Data the agents downloaded
 during the run is downloaded again by the same commands.
 
@@ -89,7 +89,7 @@ during the run is downloaded again by the same commands.
 
 **Put into Overleaf...** in the report sends `report.tex`, the figures,
 `references.bib` and the results into a folder of an Overleaf project
-(`aurora/<run name>/` unless you name another), through Overleaf's git
+(`pippin/<run name>/` unless you name another), through Overleaf's git
 integration. It needs:
 
 - the project's address (`https://www.overleaf.com/project/...`) or its git URL
@@ -98,7 +98,7 @@ integration. It needs:
   with your other keys, encrypted, and never shown again.
 
 The push is one commit, made in your name. Pushing the same report again
-changes nothing. `\input{aurora/<run>/report}` (or copying parts) brings it into
+changes nothing. `\input{pippin/<run>/report}` (or copying parts) brings it into
 your paper.
 
 ## Comparing runs

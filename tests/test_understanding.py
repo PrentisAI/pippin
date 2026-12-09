@@ -1,9 +1,9 @@
 """Analysis updates the mental model, and later phases see the current understanding."""
 
-from aurora.config import AuroraConfig
-from aurora.core.engine import ResearchEngine
-from aurora.core.lifecycle import IterationResult
-from aurora.models.experiment import ExperimentJob, JobResult
+from pippin.config import PippinConfig
+from pippin.core.engine import ResearchEngine
+from pippin.core.lifecycle import IterationResult
+from pippin.models.experiment import ExperimentJob, JobResult
 
 VERDICT = {
     "sufficient": False, "target_phase": "ideation", "reason": "the main hypothesis failed",
@@ -28,7 +28,7 @@ VERDICT = {
 
 
 def make_engine(tmp_path):
-    eng = ResearchEngine(AuroraConfig(objective="Zn in Cu(111)", mock_mode=True, campaign_id="u",
+    eng = ResearchEngine(PippinConfig(objective="Zn in Cu(111)", mock_mode=True, campaign_id="u",
                                       workspace={"root": str(tmp_path)}))
     eng._setup()
     eng._store.initialize(objective="Zn in Cu(111)")
@@ -80,5 +80,5 @@ def test_research_job_summary_becomes_the_observation(tmp_path):
 
 
 def test_web_search_defaults():
-    assert AuroraConfig(objective="x").ideation.web_search is True
-    assert AuroraConfig(objective="x", mock_mode=True).ideation.web_search is False
+    assert PippinConfig(objective="x").ideation.web_search is True
+    assert PippinConfig(objective="x", mock_mode=True).ideation.web_search is False

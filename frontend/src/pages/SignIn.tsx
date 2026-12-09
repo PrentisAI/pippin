@@ -38,7 +38,7 @@ export function LoginPage({ team, onSignedIn }: { team: string | null; onSignedI
         </label>
         {error && <div className="modal-error">{error}</div>}
         <button className="signin-submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-        <div className="signin-hint">No account? Ask a team admin for an invitation link. Forgot your password? An admin can set a new one with <code>aurora users passwd</code>.</div>
+        <div className="signin-hint">No account? Ask a team admin for an invitation link. Forgot your password? An admin can set a new one with <code>pippin users passwd</code>.</div>
       </form>
     </div>
   )

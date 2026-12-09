@@ -5,9 +5,9 @@ import asyncio
 
 import pytest
 
-from aurora.compute import ssh as ssh_mod
-from aurora.compute.ssh import SSHCompute
-from aurora.config import ComputeConfig, SlurmConfig, SSHComputeConfig
+from pippin.compute import ssh as ssh_mod
+from pippin.compute.ssh import SSHCompute
+from pippin.config import ComputeConfig, SlurmConfig, SSHComputeConfig
 
 
 class LocalMachine(SSHCompute):
@@ -83,7 +83,7 @@ async def test_a_job_gets_a_free_gpu_runs_there_and_its_files_come_back(tmp_path
                            name="train", gpus=1)
         job = r["job"]
         assert job["state"] == "RUNNING" and job["gpu_ids"] == "1" and job["backend"] == "ssh"
-        assert job["log"] == "/app/.aurora/jobs/1-train/job.out" and "GPU 1" in r["message"]
+        assert job["log"] == "/app/.pippin/jobs/1-train/job.out" and "GPU 1" in r["message"]
         assert (tmp_path / "remote" / m.tag / "train.py").exists()              # the workspace was copied there
         done = await until_ended(m, 1)
         assert done.state == "COMPLETED" and done.exit_code == 0
@@ -153,14 +153,14 @@ async def test_time_limit_and_cancel_on_finish(tmp_path):
 def test_launch_in_docker(tmp_path):
     m, _, ws = manager(tmp_path, [], setup="pip install -q -r requirements.txt")
     m.config.docker = True
-    from aurora.compute.slurm import ClusterJob
+    from pippin.compute.slurm import ClusterJob
     job = ClusterJob(id=1, name="t", command="python t.py", gpus=2, cpus=16, mem_gb=128, time_limit="02:00:00",
-                     partition="", dir=".aurora/jobs/1-t", job_name="aurora-x-1-t", gpu_ids="2,3")
+                     partition="", dir=".pippin/jobs/1-t", job_name="pippin-x-1-t", gpu_ids="2,3")
     (ws / job.dir).mkdir(parents=True)
     m._write_launch(job, "lab/image:1")
     text = (ws / job.dir / "launch.sh").read_text()
-    assert "docker run --rm --name=aurora-x-1-t --gpus='\"device=2,3\"' --cpus=16 --memory=128g" in text
-    assert "lab/image:1 bash -c" in text and "timeout -k 60 7200 bash /app/.aurora/jobs/1-t/run.sh" in text
+    assert "docker run --rm --name=pippin-x-1-t --gpus='\"device=2,3\"' --cpus=16 --memory=128g" in text
+    assert "lab/image:1 bash -c" in text and "timeout -k 60 7200 bash /app/.pippin/jobs/1-t/run.sh" in text
     assert "pip install -q -r requirements.txt" in text and 'cd "$(dirname "$0")/../../.."' in text
     assert "/app" in m.agent_prompt() and "--cpus" in m.agent_prompt()
     m.config.docker = False

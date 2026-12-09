@@ -11,13 +11,13 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.brainstorm.store import bs_store
-from aurora.literature import indexes as indexes_mod
-from aurora.literature.library import library
-from aurora.literature.records import Paper
-from aurora.review import deepread, fieldmap
-from aurora.review import llm as rllm
-from aurora.review.store import review_store
+from pippin.brainstorm.store import bs_store
+from pippin.literature import indexes as indexes_mod
+from pippin.literature.library import library
+from pippin.literature.records import Paper
+from pippin.review import deepread, fieldmap
+from pippin.review import llm as rllm
+from pippin.review.store import review_store
 from tests.test_brainstorm_more import _pdf
 from tests.test_literature import FakeIndexes
 
@@ -197,7 +197,7 @@ def model(monkeypatch):
 
 @pytest.fixture()
 def client(model):
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     with TestClient(create_app()) as c:          # one event loop for the whole test: builds run in the background
         yield c
 
@@ -361,7 +361,7 @@ def _with_pdf() -> str:
     key = library.upsert_paper(WORLD[13])["key"]
     earlier = library.upsert_paper(WORLD[2])        # an earlier paper the authors could have known
     library.add_item("", earlier["paper_id"], source="person", owner="local")
-    folder = Path(os.environ["AURORA_HOME"]) / "library" / "local" / "papers"
+    folder = Path(os.environ["PIPPIN_HOME"]) / "library" / "local" / "papers"
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{key}.pdf").write_bytes(_pdf(PAPER_LINES))
     return key
@@ -456,7 +456,7 @@ class ChatModel:
 
 @pytest.fixture()
 def agents(monkeypatch):
-    from aurora.brainstorm import agents as ag
+    from pippin.brainstorm import agents as ag
     fake = ChatModel()
     monkeypatch.setattr(ag, "client_factory", lambda access: fake)
     return fake

@@ -10,14 +10,14 @@ import pytest
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from fastapi.testclient import TestClient
 
-from aurora import im
+from pippin import im
 
 AES = base64.b64encode(os.urandom(32)).decode().rstrip("=")      # a WeCom EncodingAESKey: 43 characters
 
 
 @pytest.fixture()
 def client():
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     with TestClient(create_app()) as c:
         yield c
 
@@ -124,7 +124,7 @@ async def test_wecom_message_is_answered(client, later, monkeypatch):
 
 
 async def test_yes_does_what_pippin_proposed(monkeypatch):
-    from aurora.memory import assistant
+    from pippin.memory import assistant
     did = []
     monkeypatch.setattr(assistant, "pending", lambda uid: [{"action_id": "a1", "label": "Let DFT continue"}])
 
@@ -137,7 +137,7 @@ async def test_yes_does_what_pippin_proposed(monkeypatch):
 
 
 async def test_notifications_reach_a_linked_chat_and_join_the_conversation(monkeypatch):
-    from aurora.memory import assistant
+    from pippin.memory import assistant
     assert await im.push("local", "Decision needed", "Run 12 more k-points?") is False      # nothing linked
     im.save_settings("wecom", {"corp_id": "ww1", "agent_id": "1", "secret": "s", "token": "tk", "aes_key": AES})
     code = im.new_code("local")
@@ -154,8 +154,8 @@ async def test_notifications_reach_a_linked_chat_and_join_the_conversation(monke
 
 
 async def test_a_notifier_tells_the_linked_chat_too():
-    from aurora.config import NotificationsConfig
-    from aurora.notify import Notifier
+    from pippin.config import NotificationsConfig
+    from pippin.notify import Notifier
     got = []
 
     async def direct(kind, title, text):

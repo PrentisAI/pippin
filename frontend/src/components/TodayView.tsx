@@ -94,7 +94,7 @@ export function TodayView({ onOpenRun, onNewQuestion }: {
                 <span className="td-read-why">{r.project ? `For ${r.project}: ` : ''}{r.why}</span>
               </article>
             ))}
-            <button className="td-link td-more" onClick={() => window.dispatchEvent(new CustomEvent('aurora:open-page', { detail: 'library' }))}>The whole feed, in the Library</button>
+            <button className="td-link td-more" onClick={() => window.dispatchEvent(new CustomEvent('pippin:open-page', { detail: 'library' }))}>The whole feed, in the Library</button>
           </section>
         )}
 

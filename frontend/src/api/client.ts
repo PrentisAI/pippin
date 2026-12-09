@@ -53,11 +53,11 @@ function deviceToken(): string {
     const url = new URL(window.location.href)
     const given = url.searchParams.get('token')
     if (given) {
-      sessionStorage.setItem('aurora_token', given)
+      sessionStorage.setItem('pippin_token', given)
       url.searchParams.delete('token')
       window.history.replaceState(null, '', url.toString())
     }
-    return sessionStorage.getItem('aurora_token') || ''
+    return sessionStorage.getItem('pippin_token') || ''
   } catch {
     return ''
   }
@@ -72,7 +72,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   if (!res.ok) {
     const body = await res.text().catch(() => '')
     // signed out (or the session ended): the app shows the sign-in page
-    if (res.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('aurora:signed-out'))
+    if (res.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('pippin:signed-out'))
     throw new ApiError(res.status, errorMessage(res.status, res.statusText, body))
   }
   if (res.status === 204) return undefined as T
@@ -88,7 +88,7 @@ async function streamed<T>(path: string, body: unknown, onStep: (step: string) =
   })
   if (!res.ok || !res.body) {
     const text = await res.text().catch(() => '')
-    if (res.status === 401) window.dispatchEvent(new Event('aurora:signed-out'))
+    if (res.status === 401) window.dispatchEvent(new Event('pippin:signed-out'))
     throw new ApiError(res.status, errorMessage(res.status, res.statusText, text))
   }
   const reader = res.body.getReader()
@@ -571,7 +571,7 @@ export const api = {
       request<{ proposal_id: string; campaign_id: string }>(`/brainstorm/cards/${cardId}/promote`, post(body)),
     setActivity: (activity: Activity) => request<{ activity: Activity }>('/brainstorm/settings', put({ activity })),
   },
-  /** Chat with Pip: side chats, and bringing back what helped (no git words on the surface; see aurora/brainstorm/chat.py). */
+  /** Chat with Pip: side chats, and bringing back what helped (no git words on the surface; see pippin/brainstorm/chat.py). */
   pipChat: {
     list: () => request<ChatListing[]>('/chat/chats'),
     create: (project = '') => request<ChatView>('/chat/chats', post({ project })),

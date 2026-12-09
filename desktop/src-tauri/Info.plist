@@ -3,8 +3,8 @@
 <plist version="1.0">
 <dict>
   <key>NSMicrophoneUsageDescription</key>
-  <string>AURORA listens only while you hold ⌥⇧Space, to hear what you ask. The recording is not kept.</string>
+  <string>Pippin listens only while you hold ⌥⇧Space, to hear what you ask. The recording is not kept.</string>
   <key>NSAppleEventsUsageDescription</key>
-  <string>AURORA reads which app and window are in front, to know what you are working on.</string>
+  <string>Pippin reads which app and window are in front, to know what you are working on.</string>
 </dict>
 </plist>

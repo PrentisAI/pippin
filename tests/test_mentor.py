@@ -7,10 +7,10 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.brainstorm import agents as ag
-from aurora.brainstorm import mentor
-from aurora.literature import indexes as indexes_mod
-from aurora.review import llm
+from pippin.brainstorm import agents as ag
+from pippin.brainstorm import mentor
+from pippin.literature import indexes as indexes_mod
+from pippin.review import llm
 from tests.test_brainstorm import _reply
 from tests.test_literature import FakeIndexes
 
@@ -83,7 +83,7 @@ def model(monkeypatch):
 
 @pytest.fixture()
 def client(model):
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     with TestClient(create_app()) as c:
         yield c
 
@@ -115,7 +115,7 @@ def test_the_protocol_is_the_ars_socratic_mentor():
     # the reading probe stays dormant; the adjacent-framing probe is on (its activation gate is left out)
     assert "### Candidate Paper Tracking" not in p and "set to `\"1\"`" not in p
     assert "The adjacent-framing layer is ON" in mentor.system_prompt(None)
-    from aurora.review.search import ARS
+    from pippin.review.search import ARS
     assert "socratic_mentor_agent.md" in (ARS / "README.md").read_text()
 
 
@@ -205,10 +205,10 @@ def test_candidates_only_when_asked_and_marked_as_the_ais(client, model, monkeyp
     assert plan["question"]["origin"] == "ai" and plan["question"]["question"] == "Candidate 2?"
     assert plan["insights"] == []          # nothing of the researcher's own came out of it
     # a map started from this conversation is scoped from the question, without asking again
-    from aurora.api.routes import review as rv
+    from pippin.api.routes import review as rv
     seen = {}
     monkeypatch.setattr(rv, "start_map", lambda *a, **kw: seen.update(kw) or {"map_id": "m_x"})
-    from aurora.brainstorm.store import bs_store
+    from pippin.brainstorm.store import bs_store
     m = bs_store.add_message(cid, "Librarian", "Map it?", kind="action",
                              widget={"type": "proposal", "action": "map_field", "topic": "robot memory", "brief": "",
                                      "size": 30, "calls": 1, "state": "pending"})
@@ -230,7 +230,7 @@ def test_others_answer_when_named_during_a_guided_conversation(client, model):
 def test_leaving_the_first_layer_writes_the_question_down(client, model):
     """The protocol's Layer 1 ends when the question can be said in a sentence: if the Mentor moves on without
     asking for it to be written down, it is written down anyway."""
-    from aurora.brainstorm.store import bs_store
+    from pippin.brainstorm.store import bs_store
     chat = client.post("/api/brainstorm/spaces/global/chats", json={}).json()
     cid = chat["chat_id"]
     bs_store.add_message(cid, "local", "Robots lose track")
@@ -249,7 +249,7 @@ def test_label_prefixes_are_taken_off_plain_fields():
 def test_the_scope_they_set_binds_and_a_direction_goes_on_the_board(client, model):
     """What the researcher decided about the frame stays in front of the Mentor every turn; a direction they formed
     becomes a draft idea of theirs (the conversation's focus), and a later one is its next version."""
-    from aurora.brainstorm.store import bs_store
+    from pippin.brainstorm.store import bs_store
     chat = client.post("/api/brainstorm/spaces/global/chats", json={}).json()
     cid = chat["chat_id"]
     bs_store.add_message(cid, "local", "The evaluation is about the agent; nobody takes part in it")
@@ -275,7 +275,7 @@ def test_the_scope_they_set_binds_and_a_direction_goes_on_the_board(client, mode
 
 
 def test_short_answers_stop_the_probing_and_predictions_are_spaced(client, model):
-    from aurora.brainstorm.store import bs_store
+    from pippin.brainstorm.store import bs_store
     chat = client.post("/api/brainstorm/spaces/global/chats", json={}).json()
     cid = chat["chat_id"]
     mentor.start(cid)
@@ -294,7 +294,7 @@ def test_short_answers_stop_the_probing_and_predictions_are_spaced(client, model
 
 
 def test_the_mentor_can_be_paused_and_resumed_keeping_what_it_learned(client, model):
-    from aurora.brainstorm.store import bs_store
+    from pippin.brainstorm.store import bs_store
     chat = client.post("/api/brainstorm/spaces/global/chats", json={}).json()
     cid = chat["chat_id"]
     mentor.start(cid)
@@ -308,8 +308,8 @@ def test_the_mentor_can_be_paused_and_resumed_keeping_what_it_learned(client, mo
 def test_what_an_experiment_found_goes_back_to_its_idea(client, model):
     """The brainstorm is not a sequence that ends at the run: the result comes back onto the idea and into its
     conversation, to revise it or test it next."""
-    from aurora.brainstorm import ideas
-    from aurora.brainstorm.store import bs_store
+    from pippin.brainstorm import ideas
+    from pippin.brainstorm.store import bs_store
     chat = client.post("/api/brainstorm/spaces/global/chats", json={}).json()
     idea = bs_store.add_card("user:local", "local", "idea", "Score what the agent chooses to remember", by="local",
                              chat_id=chat["chat_id"])

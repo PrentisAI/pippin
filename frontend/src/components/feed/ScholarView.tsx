@@ -7,7 +7,7 @@ const TABS: [string, string][] = [['all', 'All'], ['paper', 'Papers'], ['post', 
 
 /** Open a project on one of its tabs (the Literature page, say). */
 export function openProjectTab(campaignId: string, tab: string) {
-  window.dispatchEvent(new CustomEvent('aurora:open-project-tab', { detail: { campaignId, tab } }))
+  window.dispatchEvent(new CustomEvent('pippin:open-project-tab', { detail: { campaignId, tab } }))
 }
 
 /** A followed person: what they published and posted, what others say about their work, and

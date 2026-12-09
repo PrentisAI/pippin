@@ -5,7 +5,7 @@ Two entry points bring Pippin to where you read and write. Both work against you
 
 ## Connecting
 
-Without accounts (a console only you use), nothing is needed beyond the console's address. `aurora serve` listens on
+Without accounts (a console only you use), nothing is needed beyond the console's address. `pippin serve` listens on
 `http://localhost:8000`; the desktop app starts its own console on `http://localhost:8200`. The extension's side panel
 finds a console on this machine by itself (it tries the address in its options, then ports 8000, 8200 and 8002) and
 keeps the one that answers; when none does, it says so and how to start one. A console on another machine needs its

@@ -136,7 +136,7 @@ function Report({ campaignId, runId, onClose }: { campaignId: string; runId: str
                     <td>{r.name}</td><td className="rep-num">{showValue(r)}</td></tr>
                 ))}
               </tbody></table>
-            ) : <div className="lit-sub">The agents recorded no results with <code>aurora results</code>: the report’s numbers cannot be traced to scripts.</div>}
+            ) : <div className="lit-sub">The agents recorded no results with <code>pippin results</code>: the report’s numbers cannot be traced to scripts.</div>}
             {ov.results_all > ov.results.length && <div className="lit-sub">{ov.results_all - ov.results.length} earlier values were recomputed; click a result for its history.</div>}
           </section>
           {ov.claims.length > 0 && (
@@ -189,7 +189,7 @@ function OverleafDialog({ campaignId, runId, onClose }: { campaignId: string; ru
         <div className="modal-title">Put the report into Overleaf</div>
         <div className="modal-body">
           <div className="modal-hint">The LaTeX source (report.tex), its figures, references.bib, the results table and the scripts go into a
-            folder <code>aurora/&lt;run&gt;/</code> of the Overleaf project; nothing else there is touched. Uses Overleaf’s git integration.</div>
+            folder <code>pippin/&lt;run&gt;/</code> of the Overleaf project; nothing else there is touched. Uses Overleaf’s git integration.</div>
           {hasToken && !hasToken.set ? (
             <div className="modal-hint">Overleaf is not connected yet: it needs a Git token from your Overleaf account, kept on this machine.{' '}
               <button type="button" className="link-btn" onClick={() => { onClose(); goConnector('overleaf') }}>Connect Overleaf in Connectors</button></div>

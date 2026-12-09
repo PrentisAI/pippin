@@ -5,8 +5,8 @@ import asyncio
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.literature import pages
-from aurora.literature.library import library
+from pippin.literature import pages
+from pippin.literature.library import library
 
 URL = "https://example.org/posts/agents/"
 HTML = """<html><head><title>Agents | Blog</title><meta property="og:site_name" content="Lil Log">
@@ -22,7 +22,7 @@ def client(monkeypatch):
     async def fetch_html(url):
         return (HTML, url) if "example.org" in url else ("", url)
     monkeypatch.setattr(pages, "fetch_html", fetch_html)
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     return TestClient(create_app())
 
 
@@ -71,7 +71,7 @@ def test_any_link_is_kept_as_a_page_and_read_in_the_reader(client):
 
 
 def test_a_post_saved_from_the_feed_is_kept_as_a_page(client):
-    from aurora.feed.store import feed_store
+    from pippin.feed.store import feed_store
     item, _ = feed_store.add_item("local", {"ukey": URL, "kind": "blog", "src": "rss", "source": "Lil Log · RSS",
                                             "url": URL, "title": "LLM Powered Agents", "summary": "Agents, planned."})
     r = client.post(f"/api/feed/items/{item['item_id']}/save", json={}).json()
@@ -82,7 +82,7 @@ def test_a_post_saved_from_the_feed_is_kept_as_a_page(client):
 
 
 def test_pages_saved_before_come_into_the_library_once():
-    from aurora.memory.store import mem_store
+    from pippin.memory.store import mem_store
     src = mem_store.add_source("u2", platform="blog", url=URL, title="Agents")
     mem_store.save_snapshot(src["source_id"], "Building agents with a language model as its core controller.")
     mem_store.update_source(src["source_id"], state="done")
@@ -95,7 +95,7 @@ def test_pages_saved_before_come_into_the_library_once():
 
 
 def test_the_agents_read_a_page_from_its_snapshot(client):
-    from aurora.api.routes import reader
+    from pippin.api.routes import reader
     entry = pages.save_page("local", url=URL, html=HTML)
     got = asyncio.run(reader._texts(library.paper(entry["paper_id"]), ""))
     assert got and "planning is its first part" in got[0]

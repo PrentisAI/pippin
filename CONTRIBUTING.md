@@ -1,12 +1,12 @@
 # Contributing
 
-Thanks for helping improve AURORA. Bug reports, documentation fixes, new
+Thanks for helping improve Pippin. Bug reports, documentation fixes, new
 examples and code changes are all welcome.
 
 ## Reporting a problem
 
 Open an issue with what you ran (the config, without keys), what happened, and
-the end of the log. `aurora doctor` output helps. For a campaign that went
+the end of the log. `pippin doctor` output helps. For a campaign that went
 wrong, the files in `<campaign>/audit_records/`, `human_gates.jsonl` and
 `phases/research/research_loop.jsonl` usually show where.
 
@@ -14,8 +14,8 @@ wrong, the files in `<campaign>/audit_records/`, `human_gates.jsonl` and
 
 ```bash
 pip install -e ".[dev,docs]"
-pytest && ruff check aurora tests
-python scripts/gen_config_reference.py      # if you changed aurora/config.py
+pytest && ruff check pippin tests
+python scripts/gen_config_reference.py      # if you changed pippin/config.py
 ```
 
 - Keep pull requests focused; describe the user-visible effect.

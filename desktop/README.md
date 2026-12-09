@@ -26,7 +26,7 @@ you say "this figure", for Screen Recording (only the window in front is capture
 
 Right-click the orb. The console's address (default `http://localhost:8200`), a token when the console has
 accounts (made in the console under Memory → Browser extension and desktop app), whether to start the console
-when it is not running (default: `aurora serve --port 8200`, run in a login shell), whether to report the app
+when it is not running (default: `pippin serve --port 8200`, run in a login shell), whether to report the app
 and window in front, and voice: on or off, the whisper.cpp command that recognises speech on this Mac (see
 [Voice](../docs/guide/voice.md)), the system voice to answer with, and whether long things use the console's cloud
 voice. **Listen to today's digest** is there too.

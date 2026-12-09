@@ -9,14 +9,14 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.brainstorm import agents as ag
-from aurora.brainstorm.store import bs_store
-from aurora.feed import people as ppl
-from aurora.feed import service as svc
-from aurora.feed import sources as src_mod
-from aurora.feed.sources import SourceError, Sources, parse_feed
-from aurora.feed.store import feed_store
-from aurora.literature.library import library
+from pippin.brainstorm import agents as ag
+from pippin.brainstorm.store import bs_store
+from pippin.feed import people as ppl
+from pippin.feed import service as svc
+from pippin.feed import sources as src_mod
+from pippin.feed.sources import SourceError, Sources, parse_feed
+from pippin.feed.store import feed_store
+from pippin.literature.library import library
 
 NOW = datetime.now(UTC)
 ISO = (NOW - timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -156,7 +156,7 @@ def sources(monkeypatch):
 
 @pytest.fixture()
 def client(sources):
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     c = TestClient(create_app())
     # these tests cover every kind of source (the default is arXiv, HF and X only)
     c.put("/api/feed/settings", json={"sources": list(svc.SOURCES)})
@@ -298,7 +298,7 @@ def _project(c, prompt="Weekend bike-share demand at Citi Bike stations, station
 def _refresh(c):
     import asyncio
 
-    from aurora.auth.permissions import LOCAL_USER
+    from pippin.auth.permissions import LOCAL_USER
     return asyncio.run(svc.refresh(LOCAL_USER))
 
 
@@ -337,7 +337,7 @@ def test_a_feed_ranked_against_projects(client):
 
 def test_discussions_around_a_projects_papers(client):
     cid = _project(client)
-    from aurora.literature.records import Paper
+    from pippin.literature.records import Paper
     entry = library.upsert_paper(Paper(title="Station-level demand after e-bike price changes", authors=["Ravi Iyer"],
                                        arxiv_id="2610.08812", year=2026))
     library.add_item(cid, entry["paper_id"], source="person")
@@ -395,7 +395,7 @@ def test_bring_to_a_brainstorm_and_give_to_the_front_desk(client):
     r = client.post(f"/api/feed/items/{paper['item_id']}/ask", json={"campaign_id": cid}).json()
     assert r["seed"] and r["ref"]["kind"] == "feed"
     assert any(u["place"] == "seed" for u in library.uses(cid))
-    from aurora.api.routes.campaigns import _with_library
+    from pippin.api.routes.campaigns import _with_library
     text, shown = _with_library("Could we test it?", [r["ref"]])
     assert "From the researcher's Library" in text and "e-bike" in text and shown[0]["title"] == paper["title"]
     lib = client.get("/api/feed/library").json()["items"]
@@ -428,8 +428,8 @@ def test_a_followed_persons_page(client):
 
 def test_the_daily_digest(client, monkeypatch):
     _project(client)
-    from aurora.api.routes import campaigns
-    from aurora.config import NotificationsConfig
+    from pippin.api.routes import campaigns
+    from pippin.config import NotificationsConfig
     chan = {"id": "lab", "type": "webhook", "target": "https://hooks.example/x", "name": "Lab group"}
     monkeypatch.setattr(campaigns, "live_notifications", lambda user_id=None: NotificationsConfig.model_validate({"channels": [chan]}))
     sent = []
@@ -437,8 +437,8 @@ def test_the_daily_digest(client, monkeypatch):
     async def deliver(channel, kind, title, text, url="", extra=None):
         sent.append((channel.name, kind, title, text))
         return ""
-    import aurora.notify
-    monkeypatch.setattr(aurora.notify, "deliver", deliver)
+    import pippin.notify
+    monkeypatch.setattr(pippin.notify, "deliver", deliver)
     r = client.put("/api/feed/settings", json={"topics": ["cs.CY"], "from_objectives": False,
                                                "digest": {"to": "lab", "at": "7:05", "top": 3}})
     assert r.json()["digest"]["at"] == "07:05" and r.json()["digest"]["label"].startswith("Lab group")
@@ -448,7 +448,7 @@ def test_the_daily_digest(client, monkeypatch):
     assert r.status_code == 200, r.text
     assert sent and sent[0][1] == "daily_digest" and sent[0][2].startswith("Pippin briefing · ")
     assert "1. " in sent[0][3] and "https://" in sent[0][3]
-    from aurora.auth.store import auth_store
+    from pippin.auth.store import auth_store
     auth_store.set_pref("local", "feed_used", True)
     assert svc._due("local", datetime.now().replace(hour=23, minute=59))
     assert not svc._due("local", datetime.now().replace(hour=0, minute=1))
@@ -461,7 +461,7 @@ def test_x_needs_a_key(client):
 
 
 def test_feed_items_are_each_persons_own():
-    from aurora.feed.store import FeedStore  # noqa: F401
+    from pippin.feed.store import FeedStore  # noqa: F401
     row, new = feed_store.add_item("u1", {"ukey": "url:x", "kind": "post", "src": "bluesky", "title": "t"})
     assert new and not feed_store.add_item("u1", {"ukey": "url:x", "kind": "post", "src": "bluesky", "title": "t"})[1]
     assert feed_store.add_item("u2", {"ukey": "url:x", "kind": "post", "src": "bluesky", "title": "t"})[1]
@@ -476,7 +476,7 @@ def test_old_work_of_someone_just_followed_is_not_news(client):
                                            "published_at": old, "people": [["Maya Okafor", ""]]})
     import asyncio
 
-    from aurora.auth.permissions import LOCAL_USER
+    from pippin.auth.permissions import LOCAL_USER
     asyncio.run(svc.rank_new(LOCAL_USER, svc.project_profiles(LOCAL_USER), None))
     assert feed_store.item(row["item_id"])["ranked"] == 1
     client.get("/api/feed")

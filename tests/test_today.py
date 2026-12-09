@@ -7,8 +7,8 @@ from fastapi.testclient import TestClient
 
 
 def _client(monkeypatch, campaigns, details):
-    from aurora.api.app import create_app
-    from aurora.api.routes import campaigns as cr
+    from pippin.api.app import create_app
+    from pippin.api.routes import campaigns as cr
 
     async def list_campaigns():
         return campaigns
@@ -21,7 +21,7 @@ def _client(monkeypatch, campaigns, details):
 
 
 def test_decisions_alerts_and_what_changed(monkeypatch):
-    from aurora.memory.store import mem_store
+    from pippin.memory.store import mem_store
     now = time.time()
     campaigns = [
         {"campaign_id": "p1", "name": "Cu-Zn", "needs_attention": True, "active_experiments": 1, "updated_at": now},

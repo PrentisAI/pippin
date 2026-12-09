@@ -21,7 +21,7 @@ paste its webhook URL or key, tick what it should get, and press **Send a test**
 A channel can be switched off without removing it. Several channels can receive
 the same event (say, your WeChat and the team's WeCom group).
 
-Or in a config file (`aurora run`, or the server's base config):
+Or in a config file (`pippin run`, or the server's base config):
 
 ```yaml
 notifications:
@@ -77,7 +77,7 @@ approve anything.
 - A link stands for the person the message was sent to (whoever started the
   experiment) and still needs their right to answer the run's decisions: in a
   project where another person answers them, the link says so and does nothing.
-- It is signed with a key only the server has (`AURORA_HOME/action.key`) and
+- It is signed with a key only the server has (`PIPPIN_HOME/action.key`) and
   expires after a day. Once the decision is made (from either place), the link
   says *already decided*.
 - To answer otherwise (with an instruction, say), open the experiment.
@@ -113,7 +113,7 @@ they reply `确认` / `yes` (`取消` / `no` drops it). Their decision and run n
 they can answer them there.
 
 **Voice.** Send a voice message instead of typing. Pippin hears it with this console's speech recognition
-(a model that listens, told your projects' names and terms, or the whisper.cpp command in `AURORA_WHISPER`; the same
+(a model that listens, told your projects' names and terms, or the whisper.cpp command in `PIPPIN_WHISPER`; the same
 as the orb's, see [Voice](voice.md#recognising-speech)), shows what it heard
 above the answer, and answers in writing and, briefly, as a voice message in the orb's voice (the cloud voice, or the
 model that talks). Feishu and WhatsApp get a voice message, Slack an audio file, WeCom a voice message when the
@@ -170,8 +170,8 @@ The *Send a test* button sends `"event": "test"`.
 ## Secrets
 
 Webhook URLs and keys let anyone post to your chat, so treat them as secrets.
-The console keeps them in `AURORA_HOME/console_settings.yaml` and shows only a
+The console keeps them in `PIPPIN_HOME/console_settings.yaml` and shows only a
 shortened form; they are not written into the experiment's directory (whose
-`config.yaml` the agents can read). An experiment resumed with `aurora resume`
+`config.yaml` the agents can read). An experiment resumed with `pippin resume`
 therefore sends notifications only if its config file or the server's settings
 have channels.

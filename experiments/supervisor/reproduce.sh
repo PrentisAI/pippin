@@ -6,7 +6,7 @@
 #                                          (~$41 live auditor + ~$4 judge, ~30 min at concurrency 8;
 #                                           needs OPENROUTER_API_KEY, Docker, Claude Code, AutoResearchEval)
 #
-# Data: $AURORA_EXPERIMENTS_DATA or experiments/data (python scripts/download_data.py).
+# Data: $PIPPIN_EXPERIMENTS_DATA or experiments/data (python scripts/download_data.py).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

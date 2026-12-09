@@ -25,13 +25,13 @@ export function setCurrentPage(p: string | null) { current = p ?? '' }
 export function goConnector(id = '', then: Omit<ConnectorAsk, 'id'> = {}) {
   const back = then.back ?? (current && current !== 'connectors' ? current : undefined)
   try { sessionStorage.setItem(KEY, JSON.stringify({ id, back, ...then })) } catch { /* private window */ }
-  window.dispatchEvent(new CustomEvent('aurora:open-page', { detail: 'connectors' }))
+  window.dispatchEvent(new CustomEvent('pippin:open-page', { detail: 'connectors' }))
 }
 
 /** Back where Connect was pressed, with what to say there (taken once, by that page). */
 export function goBack(page: string, said: string) {
   try { sessionStorage.setItem(SAID, JSON.stringify({ page, said })) } catch { /* private window */ }
-  window.dispatchEvent(new CustomEvent('aurora:open-page', { detail: page }))
+  window.dispatchEvent(new CustomEvent('pippin:open-page', { detail: page }))
 }
 export function takeConnectorSaid(page: string): string {
   try {
@@ -53,7 +53,7 @@ export function takeConnectorAsk(): ConnectorAsk | null {
 
 /** A connector changed: the sidebar's count asks again. */
 export function connectorsChanged() {
-  window.dispatchEvent(new CustomEvent('aurora:connectors-changed'))
+  window.dispatchEvent(new CustomEvent('pippin:connectors-changed'))
 }
 
 /** How many connectors wait on you (the sidebar's red count): asked on load, every five minutes, and on a change. */
@@ -64,8 +64,8 @@ export function useConnectorNeeds(): number {
     const ask = () => { api.connectors.list().then((v) => { if (live) setN(v.needs) }).catch(() => {}) }
     ask()
     const t = window.setInterval(ask, 5 * 60 * 1000)
-    window.addEventListener('aurora:connectors-changed', ask)
-    return () => { live = false; window.clearInterval(t); window.removeEventListener('aurora:connectors-changed', ask) }
+    window.addEventListener('pippin:connectors-changed', ask)
+    return () => { live = false; window.clearInterval(t); window.removeEventListener('pippin:connectors-changed', ask) }
   }, [])
   return n
 }

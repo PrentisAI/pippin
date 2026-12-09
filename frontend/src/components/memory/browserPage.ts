@@ -23,11 +23,11 @@ export function currentPage(timeout = 4000): Promise<BrowserPage | null> {
     const done = (p: BrowserPage | null) => { window.removeEventListener('message', on); clearTimeout(t); resolve(p) }
     const on = (e: MessageEvent) => {
       const d = e.data as { type?: string; id?: number; page?: BrowserPage | null }
-      if (e.source === window.parent && d && d.type === 'aurora:page' && d.id === id) done(d.page ?? null)
+      if (e.source === window.parent && d && d.type === 'pippin:page' && d.id === id) done(d.page ?? null)
     }
     const t = window.setTimeout(() => done(null), timeout)
     window.addEventListener('message', on)
-    window.parent.postMessage({ type: 'aurora:get-page', id }, '*')
+    window.parent.postMessage({ type: 'pippin:get-page', id }, '*')
   })
 }
 
@@ -36,7 +36,7 @@ export function currentPage(timeout = 4000): Promise<BrowserPage | null> {
 export function onPageChange(cb: (page: BrowserPage | null, ask: boolean) => void): () => void {
   const on = (e: MessageEvent) => {
     const d = e.data as { type?: string; page?: BrowserPage | null; ask?: boolean }
-    if (e.source === window.parent && d && d.type === 'aurora:page-changed') cb(d.page ?? null, !!d.ask)
+    if (e.source === window.parent && d && d.type === 'pippin:page-changed') cb(d.page ?? null, !!d.ask)
   }
   window.addEventListener('message', on)
   return () => window.removeEventListener('message', on)

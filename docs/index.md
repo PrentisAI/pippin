@@ -28,7 +28,7 @@ question; results get overstated. Pippin is built around that:
 
 ## Where to start
 
-- **Try it in seconds, offline:** from a clone, `pip install -e . && aurora demo` —
+- **Try it in seconds, offline:** from a clone, `pip install -e . && pippin demo` —
   see [Installation](getting-started/installation.md).
 - **Run a real campaign:** [Your first campaign](getting-started/first-campaign.md).
 - **See every feature in one place:** [Everything Pippin does](features.md).

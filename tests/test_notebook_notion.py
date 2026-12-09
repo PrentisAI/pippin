@@ -13,8 +13,8 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.auth.writes import set_levels
-from aurora.notebook import notion
+from pippin.auth.writes import set_levels
+from pippin.notebook import notion
 
 PARENT, BOOK, WEEK, MADE = "a" * 32, "d" * 32, "e" * 32, "b" * 32
 TOKEN = "secret_test_token"
@@ -82,7 +82,7 @@ def fake(monkeypatch):
     real = httpx.AsyncClient
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(f)))
     # no model to read with here: the pages show, memory reads them where there is a key
-    from aurora.memory import follow
+    from pippin.memory import follow
 
     def no_key(owner):
         raise ValueError("no key")
@@ -93,7 +93,7 @@ def fake(monkeypatch):
 
 @pytest.fixture()
 def client(fake):
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     c = TestClient(create_app())
     r = c.put("/api/reader/kb/notion", json={"token": TOKEN, "page": f"https://www.notion.so/Pippin-notes-{PARENT}"})
     assert r.status_code == 200, r.text
@@ -137,7 +137,7 @@ def test_a_note_goes_to_notion_only_as_far_as_allowed(client, fake):
     assert [b["paragraph"]["rich_text"][0]["text"]["content"] for b in fake.made[MADE]] == ["Changed."]
     v = client.get("/api/notebook/notion").json()
     assert nid in v["sent"]
-    from aurora.auth.writes import write_log
+    from pippin.auth.writes import write_log
     assert any(w["write"] == "notion.write" and w["detail"].get("note_id") == nid for w in write_log.entries("local"))
     # what Pippin made is not shown back as "From Notion"
     v = client.post("/api/notebook/notion/refresh").json()

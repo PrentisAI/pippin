@@ -10,13 +10,13 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora import im
-from aurora.memory import voice
+from pippin import im
+from pippin.memory import voice
 
 
 @pytest.fixture()
 def client():
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     with TestClient(create_app()) as c:
         yield c
 
@@ -176,7 +176,7 @@ async def test_a_feishu_voice_message_without_speech_recognition_says_how(client
                       "message": {"message_id": "m1", "message_type": "audio", "content": json.dumps({"file_key": "fk", "duration": 2000})}}}
     client.post("/im/feishu", json=body)
     await later.pop()
-    assert "AURORA_WHISPER" in sent[-1][1] and sent[-1][2] == "m1"
+    assert "PIPPIN_WHISPER" in sent[-1][1] and sent[-1][2] == "m1"
     # with recognition: the file is fetched and heard
     monkeypatch.setattr(voice, "can_hear", lambda: True)
 

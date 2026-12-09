@@ -12,10 +12,10 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 
-from aurora.results import report as rp
-from aurora.results import results_client
-from aurora.results.agent_service import ResultService
-from aurora.results.ledger import ResultsLedger, result_refs
+from pippin.results import report as rp
+from pippin.results import results_client
+from pippin.results.agent_service import ResultService
+from pippin.results.ledger import ResultsLedger, result_refs
 
 REPORT = """# Weekend demand at Citi Bike stations
 
@@ -72,10 +72,10 @@ def test_a_result_keeps_its_script_as_it_was(tmp_path):
 
 async def test_the_agents_record_results_through_the_command(tmp_path, monkeypatch):
     _workspace(tmp_path)
-    svc = ResultService(ResultsLedger(tmp_path), socket_dir=Path(tempfile.mkdtemp(prefix="aurora-r-")))
+    svc = ResultService(ResultsLedger(tmp_path), socket_dir=Path(tempfile.mkdtemp(prefix="pippin-r-")))
     await svc.start()
-    monkeypatch.setenv("AURORA_RESULTS_SOCKET", str(svc.socket_path))
-    monkeypatch.setenv("AURORA_AGENT_JOB", "fit-models")
+    monkeypatch.setenv("PIPPIN_RESULTS_SOCKET", str(svc.socket_path))
+    monkeypatch.setenv("PIPPIN_AGENT_JOB", "fit-models")
 
     def cmd(*argv):
         out, err = io.StringIO(), io.StringIO()
@@ -120,7 +120,7 @@ def test_the_report_as_html_and_latex(tmp_path):
 
 
 def _run(c, cid, tmp_name="r1", report=REPORT, image="python:3.12-slim"):
-    from aurora.api.routes.campaigns import ExperimentRunState, _ensure_campaign
+    from pippin.api.routes.campaigns import ExperimentRunState, _ensure_campaign
     camp = _ensure_campaign(cid)
     run = ExperimentRunState(tmp_name, cid, f"run {tmp_name}", "m", "supervised")
     run.started_at = time.time() - 3600
@@ -130,8 +130,8 @@ def _run(c, cid, tmp_name="r1", report=REPORT, image="python:3.12-slim"):
     _workspace(root)
     (root / "workspace" / "figures").mkdir()
     (root / "workspace" / "figures" / "weekend.png").write_bytes(b"\x89PNG fake")
-    (root / "workspace" / ".aurora").mkdir()
-    (root / "workspace" / ".aurora" / "environment.txt").write_text("Python 3.12.1\nnumpy==2.3.1\npandas==2.3.0\n")
+    (root / "workspace" / ".pippin").mkdir()
+    (root / "workspace" / ".pippin" / "environment.txt").write_text("Python 3.12.1\nnumpy==2.3.1\npandas==2.3.0\n")
     w = root / "phases" / "writing"
     w.mkdir(parents=True)
     (w / "draft_1.md").write_text(report.replace("figures/weekend.png", "../../workspace/figures/weekend.png"))
@@ -143,7 +143,7 @@ def _run(c, cid, tmp_name="r1", report=REPORT, image="python:3.12-slim"):
 
 
 def test_report_export_reproduce_and_compare():
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     c = TestClient(create_app())
     cid = c.post("/api/campaigns/quick", json={"prompt": "Citi Bike"}).json()["campaign_id"]
     a, b = _run(c, cid, "ra"), _run(c, cid, "rb", image="python:3.11-slim")
@@ -163,11 +163,11 @@ def test_report_export_reproduce_and_compare():
     z = zipfile.ZipFile(io.BytesIO(c.get(f"/api/campaigns/{cid}/experiments/ra/export?what=report").content))
     names = set(z.namelist())
     assert {"report.md", "report.tex", "figures/weekend.png", "results.csv", "reproduce.sh", "README.txt",
-            "provenance/R1/fit.py", "environment.txt", "workspace/.aurora/requirements-reproduce.txt"} <= names
+            "provenance/R1/fit.py", "environment.txt", "workspace/.pippin/requirements-reproduce.txt"} <= names
     sh = z.read("reproduce.sh").decode()
     assert "IMAGE=python:3.12-slim" in sh and "run 'python analysis/fit.py'" in sh and "run 'python analysis/share.py'" in sh
     assert sh.index("analysis/fit.py") < sh.index("analysis/share.py")
-    assert z.read("workspace/.aurora/requirements-reproduce.txt").decode() == "numpy==2.3.1\npandas==2.3.0\n"
+    assert z.read("workspace/.pippin/requirements-reproduce.txt").decode() == "numpy==2.3.1\npandas==2.3.0\n"
     w = zipfile.ZipFile(io.BytesIO(c.get(f"/api/campaigns/{cid}/experiments/ra/export?what=workspace").content))
     assert "workspace/analysis/fit.py" in w.namelist() and "export/report.tex" in w.namelist()
     assert c.get(f"/api/campaigns/{cid}/experiments/ra/reproduce.sh").text.startswith("#!/usr/bin/env bash")
@@ -201,7 +201,7 @@ def test_overleaf_push_into_a_git_repo(tmp_path, monkeypatch):
     (root / "phases" / "writing").mkdir(parents=True)
     (root / "phases" / "writing" / "draft_1.md").write_text(REPORT)
     data = rp.export_zip(root, what="report", image="python:3.12", run_name="r", bib="@article{Behrens12,}")
-    from aurora.api.routes import run_results
+    from pippin.api.routes import run_results
     # git cannot reach https here: the same push, with the URL pointing at the bare repository
     orig = subprocess.run
 
@@ -209,11 +209,11 @@ def test_overleaf_push_into_a_git_repo(tmp_path, monkeypatch):
         args = [a.replace("https://git:tok@remote", str(bare)) for a in args]
         return orig(args, **kw)
     monkeypatch.setattr(run_results.subprocess, "run", fake_run)
-    msg = run_results._push("https://remote", "tok", "aurora/r", data, ("Linda", "l@x"))
-    assert "aurora/r/" in msg
+    msg = run_results._push("https://remote", "tok", "pippin/r", data, ("Linda", "l@x"))
+    assert "pippin/r/" in msg
     check = tmp_path / "check"
     subprocess.run(["git", "clone", "-q", str(bare), str(check)], check=True)
-    assert (check / "aurora" / "r" / "report.tex").exists() and (check / "main.tex").read_text() == "paper"
+    assert (check / "pippin" / "r" / "report.tex").exists() and (check / "main.tex").read_text() == "paper"
     log = subprocess.run(["git", "-C", str(check), "log", "-1", "--format=%an"], capture_output=True, text=True).stdout
     assert log.strip() == "Linda"
-    assert "Nothing changed" in run_results._push("https://remote", "tok", "aurora/r", data, ("Linda", "l@x"))
+    assert "Nothing changed" in run_results._push("https://remote", "tok", "pippin/r", data, ("Linda", "l@x"))

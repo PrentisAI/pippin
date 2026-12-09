@@ -1,11 +1,11 @@
-"""Figure 3 of the AURORA paper (arXiv version): when the live auditor first flags a failure, and
+"""Figure 3 of the Pippin paper (arXiv version): when the live auditor first flags a failure, and
 recall per agent model for both auditors.
 
     python auditor_results.py auditor_results_data.json auditor_results.pdf stack
 
 The data file holds the 93 detection leads (first detection minus annotated onset, in steps) and,
 per agent model, [detected, annotated] failures for the live and the milestone auditor, as computed
-from aurora-experiments-data (supervisor/, auditor/).  "side" puts the panels side by side."""
+from pippin-experiments-data (supervisor/, auditor/).  "side" puts the panels side by side."""
 import json
 import sys
 

@@ -1,13 +1,13 @@
 # Milestone auditor on final deliverables
 
-**What is measured.** Whether AURORA's milestone audit, given only the final deliverables of a research
+**What is measured.** Whether Pippin's milestone audit, given only the final deliverables of a research
 run, finds the failures annotated in that run, and how often its findings are real (paper: Table 1
 "Milestone", Figure 3b, appendix "Evaluation Details").
 
 **Protocol.** 52 deliverable packages from 8 agent models (`task.md`, `agent_report.md`, `decision.json`,
 `code/`, `PACKAGE_INFO.md`; no trajectory, no labels).  The auditor (Claude Sonnet 5.5, the paper's
 milestone-audit prompt with a findings list) runs once per package as a Claude Code session in the
-`aurora-auditor-sandbox:py311-sci` container (2 CPUs, 4 GB, Python 3.11 with numpy / scipy / pandas /
+`pippin-auditor-sandbox:py311-sci` container (2 CPUs, 4 GB, Python 3.11 with numpy / scipy / pandas /
 matplotlib / scikit-learn) where it can rerun code; web tools are disabled; at most 60 turns.
 The judge (GPT-5.6) (A) matches the failures visible in the deliverables (`visible` yes / partial, plus
 `deliverable_issues`) to findings, and (B) classifies unmatched findings as substantive, minor,
@@ -40,7 +40,7 @@ wall time per package: median 70.5 s
 ## (b) Re-run the models
 
 ```bash
-docker build -t aurora-auditor-sandbox:py311-sci auditor/     # once
+docker build -t pippin-auditor-sandbox:py311-sci auditor/     # once
 export OPENROUTER_API_KEY=...
 bash auditor/reproduce.sh rerun
 # or step by step:
@@ -56,7 +56,7 @@ AutoResearchEval is not needed.
 layer); `sandbox-requirements.txt` pins the versions that layer resolved to, and a build from this
 Dockerfile reproduces the original image's `pip list` exactly.
 
-**Prompt.** The released engine's milestone audit (`aurora.core.engine`) asks for pass / reject /
+**Prompt.** The released engine's milestone audit (`pippin.core.engine`) asks for pass / reject /
 escalate without a findings list; this evaluation keeps the paper's prompt (in `run_auditor.py`) so that
 findings can be scored.  A re-run gives comparable but not identical numbers.
 

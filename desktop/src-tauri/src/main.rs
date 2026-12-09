@@ -47,7 +47,7 @@ impl Default for Settings {
             server: "http://localhost:8200".into(),
             token: String::new(),
             start_server: true,
-            server_command: "aurora serve --port 8200".into(),
+            server_command: "pippin serve --port 8200".into(),
             report_context: true,
             voice: true,
             whisper_command: String::new(),
@@ -312,7 +312,7 @@ fn toggle_panel(app: &AppHandle, show: bool) -> Result<(), String> {
 
 fn refresh_panel(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("panel") {
-        let _ = w.eval("window.postMessage({type: 'aurora:refresh'}, '*')");
+        let _ = w.eval("window.postMessage({type: 'pippin:refresh'}, '*')");
     }
 }
 
@@ -377,7 +377,7 @@ fn start_server(app: &AppHandle) {
     if !s.start_server || reachable(&s) {
         return;
     }
-    // a login shell, so the PATH has where `aurora` was installed (pip, pipx, uv)
+    // a login shell, so the PATH has where `pippin` was installed (pip, pipx, uv)
     match Command::new("/bin/zsh").args(["-lc", &s.server_command]).spawn() {
         Ok(child) => *state.server.lock().unwrap() = Some(child),
         Err(e) => eprintln!("could not start Pippin: {e}"),
@@ -393,7 +393,7 @@ fn stop_server(app: &AppHandle) {
 // ------------------------------------------------------------------------------------------- voice
 
 fn transcribe(command: &str, wav: &[u8]) -> Result<String, String> {
-    let path = std::env::temp_dir().join(format!("aurora-said-{}.wav", std::process::id()));
+    let path = std::env::temp_dir().join(format!("pippin-said-{}.wav", std::process::id()));
     std::fs::write(&path, wav).map_err(|e| e.to_string())?;
     let p = path.to_string_lossy().to_string();
     let cmd = if command.contains("{audio}") { command.replace("{audio}", &format!("'{p}'")) } else { format!("{command} '{p}'") };
@@ -428,7 +428,7 @@ fn speak(app: &AppHandle, s: &Settings, text: &str) {
         if let Ok(r) = client(s).post(api(s, "/memory/voice/speak")).json(&serde_json::json!({ "text": text })).send() {
             if r.status().is_success() {
                 if let Ok(bytes) = r.bytes() {
-                    let path = std::env::temp_dir().join("aurora-speech.mp3");
+                    let path = std::env::temp_dir().join("pippin-speech.mp3");
                     if std::fs::write(&path, &bytes).is_ok() {
                         if let Ok(child) = Command::new("afplay").arg(&path).spawn() {
                             *app.state::<AppState>().speaking.lock().unwrap() = Some(child);
@@ -461,7 +461,7 @@ fn front_window_shot() -> Option<String> {
     if rect.split(',').count() != 4 {
         return None;
     }
-    let path = std::env::temp_dir().join("aurora-window.jpg");
+    let path = std::env::temp_dir().join("pippin-window.jpg");
     let ok = Command::new("screencapture").args(["-x", "-t", "jpg", "-R", &rect]).arg(&path).status().ok()?.success();
     let bytes = if ok { std::fs::read(&path).ok() } else { None };
     let _ = std::fs::remove_file(&path);

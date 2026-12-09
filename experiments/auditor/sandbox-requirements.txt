@@ -1,4 +1,4 @@
-# Versions installed in the paper's auditor sandbox image (`pip list` of aurora-auditor-sandbox:py311-sci).
+# Versions installed in the paper's auditor sandbox image (`pip list` of pippin-auditor-sandbox:py311-sci).
 numpy==2.4.6
 scipy==1.17.1
 pandas==3.0.6

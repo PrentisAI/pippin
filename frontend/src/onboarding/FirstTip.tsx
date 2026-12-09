@@ -9,7 +9,7 @@ export function FirstTip({ id, children, doc }: { id: string; children: ReactNod
     <div className="first-tip" role="note">
       <div className="first-tip-text">{children}</div>
       <div className="first-tip-actions">
-        {doc && <button className="link-btn" onClick={() => window.dispatchEvent(new CustomEvent('aurora:open-doc', { detail: doc }))}>More</button>}
+        {doc && <button className="link-btn" onClick={() => window.dispatchEvent(new CustomEvent('pippin:open-doc', { detail: doc }))}>More</button>}
         <button className="first-tip-ok" onClick={() => seeTip(id)}>Got it</button>
       </div>
     </div>

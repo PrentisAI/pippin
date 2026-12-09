@@ -8,10 +8,10 @@
 #                                          (~$4 first round + ~$12 second round, ~20 min;
 #                                           needs OPENROUTER_API_KEY and AutoResearchEval)
 #
-# Data: $AURORA_EXPERIMENTS_DATA or experiments/data (python scripts/download_data.py).
+# Data: $PIPPIN_EXPERIMENTS_DATA or experiments/data (python scripts/download_data.py).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-DATA="${AURORA_EXPERIMENTS_DATA:-data}"
+DATA="${PIPPIN_EXPERIMENTS_DATA:-data}"
 run() { python -m intervention.run_intervention "$@"; }
 
 case "${1:-offline}" in

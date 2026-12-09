@@ -34,8 +34,8 @@ export function useWork(): Work {
   useEffect(() => {
     reload()
     const t = window.setInterval(reload, 30000)
-    window.addEventListener('aurora:needs-changed', reload)
-    return () => { window.clearInterval(t); window.removeEventListener('aurora:needs-changed', reload) }
+    window.addEventListener('pippin:needs-changed', reload)
+    return () => { window.clearInterval(t); window.removeEventListener('pippin:needs-changed', reload) }
   }, [reload])
   return { today, projects, running, error, reload }
 }

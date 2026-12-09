@@ -1,9 +1,9 @@
 cff-version: 1.2.0
-message: "If you use AURORA, please cite the paper."
-title: "AURORA"
+message: "If you use Pippin, please cite the paper."
+title: "Pippin"
 type: software
 license: MIT
-repository-code: "https://github.com/prentisai/aurora"
+repository-code: "https://github.com/PrentisAI/pippin"
 authors:
   - given-names: "Yanlin"
     family-names: "Fei"
@@ -34,7 +34,7 @@ authors:
     affiliation: "Prentis AI"
 preferred-citation:
   type: article
-  title: "AURORA: Towards Long-Horizon Open-Ended AutoResearch with Human-Agent Synergy"
+  title: "Pippin: Towards Long-Horizon Open-Ended AutoResearch with Human-Agent Synergy"
   authors:
     - given-names: "Yanlin"
       family-names: "Fei"

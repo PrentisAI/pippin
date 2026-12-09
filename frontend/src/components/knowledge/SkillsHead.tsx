@@ -58,7 +58,7 @@ export function SkillsHead({ skills, names, onEdit, onChanged }: {
   const pending = skills.filter((s) => s.approval === 'pending')
   const decide = async (sk: Skill, approve: boolean) => {
     setBusy(sk.skill_id); setError(null)
-    try { await api.skills.decide(sk.skill_id, approve); onChanged(); window.dispatchEvent(new Event('aurora:needs-changed')) }
+    try { await api.skills.decide(sk.skill_id, approve); onChanged(); window.dispatchEvent(new Event('pippin:needs-changed')) }
     catch (e) { setError(describeError(e)) }
     finally { setBusy(null) }
   }

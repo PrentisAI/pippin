@@ -7,8 +7,8 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.human.frontdesk import FrontDeskAgent
-from aurora.memory import assistant, voice
+from pippin.human.frontdesk import FrontDeskAgent
+from pippin.memory import assistant, voice
 
 
 def _call(name, args, i=0):
@@ -71,7 +71,7 @@ async def test_memory_answers_come_with_their_sources_and_the_conversation_goes_
 
 
 async def test_projects_are_looked_up_and_the_console_opened(model, monkeypatch):
-    from aurora.api.routes import campaigns
+    from pippin.api.routes import campaigns
 
     async def list_campaigns():
         return [{"campaign_id": "p_1", "name": "Cu-Zn segregation", "experiment_count": 2, "active_experiments": 1,
@@ -99,8 +99,8 @@ async def test_projects_are_looked_up_and_the_console_opened(model, monkeypatch)
 
 
 def test_the_api_keeps_the_conversation(tmp_path, monkeypatch, model):
-    from aurora.api.app import create_app
-    from aurora.api.routes import assistant as route
+    from pippin.api.app import create_app
+    from pippin.api.routes import assistant as route
     monkeypatch.setattr(route, "_access", lambda: (ACCESS, None, {}))
     model["m"] = Scripted(["Hello! What are you working on?"])
     with TestClient(create_app()) as client:
@@ -123,7 +123,7 @@ async def test_what_they_look_at_reaches_the_model_not_their_words(model):
 
 
 async def test_reading_a_run_report(model, monkeypatch, tmp_path):
-    from aurora.api.routes import campaigns, run_results
+    from pippin.api.routes import campaigns, run_results
     run_dir = tmp_path / "run"
     (run_dir / "phases" / "writing").mkdir(parents=True)
     (run_dir / "phases" / "writing" / "draft_1.md").write_text("# Old\n")
@@ -152,8 +152,8 @@ async def test_reading_a_run_report(model, monkeypatch, tmp_path):
 
 
 async def test_a_proposal_is_done_only_when_confirmed(model, monkeypatch):
-    from aurora.api.routes import campaigns
-    from aurora.auth import guard
+    from pippin.api.routes import campaigns
+    from pippin.auth import guard
     decided, checked = [], []
 
     async def list_campaigns():
@@ -195,7 +195,7 @@ async def test_a_proposal_is_done_only_when_confirmed(model, monkeypatch):
 
 
 async def test_a_proposal_can_be_dropped(model, monkeypatch):
-    from aurora.api.routes import campaigns
+    from pippin.api.routes import campaigns
 
     async def list_campaigns():
         return [{"campaign_id": "p_1", "name": "Cu-Zn segregation"}]

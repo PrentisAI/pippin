@@ -1,6 +1,6 @@
 """The start page's conversation: what the person means by what they typed."""
 
-from aurora import home
+from pippin import home
 from tests.test_api import client  # noqa: F401
 
 

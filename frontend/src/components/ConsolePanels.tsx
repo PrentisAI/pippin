@@ -137,7 +137,7 @@ export function AnalyticsPanel({ collapsed, panelRef, onOpenProject, onOpenRun }
             <b>Nothing to count yet.</b>
             <span>Once your runs finish, this shows what they cost and how they went: cost per day and per project, the share
               completed, how long they took, and the most expensive runs.</span>
-            <button className="link-btn" onClick={() => window.dispatchEvent(new CustomEvent('aurora:open-page', { detail: 'examples' }))}>Look at an example run</button>
+            <button className="link-btn" onClick={() => window.dispatchEvent(new CustomEvent('pippin:open-page', { detail: 'examples' }))}>Look at an example run</button>
           </div>
         )}
         {data && (
@@ -273,7 +273,7 @@ export function SettingsPanel({ collapsed, panelRef }: PanelProps) {
             <div className="env-row">{check(env.docker.ok)} Docker {env.docker.ok ? 'available' : env.docker.detail}</div>
             <div className="env-row">{check(env.claude.ok)} Claude Code {env.claude.ok ? env.claude.version : 'not found'}</div>
             <div className="env-row muted">{env.host_cpus} CPUs · {Math.round(env.host_memory_mb / 1024)} GB · {env.disk_free_gb} GB free disk</div>
-            <div className="env-row muted" title={env.console_settings}>AURORA_HOME: {env.aurora_home}</div>
+            <div className="env-row muted" title={env.console_settings}>PIPPIN_HOME: {env.pippin_home}</div>
             <div className="env-row muted">Server config: {env.server_config ?? 'none (built-in defaults)'}</div>
           </div>
         )}
@@ -339,7 +339,7 @@ const CHANNEL_TYPES: { type: ChannelType; label: string; placeholder: string }[]
   { type: 'serverchan', label: 'Server酱 (personal WeChat)', placeholder: 'SendKey, e.g. SCT…' },
   { type: 'feishu', label: 'Feishu / Lark bot', placeholder: 'https://open.feishu.cn/open-apis/bot/v2/hook/…' },
   { type: 'slack', label: 'Slack', placeholder: 'https://hooks.slack.com/services/…' },
-  { type: 'webhook', label: 'Webhook (JSON POST)', placeholder: 'https://your-server/aurora-hook' },
+  { type: 'webhook', label: 'Webhook (JSON POST)', placeholder: 'https://your-server/pippin-hook' },
 ]
 const typeLabel = (t: ChannelType) => CHANNEL_TYPES.find((c) => c.type === t)?.label ?? t
 

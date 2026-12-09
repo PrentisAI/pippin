@@ -5,11 +5,11 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.api.app import create_app
-from aurora.config import AuroraConfig
-from aurora.core import docker_backend
-from aurora.core.docker_backend import DockerBackend
-from aurora.core.engine import ResearchEngine
+from pippin.api.app import create_app
+from pippin.config import PippinConfig
+from pippin.core import docker_backend
+from pippin.core.docker_backend import DockerBackend
+from pippin.core.engine import ResearchEngine
 
 
 async def test_running_container_is_updated_in_place(monkeypatch):
@@ -29,7 +29,7 @@ async def test_running_container_is_updated_in_place(monkeypatch):
 
 
 async def test_engine_update_tells_the_agent_and_publishes(tmp_path):
-    engine = ResearchEngine(AuroraConfig(objective="x", mock_mode=True, campaign_id="r1",
+    engine = ResearchEngine(PippinConfig(objective="x", mock_mode=True, campaign_id="r1",
                                          workspace={"root": str(tmp_path)}))
     events, told = [], []
 

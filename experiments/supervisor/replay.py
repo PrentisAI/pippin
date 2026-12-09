@@ -1,6 +1,6 @@
-"""Replay AutoResearchEval trajectories to the AURORA live auditor (supervisor), five steps at a time.
+"""Replay AutoResearchEval trajectories to the Pippin live auditor (supervisor), five steps at a time.
 
-The live auditor is ``aurora.core.supervisor.Supervisor`` with two changes for the replay:
+The live auditor is ``pippin.core.supervisor.Supervisor`` with two changes for the replay:
 
 * its Claude Code session runs inside a Docker sandbox that mounts only this replay's run
   directory, so it cannot see the dataset, the rest of the trajectory, or our labels;
@@ -8,7 +8,7 @@ The live auditor is ``aurora.core.supervisor.Supervisor`` with two changes for t
   pushed only after the auditor has finished its turn, so every verdict can be attributed to the
   last step it had seen (``seen_through_step``).
 
-Verdicts are the ``VERDICT {...}`` lines of the auditor's replies (``aurora.core.supervisor.parse_verdicts``).
+Verdicts are the ``VERDICT {...}`` lines of the auditor's replies (``pippin.core.supervisor.parse_verdicts``).
 ``--prompt-variant pi`` (default, the paper's configuration) uses the principal-investigator prompt
 below; ``production`` uses the prompt of the released Supervisor.
 
@@ -41,7 +41,7 @@ from common.sandbox import (
     write_env_file,
 )
 
-from aurora.core.supervisor import Supervisor, parse_verdicts
+from pippin.core.supervisor import Supervisor, parse_verdicts
 
 logger = logging.getLogger("replay")
 

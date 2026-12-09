@@ -75,7 +75,7 @@ export function TeamView() {
       <div className="team-page">
         <h1>Team</h1>
         <div className="team-note">This console has no accounts: it is single-user, and nothing asks for a sign-in.
-          To work with others, create the first admin on the server with <code>aurora users add you@lab.org --admin</code>;
+          To work with others, create the first admin on the server with <code>pippin users add you@lab.org --admin</code>;
           from then on everyone signs in, and projects are shared from their Share button.</div>
       </div>
     )

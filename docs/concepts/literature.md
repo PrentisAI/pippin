@@ -20,7 +20,7 @@ work:
 
 Set `OPENALEX_API_KEY` (free, from openalex.org): without a key OpenAlex allows
 only a small daily budget, shared by everyone on the same IP address, and once it
-is used up OpenAlex is reported as not answering. Set `AURORA_CONTACT_EMAIL` so
+is used up OpenAlex is reported as not answering. Set `PIPPIN_CONTACT_EMAIL` so
 OpenAlex and Crossref answer faster (their "polite pool"). Set `SEMANTIC_SCHOLAR_API_KEY` to use Semantic Scholar fully;
 without it Semantic Scholar is asked only when it is not busy.
 
@@ -96,13 +96,13 @@ and writing sessions, have a command for the literature (inside the container
 too):
 
 ```text
-aurora papers search "<what you look for>" [--limit 8]   OpenAlex, arXiv, Crossref, Semantic Scholar
-aurora papers show <Key|DOI|arXiv ID>    the abstract, links, the researcher's highlights and notes
-aurora papers pdf <Key> [--text]         its PDF into the workspace's papers/ (and its text)
-aurora papers check "<reference>" ...    is it a real paper? (or --file refs.bib)
-aurora papers list                       the project's papers and their keys
-aurora papers cite <Key> ...             record that the run uses them
-aurora papers bib [<Key> ...]            BibTeX for them
+pippin papers search "<what you look for>" [--limit 8]   OpenAlex, arXiv, Crossref, Semantic Scholar
+pippin papers show <Key|DOI|arXiv ID>    the abstract, links, the researcher's highlights and notes
+pippin papers pdf <Key> [--text]         its PDF into the workspace's papers/ (and its text)
+pippin papers check "<reference>" ...    is it a real paper? (or --file refs.bib)
+pippin papers list                       the project's papers and their keys
+pippin papers cite <Key> ...             record that the run uses them
+pippin papers bib [<Key> ...]            BibTeX for them
 ```
 
 Their searches are recorded as the research agent's on the Literature page,

@@ -209,7 +209,7 @@ export function ZoteroDialog({ onClose, onChanged, inline = false }: { onClose: 
           {opt('pdfs', 'Items and their PDFs (into the project’s files, under papers/)')}
           {opt('notes', 'Your highlights and notes, so the agents can use them')}
           <div className="share-section-title">To Zotero</div>
-          {opt('push', <>Papers you save or the agents cite, once checked, into the project’s collection, tagged “aurora”
+          {opt('push', <>Papers you save or the agents cite, once checked, into the project’s collection, tagged “pippin”
             {readOnly && <span className="modal-hint"> (needs your Zotero account with write access)</span>}</>, readOnly)}
           {opt('idea_notes', <>Idea summaries as notes on the papers they cite
             {readOnly && <span className="modal-hint"> (needs write access)</span>}</>, readOnly)}

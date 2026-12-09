@@ -7,11 +7,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from aurora.brainstorm import agents as ag
-from aurora.feed import brief
-from aurora.feed import service as svc
-from aurora.feed.sources import paper_ids_in
-from aurora.feed.store import feed_store, merge_signals
+from pippin.brainstorm import agents as ag
+from pippin.feed import brief
+from pippin.feed import service as svc
+from pippin.feed.sources import paper_ids_in
+from pippin.feed.store import feed_store, merge_signals
 from tests.test_feed import _project, client, sources  # noqa: F401  (fixtures)
 
 
@@ -84,7 +84,7 @@ def test_x_posts_read_by_the_extension_become_paper_mentions(client, monkeypatch
 
 
 def svc_user():
-    from aurora.auth.permissions import LOCAL_USER
+    from pippin.auth.permissions import LOCAL_USER
     return LOCAL_USER
 
 
@@ -99,7 +99,7 @@ def test_settings_for_sources_x_pages_and_language(client):  # noqa: F811
 
 
 def test_examples_and_the_scripted_demo_are_not_what_you_work_on(client, monkeypatch):  # noqa: F811
-    from aurora.api.routes.setup import DEMO_OBJECTIVE
+    from pippin.api.routes.setup import DEMO_OBJECTIVE
     mine = _project(client)
     demo = client.post("/api/campaigns", json={"name": "Demo", "objective": DEMO_OBJECTIVE})
     ids = {p["campaign_id"] for p in svc.project_profiles(svc_user())}
@@ -184,7 +184,7 @@ def test_pippin_works_out_what_to_search_x_for(client, monkeypatch):  # noqa: F8
     f = client.get("/api/feed/following").json()
     assert f["x_search"] is True and f["x_searches"][1]["url"].startswith("https://x.com/search?q=%28%22agent")
     client.put("/api/feed/settings", json={"x_search": False})
-    from aurora.auth.store import auth_store
+    from pippin.auth.store import auth_store
     auth_store.set_pref("local", "feed_x_read", {})
     assert [p["url"] for p in client.get("/api/feed/x/due").json()] == ["https://x.com/home"]
 
@@ -257,7 +257,7 @@ def test_briefings_are_kept_and_one_can_be_written_here(client, monkeypatch, poo
     assert first["item_id"] == a and first["why"] == "Close to your benchmark." and first["is_paper"]
     assert {"label": "X · Ada", "url": "https://x.com/a/status/9"} in first["links"] and first["links"][0]["url"].startswith("https://arxiv.org/abs/")
     assert got["sections"][1]["items"][0]["links"][1] == {"label": "HF 34 upvotes", "url": "https://huggingface.co/papers/2611.10002"}
-    from aurora.auth.store import auth_store
+    from pippin.auth.store import auth_store
     assert not auth_store.get_pref("local", "feed_digest_items")              # "read 2" still means the last one sent
     client.post(f"/api/feed/items/{a}/save", json={"campaign_id": ""})
     listed = client.get("/api/feed/briefings").json()["briefings"]
@@ -272,7 +272,7 @@ def test_briefings_are_kept_and_one_can_be_written_here(client, monkeypatch, poo
 
 def test_blog_posts_shared_on_x_and_long_posts(client, monkeypatch):  # noqa: F811
     """A post sharing a blog post (not a paper) makes the post an item with who shared it; a long post is marked."""
-    from aurora.feed.sources import article_links
+    from pippin.feed.sources import article_links
     assert article_links(["https://x.com/a/status/1", "https://lilianweng.github.io/posts/agents/", "https://arxiv.org/abs/2611.1",
                           "https://youtu.be/x", "https://foo.substack.com/p/bar", "https://github.com/a/b",
                           "https://huggingface.co/papers?date=2026-11-10", "https://huggingface.co/blog/smolagents"]) == \

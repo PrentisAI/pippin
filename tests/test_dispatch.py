@@ -3,16 +3,16 @@
 import asyncio
 import time
 
-from aurora.config import AuroraConfig
-from aurora.core import engine as engine_mod
-from aurora.core.engine import ResearchEngine
-from aurora.core.lifecycle import IterationResult
-from aurora.models.experiment import ExperimentJob, ExperimentPlan, JobResult
-from aurora.planning.dependency_graph import DependencyGraph
-from aurora.planning.preflight import PreflightVerifier
-from aurora.scheduling import Capacity, Ledger, Need, capacity_note, capacity_of, never_fits, pick
-from aurora.scheduling import dispatch
-from aurora.skills.registry import SkillRegistry
+from pippin.config import PippinConfig
+from pippin.core import engine as engine_mod
+from pippin.core.engine import ResearchEngine
+from pippin.core.lifecycle import IterationResult
+from pippin.models.experiment import ExperimentJob, ExperimentPlan, JobResult
+from pippin.planning.dependency_graph import DependencyGraph
+from pippin.planning.preflight import PreflightVerifier
+from pippin.scheduling import Capacity, Ledger, Need, capacity_note, capacity_of, never_fits, pick
+from pippin.scheduling import dispatch
+from pippin.skills.registry import SkillRegistry
 
 
 def job(jid, deps=(), **req):
@@ -29,16 +29,16 @@ def test_a_need_is_read_from_what_planners_write():
 
 
 def test_capacity_comes_from_the_runs_environment():
-    mac = capacity_of(AuroraConfig(objective="x", sandbox={"cpus": 8, "memory_mb": 16384}))
+    mac = capacity_of(PippinConfig(objective="x", sandbox={"cpus": 8, "memory_mb": 16384}))
     assert (mac.gpus, mac.cpus, mac.memory_gb, mac.where) == (0, 8, 16, "This Mac")
-    box = capacity_of(AuroraConfig(objective="x", environment={"kind": "ssh", "name": "Lab box", "host": "gpu-box",
+    box = capacity_of(PippinConfig(objective="x", environment={"kind": "ssh", "name": "Lab box", "host": "gpu-box",
                                                                 "gpus": 4}))
     assert box.gpus == 4 and box.where == "Lab box"
-    hpc = capacity_of(AuroraConfig(objective="x", environment={"kind": "slurm", "name": "Lab cluster", "host": "hpc"},
+    hpc = capacity_of(PippinConfig(objective="x", environment={"kind": "slurm", "name": "Lab cluster", "host": "hpc"},
                                    compute={"slurm": {"enabled": True, "max_jobs": 3, "max_gpus_per_job": 4,
                                                       "max_time": "12:00:00"}}))
     assert (hpc.gpus, hpc.gpu_jobs, hpc.gpus_per_job, hpc.hours, hpc.cpus) == (None, 3, 4, 12, None)
-    assert capacity_of(AuroraConfig(objective="x", mock_mode=True)).unlimited
+    assert capacity_of(PippinConfig(objective="x", mock_mode=True)).unlimited
     assert "no GPU" in capacity_note(mac) and "4 GPUs" in capacity_note(box) and "3 jobs at once" in capacity_note(hpc)
 
 
@@ -132,7 +132,7 @@ def run_with(tmp_path, monkeypatch, plan, cap, seconds=0.3):
 
     monkeypatch.setattr(engine_mod, "ResearchIteration", FakeIteration)
     monkeypatch.setattr(engine_mod, "capacity_of", lambda config: cap)
-    cfg = AuroraConfig(objective="x", mock_mode=True, campaign_id="disp", workspace={"root": str(tmp_path)},
+    cfg = PippinConfig(objective="x", mock_mode=True, campaign_id="disp", workspace={"root": str(tmp_path)},
                        skip_phases=["ideation", "screening", "writing"], agent={"max_parallel_jobs": 4})
     engine = ResearchEngine(cfg)
 

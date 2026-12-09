@@ -27,7 +27,7 @@ answers are in the paper reader's **Deep read** tab.
 
 Before any step, the papers are found the way a careful literature review finds them, following
 [Academic Research Skills](https://github.com/Imbad0202/academic-research-skills) (ARS; its protocol text is
-read at run time from `aurora/third_party/ars/`, CC BY-NC 4.0):
+read at run time from `pippin/third_party/ars/`, CC BY-NC 4.0):
 
 1. **Scope first.** The question the map answers, what is in and out of scope, two to four sub-questions, and
    inclusion and exclusion criteria fixed before searching. The map stops here for your word in the

@@ -26,7 +26,7 @@ import urllib.request
 from pathlib import Path, PurePosixPath
 
 EXPERIMENTS_DIR = Path(__file__).resolve().parents[1]
-RELEASE_URL = "https://github.com/prentisai/aurora/releases/download/v0.1.0/aurora-experiments-data.tar.gz"
+RELEASE_URL = "https://github.com/PrentisAI/pippin/releases/download/v0.1.0/pippin-experiments-data.tar.gz"
 RELEASE_SHA256 = "839bd55c383dc813c9844e04781c247a2b4dbc2eba3a841d57536808c5c34772"
 ARE_REPO = "PrentisAI/AutoResearchEval"
 ARE_REVISION = "412fb4908a3a7b98dd50cfa3e5c6cd40750d2d4f"
@@ -68,7 +68,7 @@ def install_release(data_dir: Path, url: str, expected: str | None, force: bool)
         return
     data_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=data_dir) as tmp:
-        archive = Path(tmp) / "aurora-experiments-data.tar.gz"
+        archive = Path(tmp) / "pippin-experiments-data.tar.gz"
         fetch(url, archive)
         digest = sha256(archive)
         if expected and digest != expected:
@@ -99,9 +99,9 @@ def install_are(data_dir: Path, revision: str) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data-dir", type=Path,
-                    default=Path(os.environ.get("AURORA_EXPERIMENTS_DATA") or EXPERIMENTS_DIR / "data"))
-    ap.add_argument("--release-url", default=os.environ.get("AURORA_EXPERIMENTS_DATA_URL", RELEASE_URL),
-                    help="URL or local path of aurora-experiments-data.tar.gz")
+                    default=Path(os.environ.get("PIPPIN_EXPERIMENTS_DATA") or EXPERIMENTS_DIR / "data"))
+    ap.add_argument("--release-url", default=os.environ.get("PIPPIN_EXPERIMENTS_DATA_URL", RELEASE_URL),
+                    help="URL or local path of pippin-experiments-data.tar.gz")
     ap.add_argument("--sha256", default=RELEASE_SHA256, help="expected SHA-256 of the tarball ('' to skip the check)")
     ap.add_argument("--are-revision", default=ARE_REVISION, help="AutoResearchEval revision on Hugging Face")
     ap.add_argument("--skip-are", action="store_true", help="do not download AutoResearchEval")

@@ -8,9 +8,9 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.brainstorm import agents as ag
-from aurora.memory import ingest
-from aurora.review import llm
+from pippin.brainstorm import agents as ag
+from pippin.memory import ingest
+from pippin.review import llm
 from tests.test_brainstorm import _reply
 
 ZH = "知乎上两位工程师在单卡上复现，发现稀疏注意力的加速在 batch=1 时几乎消失，主要来自大 batch 下的访存摊薄。"
@@ -93,7 +93,7 @@ def model(monkeypatch):
 
 @pytest.fixture()
 def client(model):
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     with TestClient(create_app()) as c:
         yield c
 
@@ -177,8 +177,8 @@ def test_a_merge_can_be_undone_and_questions_come_from_the_mentor(client, model)
     new = client.post(f"/api/memory/evidence/{ev[1]['evidence_id']}/split").json()
     assert len(new["evidence"]) == 1 and len(client.get(f"/api/memory/units/{u1}").json()["evidence"]) == 1
     # a research question settled with the Mentor is a memory question
-    from aurora.brainstorm import mentor
-    from aurora.brainstorm.store import bs_store
+    from pippin.brainstorm import mentor
+    from pippin.brainstorm.store import bs_store
     ch = bs_store.new_chat("user:local", "local", "Robots")
     g = mentor.default_guide()
     g["rq"] = {"state": "settled", "question": "Do robots need time in memory?"}
@@ -198,7 +198,7 @@ def test_search_finds_units_by_meaning_and_by_word(client, model):
 def test_writes_are_off_until_allowed(client):
     w = client.get("/api/me/writes").json()
     assert set(w["levels"].values()) == {"off"} and "zotero.save" in w["writes"]
-    from aurora.auth import writes
+    from pippin.auth import writes
     assert not writes.allowed("local", "zotero.save")
     w = client.put("/api/me/writes", json={"levels": {"zotero.save": "ask"}}).json()
     assert w["levels"]["zotero.save"] == "ask"
@@ -247,7 +247,7 @@ def test_followed_pages_come_in_once_each(client, model):
 
 
 def test_reddit_and_feeds_are_read_here():
-    from aurora.memory import follow
+    from pippin.memory import follow
     data = {"data": {"children": [{"data": {"name": "t3_a", "title": "Sparse attention at batch 1", "selftext": "No gain.",
                                             "permalink": "/r/LocalLLaMA/comments/a/x/", "author": "u1"}}]}}
     (post,) = follow.reddit_items(data)
@@ -261,8 +261,8 @@ def test_reddit_and_feeds_are_read_here():
 
 
 def test_zotero_is_not_written_unless_allowed(client, model):
-    from aurora.literature.library import library
-    from aurora.literature.records import Paper
+    from pippin.literature.library import library
+    from pippin.literature.records import Paper
     p = library.upsert_paper(Paper(title="Sparse attention at scale", authors=["Ada Lovelace"], year=2024, doi="10.1/xyz"))
     r = client.post("/api/memory/zotero", json={"paper_id": p["paper_id"]}).json()
     assert r["saved"] is False and "off" in r["reason"] and "@" in r["bibtex"] and r["doi"] == "10.1/xyz"
@@ -280,7 +280,7 @@ def test_a_file_dropped_is_saved(client, model):
 
 
 def test_devices_connect_with_a_token_of_their_own(client):
-    from aurora.auth.store import auth_store
+    from pippin.auth.store import auth_store
     uid = auth_store.add_user("ada@lab.example", "Ada", "correct horse battery", "admin")["user_id"]
     token, device = auth_store.create_device_token(uid, "Chrome on my Mac")
     assert auth_store.user_for_session(token).user_id == uid

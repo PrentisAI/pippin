@@ -31,7 +31,7 @@ To start a campaign from your own idea in the first place, skip ideation
 is then the direction.
 
 You can answer in the web console's approval bar, by telling the front desk
-in the chat, or — for `aurora run` in a terminal — at the prompt. Every gate and
+in the chat, or — for `pippin run` in a terminal — at the prompt. Every gate and
 its answer is recorded in `human_gates.jsonl`.
 
 `human.autonomy` controls whether gates wait:

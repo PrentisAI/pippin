@@ -5,12 +5,12 @@ shows where the results are. It takes a few minutes and a few dollars.
 
 ## Run the quickstart
 
-The repository ships a [quickstart example](https://github.com/prentisai/aurora/tree/main/examples/quickstart):
+The repository ships a [quickstart example](https://github.com/PrentisAI/pippin/tree/main/examples/quickstart):
 a CSV of 400 simulated reactor runs with a known ground truth, and a config
 asking which variables drive the yield.
 
 ```bash
-aurora run examples/quickstart/aurora.yaml
+pippin run examples/quickstart/pippin.yaml
 ```
 
 The config is short:
@@ -78,8 +78,8 @@ Campaign COMPLETED: Campaign completed with 2 research jobs and 0 follow-up roun
 | `phases/supervisor/` | the live auditor's verdicts |
 | `human_gates.jsonl` | the decisions you were asked for |
 
-`aurora status workspace/<campaign>` summarises a campaign;
-`aurora resume workspace/<campaign>` continues one that was stopped or failed.
+`pippin status workspace/<campaign>` summarises a campaign;
+`pippin resume workspace/<campaign>` continues one that was stopped or failed.
 
 ## Writing a good objective
 
@@ -90,4 +90,4 @@ The objective is the brief every agent reads. Good objectives
 - say what a **good result** looks like: which numbers, figures, comparisons;
 - name **constraints**: compute, time, methods to avoid.
 
-Start your own with `aurora init`, which writes a commented `aurora.yaml`.
+Start your own with `pippin init`, which writes a commented `pippin.yaml`.

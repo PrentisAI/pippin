@@ -71,7 +71,7 @@ export function LibraryView({ onOpenProject }: { onOpenProject: (campaignId: str
     onBring: (it, space, name) => act(async () => {
       await api.feed.bring(it.item_id, space)
       toast({ text: `Added to ${space === 'global' ? 'your own ideas' : `${name}’s brainstorm`}.`,
-        action: ['Open', () => window.dispatchEvent(new CustomEvent('aurora:open-brainstorm', { detail: space }))] })
+        action: ['Open', () => window.dispatchEvent(new CustomEvent('pippin:open-brainstorm', { detail: space }))] })
     }),
     onAsk: (it, cid) => act(async () => {
       const r = await api.feed.ask(it.item_id, cid)

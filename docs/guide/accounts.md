@@ -14,7 +14,7 @@ own API key.
 On the server, create the first admin:
 
 ```bash
-aurora users add you@lab.org --name "Your Name" --admin
+pippin users add you@lab.org --name "Your Name" --admin
 ```
 
 From then on the console asks everyone to sign in. Projects that already exist
@@ -24,11 +24,11 @@ Invite everyone else from the console (**Team → People → Invite**) or add th
 on the server:
 
 ```bash
-aurora users add sara@lab.org --name "Sara Novak"          # a member
-aurora users list
-aurora users role sara@lab.org admin                       # admin | member | guest
-aurora users passwd sara@lab.org                           # forgotten password
-aurora users remove sara@lab.org                           # what they made stays
+pippin users add sara@lab.org --name "Sara Novak"          # a member
+pippin users list
+pippin users role sara@lab.org admin                       # admin | member | guest
+pippin users passwd sara@lab.org                           # forgotten password
+pippin users remove sara@lab.org                           # what they made stays
 ```
 
 An invitation is a one-time link, valid for 14 days. Whoever opens it chooses a
@@ -100,7 +100,7 @@ who wrote it.
 
 Each person adds their own OpenRouter key in **Connectors → OpenRouter** (see
 [Connectors](connectors.md)). The key is stored encrypted on the server
-(`AURORA_HOME/secret.key` holds the encryption key; keep that file private and
+(`PIPPIN_HOME/secret.key` holds the encryption key; keep that file private and
 back it up with the database) and is never shown back, not even to admins:
 they only see whether someone has one.
 
@@ -166,6 +166,6 @@ leaves it there. An admin's own skills need no approval.
 ## Exposing the console
 
 With accounts on, the console can listen on a network interface
-(`aurora serve --host 0.0.0.0`) behind HTTPS (a reverse proxy such as Caddy or
+(`pippin serve --host 0.0.0.0`) behind HTTPS (a reverse proxy such as Caddy or
 nginx). Sessions last 30 days in an HttpOnly cookie. Without accounts, keep the
 default `127.0.0.1` and use an SSH tunnel.

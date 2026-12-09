@@ -11,11 +11,11 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.brainstorm import agents as ag
-from aurora.brainstorm.store import bs_store
-from aurora.literature import companion
-from aurora.literature.annotations import AnnotationStore, annotations
-from aurora.literature.library import library
+from pippin.brainstorm import agents as ag
+from pippin.brainstorm.store import bs_store
+from pippin.literature import companion
+from pippin.literature.annotations import AnnotationStore, annotations
+from pippin.literature.library import library
 from tests.test_brainstorm_more import project
 from tests.test_reader import LINES, RECTS, _paper_with_pdf, _reply
 
@@ -56,7 +56,7 @@ def model(monkeypatch):
 
 @pytest.fixture()
 def client(model):
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     return TestClient(create_app())
 
 
@@ -111,7 +111,7 @@ def test_pippin_reads_only_when_the_agents_may_mark(client, model):
 
 def test_what_pippin_knows_of_your_work(client):
     cid = project(client, "Rank force fields by simulation")
-    from aurora.notebook.store import nb_store
+    from pippin.notebook.store import nb_store
     nb_store.add_clip("local", paper_id="p_x", quote="Water disagrees.", paper_title="Water paper", words="Start from water")
     ctx = companion.context_of("local", cid)
     assert "Rank force fields by simulation" in ctx and "Water disagrees." in ctx and "Start from water" in ctx
@@ -137,13 +137,13 @@ def test_a_gap_opened_in_the_page_is_a_note_written_there(client):
 
 
 def test_older_notes_get_the_new_columns(tmp_path):
-    db = sqlite3.connect(tmp_path / "aurora.db")
+    db = sqlite3.connect(tmp_path / "pippin.db")
     db.execute("CREATE TABLE lit_annotations (ann_id TEXT PRIMARY KEY, owner TEXT NOT NULL, paper_id TEXT NOT NULL, "
                "author TEXT NOT NULL DEFAULT '', state TEXT NOT NULL DEFAULT 'kept', text TEXT NOT NULL DEFAULT '', "
                "comment TEXT NOT NULL DEFAULT '', color TEXT NOT NULL DEFAULT '', page_index INTEGER NOT NULL DEFAULT 0, "
                "page_label TEXT NOT NULL DEFAULT '', rects TEXT NOT NULL DEFAULT '[]', sort_index TEXT NOT NULL DEFAULT '', "
                "space TEXT NOT NULL DEFAULT '', shared INTEGER NOT NULL DEFAULT 0, card_id TEXT NOT NULL DEFAULT '', "
-               "rel TEXT NOT NULL DEFAULT '', chat_id TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT 'aurora', "
+               "rel TEXT NOT NULL DEFAULT '', chat_id TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT 'pippin', "
                "zotero_lib TEXT NOT NULL DEFAULT '', zotero_key TEXT NOT NULL DEFAULT '', zotero_version INTEGER NOT NULL DEFAULT 0, "
                "dirty INTEGER NOT NULL DEFAULT 0, sync_error TEXT NOT NULL DEFAULT '', deleted_at REAL, "
                "created_at REAL NOT NULL, updated_at REAL NOT NULL)")

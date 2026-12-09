@@ -83,7 +83,7 @@ export function SetupCard({ onDemo }: { onDemo: () => void }) {
                   </form>
                 )}
                 {c.action === 'pull' && <button className="btn-sm lit-btn" disabled={busy !== null} onClick={() => run('pull', () => api.setup.pull())}>{busy === 'pull' ? 'Pulling (a few minutes)…' : 'Pull it now'}</button>}
-                {c.action === 'settings' && <button className="link-btn" onClick={() => window.dispatchEvent(new CustomEvent('aurora:open-panel', { detail: 'settings' }))}>Open Settings</button>}
+                {c.action === 'settings' && <button className="link-btn" onClick={() => window.dispatchEvent(new CustomEvent('pippin:open-panel', { detail: 'settings' }))}>Open Settings</button>}
                 {c.key === 'agent_reach' && (c.action === 'install' || c.action === 'installing') && (
                   <div className="bs-row setup-reach">
                     <button className="btn-sm lit-btn" disabled={busy !== null || c.action === 'installing'} onClick={() => run('reach', () => api.setup.installAgentReach())}>

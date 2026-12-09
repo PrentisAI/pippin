@@ -26,6 +26,6 @@ $('test').onclick = async () => {
 
 $('now').onclick = async () => {
   status('Reading…')
-  const r = await chrome.runtime.sendMessage({ type: 'aurora:read-follows' })
+  const r = await chrome.runtime.sendMessage({ type: 'pippin:read-follows' })
   status(r && r.ok ? `Took in ${r.taken} new posts.` : `Could not read them: ${(r && r.error) || 'no answer'}`)
 }

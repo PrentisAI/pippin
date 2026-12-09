@@ -9,10 +9,10 @@ import types
 
 import pytest
 
-from aurora.config import AuroraConfig
-from aurora.core.engine import ResearchEngine
-from aurora.core.terminal_iteration import TerminalIteration
-from aurora.llm.agent_loops import ClaudeCodeLoop
+from pippin.config import PippinConfig
+from pippin.core.engine import ResearchEngine
+from pippin.core.terminal_iteration import TerminalIteration
+from pippin.llm.agent_loops import ClaudeCodeLoop
 
 # A stand-in for `claude -p --input-format stream-json`: the first message "works" for a while
 # (an interrupt control request cuts it short); every later message gets a reply at once.
@@ -129,9 +129,9 @@ class Runner:
     ("continue", "auditor", "withdrew the question"),
 ])
 async def test_live_auditor_gate_pauses_until_the_decision(tmp_path, action, decided_by, expect):
-    engine = ResearchEngine(AuroraConfig(objective="x", mock_mode=True, campaign_id="p1",
+    engine = ResearchEngine(PippinConfig(objective="x", mock_mode=True, campaign_id="p1",
                                          workspace={"root": str(tmp_path)}, human={"autonomy": "supervised"}))
-    from aurora.core.terminal_iteration import RunningJobs
+    from pippin.core.terminal_iteration import RunningJobs
     runner = Runner()
     group = RunningJobs()
     group.add("job-a", runner)
@@ -177,8 +177,8 @@ async def test_messages_wait_with_a_paused_agent():
 
 
 def test_verdict_withdraw_is_parsed():
-    from aurora.core.supervisor import parse_verdicts
-    from aurora.models.audit import AuditOutcome
+    from pippin.core.supervisor import parse_verdicts
+    from pippin.models.audit import AuditOutcome
     [v] = parse_verdicts('ok\nVERDICT {"outcome": "withdraw", "reason": "a single-file copy is allowed"}')
     assert v.outcome == AuditOutcome.WITHDRAW
     assert json.dumps(v.to_dict())

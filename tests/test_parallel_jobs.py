@@ -3,11 +3,11 @@
 import asyncio
 import time
 
-from aurora.config import AuroraConfig
-from aurora.core import engine as engine_mod
-from aurora.core.engine import ResearchEngine
-from aurora.core.lifecycle import IterationResult
-from aurora.models.experiment import ExperimentJob, ExperimentPlan, JobResult
+from pippin.config import PippinConfig
+from pippin.core import engine as engine_mod
+from pippin.core.engine import ResearchEngine
+from pippin.core.lifecycle import IterationResult
+from pippin.models.experiment import ExperimentJob, ExperimentPlan, JobResult
 
 #   a ─┬─> b ─┬─> d
 #      └─> c ─┘
@@ -34,7 +34,7 @@ def make(tmp_path, monkeypatch, parallel, seconds=0.3, durations=None):
                                    job_result=JobResult(job_id=job.job_id, success=True))
 
     monkeypatch.setattr(engine_mod, "ResearchIteration", FakeIteration)
-    cfg = AuroraConfig(objective="x", mock_mode=True, campaign_id=f"par{parallel}", workspace={"root": str(tmp_path)},
+    cfg = PippinConfig(objective="x", mock_mode=True, campaign_id=f"par{parallel}", workspace={"root": str(tmp_path)},
                        skip_phases=["ideation", "screening", "writing"], agent={"max_parallel_jobs": parallel})
     engine = ResearchEngine(cfg)
 
@@ -88,7 +88,7 @@ async def test_stop_ends_every_running_job(tmp_path, monkeypatch):
 
 
 async def test_messages_reach_one_job_or_all():
-    from aurora.core.terminal_iteration import RunningJobs
+    from pippin.core.terminal_iteration import RunningJobs
     got = {"b": [], "c": []}
 
     class R:
@@ -111,7 +111,7 @@ async def test_messages_reach_one_job_or_all():
 
 def test_dependencies_written_on_the_jobs_are_respected():
     """Planning agents put dependencies on the jobs, not in dependency_edges."""
-    from aurora.planning.dependency_graph import DependencyGraph
+    from pippin.planning.dependency_graph import DependencyGraph
     dag = DependencyGraph(DIAMOND)
     assert [j.job_id for j in dag.ready_jobs()] == ["a"]
     bad = ExperimentPlan(plan_id="q", proposal_id="x", jobs=[

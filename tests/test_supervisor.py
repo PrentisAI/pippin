@@ -1,5 +1,5 @@
-from aurora.core.supervisor import parse_verdicts
-from aurora.models.audit import AuditOutcome
+from pippin.core.supervisor import parse_verdicts
+from pippin.models.audit import AuditOutcome
 
 
 def test_parses_verdict_lines():

@@ -10,9 +10,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: 22}
       - name: Build the web console into the package
-        run: cd frontend && npm ci && npm run build && rm -rf ../aurora/web && cp -r dist ../aurora/web
+        run: cd frontend && npm ci && npm run build && rm -rf ../pippin/web && cp -r dist ../pippin/web
       - name: Put the documentation into the package (the console's Help reads it)
-        run: rm -rf aurora/_docs && cp -r docs aurora/_docs && cp mkdocs.yml aurora/_docs/
+        run: rm -rf pippin/_docs && cp -r docs pippin/_docs && cp mkdocs.yml pippin/_docs/
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install build && python -m build

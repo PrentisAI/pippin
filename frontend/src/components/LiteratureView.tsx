@@ -141,7 +141,7 @@ export function LiteratureView({ campaignId }: { campaignId: string }) {
                 const r = await api.zotero.push(campaignId)
                 if (r.problems.length) throw new Error(r.problems[0])
                 return api.literature.get(campaignId)
-              }, 'Sent to your Zotero collection, tagged “aurora”.')}>Send them to Zotero</button>
+              }, 'Sent to your Zotero collection, tagged “pippin”.')}>Send them to Zotero</button>
           </div>
         )
       })()}
@@ -167,7 +167,7 @@ export function LiteratureView({ campaignId }: { campaignId: string }) {
                   onRead={() => readPaper({ paper: p.key, space: campaignId, from: 'Literature' })}
                   onCiteNewer={() => act(p.paper_id, () => api.literature.citeVersion(campaignId, p.paper_id), `${p.key}: citing v${p.arxiv_version} now.`)}
                   onZotero={lit.zotero?.can_send && !p.in_zotero ? () => act(p.paper_id, async () => { await api.zotero.push(campaignId, [p.paper_id]); return api.literature.get(campaignId) },
-                    `${p.key} is in your Zotero collection now, tagged “aurora”.`) : undefined}
+                    `${p.key} is in your Zotero collection now, tagged “pippin”.`) : undefined}
                   onToggle={() => setOpenPaper(openPaper === p.paper_id ? null : p.paper_id)}
                   onStar={() => act(p.paper_id, () => api.literature.star(campaignId, p.paper_id, !p.starred))}
                   onRemove={() => act(p.paper_id, () => api.literature.remove(campaignId, p.paper_id), `${p.key} is no longer in the project’s literature.`)} />

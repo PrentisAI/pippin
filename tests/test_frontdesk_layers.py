@@ -8,9 +8,9 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.api.app import create_app
-from aurora.api.routes import campaigns as routes
-from aurora.human.frontdesk import FrontDeskAgent
+from pippin.api.app import create_app
+from pippin.api.routes import campaigns as routes
+from pippin.human.frontdesk import FrontDeskAgent
 
 
 @pytest.fixture()

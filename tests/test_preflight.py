@@ -4,9 +4,9 @@ planning, then to the researcher; the findings reach the research agents."""
 import asyncio
 import json
 
-from aurora.config import AuroraConfig
-from aurora.core.engine import ResearchEngine
-from aurora.models.experiment import ExperimentJob, ExperimentPlan
+from pippin.config import PippinConfig
+from pippin.core.engine import ResearchEngine
+from pippin.models.experiment import ExperimentJob, ExperimentPlan
 
 PLAN = ExperimentPlan(plan_id="p", proposal_id="x", jobs=[
     ExperimentJob(job_id="fetch", skill_name="download the data"),
@@ -16,7 +16,7 @@ PLAN = ExperimentPlan(plan_id="p", proposal_id="x", jobs=[
 
 def make(tmp_path, reports, **cfg):
     """An engine whose pre-flight agent writes *reports* in turn (None: writes nothing)."""
-    engine = ResearchEngine(AuroraConfig(objective="x", mock_mode=True, campaign_id="pf",
+    engine = ResearchEngine(PippinConfig(objective="x", mock_mode=True, campaign_id="pf",
                                          workspace={"root": str(tmp_path)}, **cfg))
     engine._setup()
     engine._should_use_agent_session = lambda: True
@@ -85,7 +85,7 @@ async def test_time_limit_keeps_the_report_so_far(tmp_path):
 async def test_open_problems_ask_the_researcher(tmp_path):
     """In a campaign, problems left after the revisions open a gate; continue runs the plan."""
     bad = {"jobs": [job("fetch", "problem", problems=["the URL is gone"]), job("clean", "ok")]}
-    engine = ResearchEngine(AuroraConfig(objective="x", mock_mode=True, campaign_id="pf2",
+    engine = ResearchEngine(PippinConfig(objective="x", mock_mode=True, campaign_id="pf2",
                                          workspace={"root": str(tmp_path)}, human={"autonomy": "supervised"},
                                          skip_phases=["ideation", "screening", "writing"],
                                          agent={"preflight_max_revisions": 0}))

@@ -70,7 +70,7 @@ See [The auditors](docs/concepts/auditors.md) and
 
 ### Results you can trace
 
-- **Every number is recorded** when an agent computes it (`aurora results
+- **Every number is recorded** when an agent computes it (`pippin results
   record`), with a copy of the script as it was then, the command, the files it
   read and wrote, and the job. The report cites results as `{R3}`; the console
   turns each into a chip that shows all of this.
@@ -91,7 +91,7 @@ See [Results, reports and runs](docs/guide/results.md).
 ![The ideation meeting of the demo run: the seats question each other's ideas and answer, then the chair decides](docs/assets/console-ideation.png)
 
 - **Real papers, checked references** — agents search OpenAlex, Crossref,
-  arXiv and Semantic Scholar (`aurora papers`), and every reference they cite is
+  arXiv and Semantic Scholar (`pippin papers`), and every reference they cite is
   checked against those indexes; one that cannot be found is flagged, never
   presented as real.
 - **Library** — the papers of all your projects and the web pages you keep (as a
@@ -162,13 +162,13 @@ providers that keep no data. See [Accounts and sharing](docs/guide/accounts.md).
 Pippin needs Python 3.11 or newer.
 
 ```bash
-git clone https://github.com/prentisai/aurora && cd aurora
+git clone https://github.com/PrentisAI/pippin && cd pippin
 pip install -e .
 (cd frontend && npm ci && npm run build)      # the web console (Node.js 18+), once
-aurora quickstart
+pippin quickstart
 ```
 
-`aurora quickstart` checks this machine, asks for your OpenRouter key, plays the
+`pippin quickstart` checks this machine, asks for your OpenRouter key, plays the
 offline demo (scripted models: no key, no Docker, no cost) and opens the web
 console. Its start page asks what you would like to do (start an experiment, work
 out your question with the Mentor, or see a finished run with a guided tour) and
@@ -186,8 +186,8 @@ Real runs need [Claude Code](https://docs.claude.com/en/docs/claude-code)
 
 ```bash
 npm install -g @anthropic-ai/claude-code
-mkdir -p ~/.aurora && echo "OPENROUTER_API_KEY=sk-or-..." > ~/.aurora/.env
-aurora doctor                   # checks all of it
+mkdir -p ~/.pippin && echo "OPENROUTER_API_KEY=sk-or-..." > ~/.pippin/.env
+pippin doctor                   # checks all of it
 ```
 
 **From the browser:** type what you want to find out on the start page. The front desk asks what is unclear
@@ -197,8 +197,8 @@ cost and time; confirm it and the run starts.
 **From the command line:**
 
 ```bash
-aurora run examples/quickstart/aurora.yaml      # a few minutes, a few dollars
-aurora init                                     # a commented config for your own question
+pippin run examples/quickstart/pippin.yaml      # a few minutes, a few dollars
+pippin init                                     # a commented config for your own question
 ```
 
 ```yaml
@@ -209,22 +209,22 @@ inputs: [./data]
 budget: {max_cost_usd: 30}
 ```
 
-`aurora status <run>` shows where a run is and `aurora resume <run>` continues
+`pippin status <run>` shows where a run is and `pippin resume <run>` continues
 one that stopped. See [Your first campaign](docs/getting-started/first-campaign.md).
 
 ### Commands
 
 | Command | |
 |---|---|
-| `aurora run <config>` | run a campaign from a config file |
-| `aurora serve` | the web console |
-| `aurora demo` | the offline demo |
-| `aurora init` | write a commented starter config |
-| `aurora doctor` | check Claude Code, Docker, the key and the config |
-| `aurora status` / `aurora resume` | where a campaign is / continue it |
-| `aurora skills` | the skill library shared by all campaigns |
-| `aurora users` | accounts of the web console |
-| `aurora job`, `aurora papers`, `aurora results` | used by a running experiment's agents (GPU jobs, literature, results) |
+| `pippin run <config>` | run a campaign from a config file |
+| `pippin serve` | the web console |
+| `pippin demo` | the offline demo |
+| `pippin init` | write a commented starter config |
+| `pippin doctor` | check Claude Code, Docker, the key and the config |
+| `pippin status` / `pippin resume` | where a campaign is / continue it |
+| `pippin skills` | the skill library shared by all campaigns |
+| `pippin users` | accounts of the web console |
+| `pippin job`, `pippin papers`, `pippin results` | used by a running experiment's agents (GPU jobs, literature, results) |
 
 ## Documentation
 
@@ -242,10 +242,10 @@ The documentation is in [`docs/`](docs/) and reads directly on GitHub:
 
 If you are an agent asked to use or change Pippin:
 
-- **To run it**, use the CLI: `aurora --help`, `aurora doctor`, `aurora demo`
-  (offline), `aurora run <config>`. Every configuration key, with its default
+- **To run it**, use the CLI: `pippin --help`, `pippin doctor`, `pippin demo`
+  (offline), `pippin run <config>`. Every configuration key, with its default
   and meaning, is in [the configuration reference](docs/reference/configuration.md)
-  (generated from `aurora/config.py`); `aurora init` writes a commented example.
+  (generated from `pippin/config.py`); `pippin init` writes a commented example.
 - **To read a run**, look in its directory (layout in
   [Campaign files](docs/reference/workspace.md)): `checkpoint.json` (where it
   is), `results.jsonl` (every recorded result and its provenance),
@@ -258,21 +258,21 @@ If you are an agent asked to use or change Pippin:
 
 | Where | What |
 |---|---|
-| `aurora/core/engine.py` | the campaign: phases, checkpoints, budgets, the services agents use |
-| `aurora/agents/`, `aurora/screening/`, `aurora/planning/` | ideation seats and chair, screening, planning, analysis, writing |
-| `aurora/core/supervisor.py`, `aurora/hooks/audit_hooks.py` | the live auditor and the milestone audits |
-| `aurora/core/terminal_iteration.py` | one research job (a Claude Code session, retries, waiting for GPU jobs) |
-| `aurora/human/` | the front desk and decision links |
-| `aurora/results/`, `aurora/literature/`, `aurora/compute/` | `aurora results`, `aurora papers`, `aurora job` (SLURM and SSH) |
-| `aurora/api/` | the web console's API (FastAPI); `aurora/auth/guard.py` holds the access rule of every route |
+| `pippin/core/engine.py` | the campaign: phases, checkpoints, budgets, the services agents use |
+| `pippin/agents/`, `pippin/screening/`, `pippin/planning/` | ideation seats and chair, screening, planning, analysis, writing |
+| `pippin/core/supervisor.py`, `pippin/hooks/audit_hooks.py` | the live auditor and the milestone audits |
+| `pippin/core/terminal_iteration.py` | one research job (a Claude Code session, retries, waiting for GPU jobs) |
+| `pippin/human/` | the front desk and decision links |
+| `pippin/results/`, `pippin/literature/`, `pippin/compute/` | `pippin results`, `pippin papers`, `pippin job` (SLURM and SSH) |
+| `pippin/api/` | the web console's API (FastAPI); `pippin/auth/guard.py` holds the access rule of every route |
 | `frontend/src/` | the web console (React, TypeScript) |
-| `aurora/config.py` | every configuration option |
+| `pippin/config.py` | every configuration option |
 
 ## Repository
 
 | Path | Contents |
 |---|---|
-| `aurora/` | the Python package (engine, agents, auditors, web API) |
+| `pippin/` | the Python package (engine, agents, auditors, web API) |
 | `frontend/` | the web console (React) |
 | `extension/` | the browser extension (Chrome; Safari through `extension/safari/build.sh`) |
 | `desktop/` | the macOS desktop app (Tauri): the orb, the notebook panel and voice |
@@ -293,7 +293,7 @@ commands that recompute every reported number offline. See
 ## Citation
 
 ```bibtex
-@misc{aurora2026,
+@misc{pippin2026,
   title  = {Pippin: Towards Long-Horizon Open-Ended AutoResearch with Human-Agent Synergy},
   author = {Yanlin Fei and Nazhou Liu and Lei Li and Xinmiao Yu and Shaolong Chen and
             Madalina Ciobanu and Navan Preet Singh and Qingqing Mao and Ritankar Das},
@@ -306,7 +306,7 @@ commands that recompute every reported number offline. See
 
 MIT — see [LICENSE](LICENSE). The released experiment data is CC-BY-4.0.
 
-`aurora/third_party/ars/` holds unmodified files from
+`pippin/third_party/ars/` holds unmodified files from
 [Academic Research Skills](https://github.com/Imbad0202/academic-research-skills) by Cheng-I Wu, under
-CC BY-NC 4.0 (not for commercial use; see the [README](aurora/third_party/ars/README.md) there). The paper
+CC BY-NC 4.0 (not for commercial use; see the [README](pippin/third_party/ars/README.md) there). The paper
 search of a field map and the brainstorm's Mentor read them at run time as their protocol.

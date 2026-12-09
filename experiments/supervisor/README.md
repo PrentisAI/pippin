@@ -1,6 +1,6 @@
 # Live auditor (supervisor) replay
 
-**What is measured.** Whether AURORA's live auditor, following an agent's work as it happens, flags the
+**What is measured.** Whether Pippin's live auditor, following an agent's work as it happens, flags the
 research failures that annotators found in the agent's trajectory, how early, and how often its messages
 point at real problems (paper: Table 1 "Live", Figure 3, appendix "Evaluation Details").
 
@@ -8,7 +8,7 @@ point at real problems (paper: Table 1 "Live", Figure 3, appendix "Evaluation De
 with confirmed failures, 5 clean controls).  Each trajectory is pushed to the auditor five normalized
 steps at a time (assistant text, reasoning, tool calls, tool outputs cut to 5,000 characters) in the
 JSONL format of live runs; the next push is sent only after the auditor's turn has finished, so it never
-sees future steps.  The auditor is `aurora.core.supervisor.Supervisor` (Claude Sonnet 5.5, principal-
+sees future steps.  The auditor is `pippin.core.supervisor.Supervisor` (Claude Sonnet 5.5, principal-
 investigator prompt) running inside a Docker container (`python:3.11-slim`, 1 CPU, 2 GB) that mounts only
 its run directory; web tools are disabled; the task description is the premise and open problem, without
 the source paper's conclusion.  An LLM judge (GPT-5.6) then

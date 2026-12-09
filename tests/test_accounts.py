@@ -3,10 +3,10 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.api.app import create_app
-from aurora.auth import secrets as keys
-from aurora.auth.guard import RULES
-from aurora.auth.store import auth_store
+from pippin.api.app import create_app
+from pippin.auth import secrets as keys
+from pippin.auth.guard import RULES
+from pippin.auth.store import auth_store
 
 PW = "correct horse battery"
 
@@ -200,7 +200,7 @@ def test_websocket_needs_a_signed_in_member(app, team):
 
 
 def test_the_first_admin_adopts_existing_projects(tmp_path, monkeypatch):
-    from aurora.cli import main
+    from pippin.cli import main
     c = TestClient(create_app())
     cid = c.post("/api/campaigns/quick", json={"prompt": "made before accounts"}).json()["campaign_id"]
     with pytest.raises(SystemExit) as e:
@@ -228,7 +228,7 @@ def test_each_person_has_their_own_conversation_and_key(app, team):
 def test_a_run_records_who_started_it_and_uses_their_key(app, team):
     import time
 
-    from aurora.api.routes import campaigns as routes
+    from pippin.api.routes import campaigns as routes
     linda = team["linda"]
     linda.put("/api/me/keys/openrouter", json={"value": "sk-or-v1-linda0000000000"})
     cid = linda.post("/api/campaigns/quick", json={"prompt": "p"}).json()["campaign_id"]
@@ -245,8 +245,8 @@ def test_a_run_records_who_started_it_and_uses_their_key(app, team):
 
 
 def test_who_may_answer_decisions(app, team):
-    from aurora.api.routes import campaigns as routes
-    from aurora.auth.guard import CURRENT
+    from pippin.api.routes import campaigns as routes
+    from pippin.auth.guard import CURRENT
     linda = team["linda"]
     cid = linda.post("/api/campaigns/quick", json={"prompt": "p"}).json()["campaign_id"]
     linda.put(f"/api/campaigns/{cid}/access/members/user:{uid('sara@lab.example')}", json={"role": "editor"})

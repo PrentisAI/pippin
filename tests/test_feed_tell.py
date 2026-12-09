@@ -2,7 +2,7 @@
 
 from types import SimpleNamespace
 
-from aurora.feed import tell
+from pippin.feed import tell
 from tests.test_feed import client, sources  # noqa: F401  (fixtures)
 
 CFG = {"topics": ["agent memory"], "keywords": [], "sources": ["arxiv", "hf", "x"],
@@ -30,7 +30,7 @@ def test_only_changes_that_exist_and_change_something_pass():
 
 
 def test_the_endpoint_proposes_and_changes_nothing(client, monkeypatch):  # noqa: F811
-    monkeypatch.setattr("aurora.feed.service._access_for", lambda user: SimpleNamespace(api_key=""))
+    monkeypatch.setattr("pippin.feed.service._access_for", lambda user: SimpleNamespace(api_key=""))
     before = client.get("/api/feed/following").json()
     r = client.post("/api/feed/tell", json={"text": "Bluesky please, and only in the morning", "daily": "news"})
     assert r.status_code == 200
@@ -73,7 +73,7 @@ def test_pip_says_what_it_cannot_change_rather_than_inventing_it():
 def test_the_model_draft_is_checked_and_keeps_what_was_unticked(client, monkeypatch):  # noqa: F811
     import asyncio
 
-    from aurora.feed import service
+    from pippin.feed import service
 
     class Reply:
         def __init__(self, text):
@@ -89,7 +89,7 @@ def test_the_model_draft_is_checked_and_keeps_what_was_unticked(client, monkeypa
                          '"draft": [{"op": "on", "value": "social", "label": "Follow Bluesky", "on": false}, '
                          '{"op": "on", "value": "nowhere", "label": "made up"}, {"op": "weekly", "label": "made up too"}]}')
     monkeypatch.setattr(service, "_access_for", lambda user: SimpleNamespace(api_key="k", model="m"))
-    monkeypatch.setattr("aurora.brainstorm.agents._client", lambda access: Fake())
+    monkeypatch.setattr("pippin.brainstorm.agents._client", lambda access: Fake())
     r = asyncio.run(tell.talk(None, CFG, "news", [{"who": "me", "text": "more posts"}],
                               [{"op": "on", "value": "social", "label": "Follow Bluesky", "on": False}]))
     assert r["reply"].startswith("Which ones") and len(r["chips"]) == 3
@@ -97,7 +97,7 @@ def test_the_model_draft_is_checked_and_keeps_what_was_unticked(client, monkeypa
 
 
 def test_the_talk_endpoint_changes_nothing(client, monkeypatch):  # noqa: F811
-    monkeypatch.setattr("aurora.feed.service._access_for", lambda user: SimpleNamespace(api_key=""))
+    monkeypatch.setattr("pippin.feed.service._access_for", lambda user: SimpleNamespace(api_key=""))
     before = client.get("/api/feed/following").json()
     r = client.post("/api/feed/talk", json={"daily": "news", "msgs": [{"who": "me", "text": "only in the morning"}], "draft": []})
     assert r.status_code == 200 and r.json()["reply"]

@@ -37,13 +37,13 @@ a PDF go to Zotero with *Send the notes you keep on a PDF as Zotero annotations*
 | **From Zotero** | Every item in the collection is checked against the scholarly indexes, like any other paper, and then joins the project's literature. An item that no index has, such as a thesis or an internal report, comes in as a paper you vouch for. |
 | PDFs | Copied into the project's files under `papers/`, named by the paper's key (or its Better BibTeX key), so the agents can read them. Needs the account to have file access; files over 60 MB are skipped. |
 | Highlights and notes | Your PDF highlights and comments, and your notes on the item, are shown with the paper on the Literature page. The agents see them too, so they know what you found important. |
-| **To Zotero** | Papers in the project's literature that the collection lacks go into it, tagged `aurora`. That covers papers someone added and papers an agent cited and that were verified. A paper already in your library, in another collection, is put into this collection rather than copied. **Send them to Zotero** on the Literature page does this at once; **+ Zotero** sends a single paper. |
+| **To Zotero** | Papers in the project's literature that the collection lacks go into it, tagged `pippin`. That covers papers someone added and papers an agent cited and that were verified. A paper already in your library, in another collection, is put into this collection rather than copied. **Send them to Zotero** on the Literature page does this at once; **+ Zotero** sends a single paper. |
 | Idea summaries | Optional (off by default): each idea a paper is evidence for, written once as a note on the paper's Zotero item (with whether the paper supports or challenges it, and where the idea stands). Needs write access. |
 | Better BibTeX | If you use Better BibTeX, its citation keys name the PDFs and are used in **Export .bib**. |
 
 Never sent: a reference that could not be verified. Never done: deleting or
 changing anything in your Zotero other than adding papers to the collection, the
-`aurora` tag, idea notes if you turned them on, and the annotations of the
+`pippin` tag, idea notes if you turned them on, and the annotations of the
 reader (below).
 
 ## Notes on PDFs
@@ -53,8 +53,8 @@ and annotations on the PDF in Zotero are kept in step, both ways:
 
 | | |
 |---|---|
-| **A note you make** | Becomes a highlight annotation on the paper's PDF in Zotero within seconds: the same words on the same page, in yellow, tagged `aurora`. |
-| **An agent's note** | Stays in Pippin while it is a suggestion. Once you keep it, it goes too, in the agent's colour, tagged `aurora` and `aurora:skeptic` (or the agent's name), its comment starting with *Skeptic (Pippin):*. |
+| **A note you make** | Becomes a highlight annotation on the paper's PDF in Zotero within seconds: the same words on the same page, in yellow, tagged `pippin`. |
+| **An agent's note** | Stays in Pippin while it is a suggestion. Once you keep it, it goes too, in the agent's colour, tagged `pippin` and `pippin:skeptic` (or the agent's name), its comment starting with *Skeptic (Pippin):*. |
 | **Replies and the idea** | Go into the annotation's comment: the idea the note bears on, then each reply with who wrote it. |
 | **An annotation you make in Zotero** | Comes into the reader as your note, at the next sync (every 5 minutes, or **Sync now** in the reader's Zotero menu). The agents read it too. |
 | **Edited on both sides** | The later edit wins. |
@@ -96,11 +96,11 @@ The sync above works through Zotero's Web API. The Zotero 7 plugin (`zotero-plug
   written into your library; **Save the card as a note** does that, only when *Write notes on Zotero items* is
   allowed, and marks it as written by Pippin.
 - **Sentences your saves argue with**: the sentences of the paper that something you saved challenges or qualifies.
-  Click one to open the PDF at its page; **Mark them in the PDF** adds orange highlights (tagged `aurora-dissent`)
+  Click one to open the PDF at its page; **Mark them in the PDF** adds orange highlights (tagged `pippin-dissent`)
   when *Send the notes you keep on a PDF as Zotero annotations* is allowed, and **Remove the marks** takes them away.
 - **In the reader**, select a sentence: **What my saves say** lists what you saved that supports or challenges it;
   **Save to Pippin** keeps the passage in your notebook. The paper and passage you are on go to Pippin as context
   (kept a few hours, never stored; you can turn it off).
 
-Install: `zotero-plugin/build.sh` makes `dist/aurora-zotero.xpi`; in Zotero, Tools → Plugins → ⚙ → Install Plugin
+Install: `zotero-plugin/build.sh` makes `dist/pippin-zotero.xpi`; in Zotero, Tools → Plugins → ⚙ → Install Plugin
 From File…. Then Settings → Pippin: the console's address and, with accounts, a token (Connectors → Browser extension → **Make a token**).

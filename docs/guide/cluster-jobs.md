@@ -10,14 +10,14 @@ GPUs in one of two ways:
   no scheduler. The workspace is copied there, the job gets free GPUs, and its
   files are copied back when it ends ([below](#a-gpu-machine-over-ssh)).
 
-Either way the agent uses the same `aurora job` commands and keeps working while
+Either way the agent uses the same `pippin job` commands and keeps working while
 a job runs:
 
 ```
 agent (in its container, this machine)          cluster node (GPU)
   writes /app/train.py, tests it on 100 rows
-  aurora job submit --gpus 1 -- python train.py ──► same image, /app = the same workspace
-  aurora job await 1, ends its turn                runs for hours, writes /app/results/...
+  pippin job submit --gpus 1 -- python train.py ──► same image, /app = the same workspace
+  pippin job await 1, ends its turn                runs for hours, writes /app/results/...
   (paused: no model calls, its time not counted)
   resumed with "job 1 completed, exit 0" ◄────────  ends: exit code, output
   reads /app/results/...
@@ -33,11 +33,11 @@ GPUs are held only while a job runs, not while the agent thinks or waits for you
 - SLURM with the [pyxis](https://github.com/NVIDIA/pyxis) plugin on the nodes
   (`srun --help` lists `--container-image`), and `enroot` on the machine running
   Pippin (to save the image for the nodes).
-- The workspace on storage the nodes see (`AURORA_HOME` on a shared file system)
+- The workspace on storage the nodes see (`PIPPIN_HOME` on a shared file system)
   and `sandbox.mount_workspace: true` (the default).
 - The Docker container (`sandbox.docker`). Agents may work from the host (the
   default) or inside the container (`sandbox.agent_in_container`); either way
-  they use the same `aurora job` command. Inside the container it needs
+  they use the same `pippin job` command. Inside the container it needs
   `python3` in the image.
 
 ## Configuration (SLURM)
@@ -51,7 +51,7 @@ compute:
     submit_via: [ssh, login-node]     # how to reach sbatch; leave out if it runs here
     partition: gpu
     partitions: [gpu-low]             # others the agent may choose
-    job_name_prefix: alice-aurora     # some clusters want your user name first
+    job_name_prefix: alice-pippin     # some clusters want your user name first
     max_gpus_per_job: 4
     max_jobs: 4                       # queued or running at once, per experiment
     max_time: "24:00:00"
@@ -65,22 +65,22 @@ ask for less. `extra_args` adds `#SBATCH` options (e.g. `--exclude=node3`).
 ## What the agent does
 
 The research agent is told about the cluster in its instructions and gets one
-extra command, `aurora job` (on this machine, not inside `docker exec`; for
+extra command, `pippin job` (on this machine, not inside `docker exec`; for
 agents inside the container, in the container):
 
 | Command | |
 |---|---|
-| `aurora job submit --name train --gpus 1 --time 2:00:00 -- python train.py` | submit; prints the job's number and where its output goes |
-| `aurora job status [<id>]` | the jobs and their states |
-| `aurora job await <id> [<id> ...]` | then end the turn: the agent is resumed when the jobs end |
-| `aurora job wait <id> [--minutes 9]` | wait in place for a short job (at most 9 minutes a call) |
-| `aurora job logs <id> [--tail 200]` | its output |
-| `aurora job cancel <id>` | cancel it |
+| `pippin job submit --name train --gpus 1 --time 2:00:00 -- python train.py` | submit; prints the job's number and where its output goes |
+| `pippin job status [<id>]` | the jobs and their states |
+| `pippin job await <id> [<id> ...]` | then end the turn: the agent is resumed when the jobs end |
+| `pippin job wait <id> [--minutes 9]` | wait in place for a short job (at most 9 minutes a call) |
+| `pippin job logs <id> [--tail 200]` | its output |
+| `pippin job cancel <id>` | cancel it |
 
 After `--`, several words are one command (`python train.py --lr 3e-4`); a single
 quoted argument is a shell line (`"python a.py && python b.py"`). Every request is
 checked against the limits above before anything is submitted. Each job's files
-are in `/app/.aurora/jobs/<id>-<name>/`: `run.sh` (the command), `slurm.out`
+are in `/app/.pippin/jobs/<id>-<name>/`: `run.sh` (the command), `slurm.out`
 (its output) and `exit_code`.
 
 Packages the agent installed in the container are not in the image: the agent is
@@ -89,7 +89,7 @@ in the job's command.
 
 ## Waiting for a job
 
-For anything longer than a few minutes the agent runs `aurora job await <ids>`
+For anything longer than a few minutes the agent runs `pippin job await <ids>`
 and ends its turn with a note of what it waits for. Then:
 
 - its session is paused: no model calls, so waiting costs nothing;
@@ -98,7 +98,7 @@ and ends its turn with a note of what it waits for. Then:
 - when the awaited jobs have ended, the same session is resumed at once (with
   all its context) and shown how each ended, its exit code and where its output is;
 - while they have not, it is resumed now and then for a **check-in** and shown
-  their state as `aurora job status` prints it: after 10 minutes, three times,
+  their state as `pippin job status` prints it: after 10 minutes, three times,
   then 20, 30, 45 and every 60 minutes (`check_in_minutes`). The agent decides
   what the state means: a job pending because it asks more than the partition
   allows is cancelled and submitted again; if SLURM did not answer, the states
@@ -107,7 +107,7 @@ and ends its turn with a note of what it waits for. Then:
 
 The intervals start over whenever awaited jobs end or you write. A failed query
 to SLURM is never taken for the jobs having ended. A job whose submission fails
-never gets this far: `aurora job submit` reports the error at once.
+never gets this far: `pippin job submit` reports the error at once.
 
 The experiment's own limits still apply while it waits: `budget.max_hours` is
 wall-clock time, so for long training raise it as well. The stream shows
@@ -130,7 +130,7 @@ compute:
     enabled: true
     host: gpu-box                     # a Host in ~/.ssh/config, or user@address
     ssh_options: [-p, "2222"]         # anything else ssh needs
-    remote_dir: aurora-jobs           # workspaces live here (relative: the home directory)
+    remote_dir: pippin-jobs           # workspaces live here (relative: the home directory)
     docker: true                      # run jobs in Docker there; false: directly
     setup: ""                         # run before every job, e.g. "source ~/miniconda3/bin/activate ml"
     gpus: [0, 1, 2, 3]                # GPUs jobs may use; leave out for all
@@ -169,7 +169,7 @@ machine answers and how many GPUs it has.
 4. *Time limit.* `timeout` stops it at its limit; it then ends as `TIMEOUT`.
 5. *The end.* Pippin checks the job every 20 seconds. When it ends, the
    workspace is copied back (files newer here are kept) and its GPUs are free
-   again. `aurora job logs` shows the output live while it runs; the copy in the
+   again. `pippin job logs` shows the output live while it runs; the copy in the
    workspace arrives at the end.
 
 Cancelling stops the job's whole process session (and its container). When the
@@ -196,21 +196,21 @@ the panel says so: the job may be loading data or running on the CPU.
 
 - **Image.** The container's image is saved once as a squashfs file
   (`enroot import`) under `compute.slurm.image_dir` (default
-  `AURORA_HOME/compute/images`), named by the image's ID, and reused. Large images
+  `PIPPIN_HOME/compute/images`), named by the image's ID, and reused. Large images
   take a few GB there.
 - **Files.** Jobs run as your cluster user, while files written in the container
   belong to root. Pippin makes the workspace writable for jobs before each one is
   submitted (and files the agent creates afterwards are writable too), so a job
   can write next to the agent's code.
 - **Agents inside the container** reach the job manager through its socket's
-  directory, mounted as `/aurora/run`, with a small client (standard-library
-  Python) mounted as `/aurora/lib/aurora_job.py` and `aurora` on the `PATH`.
+  directory, mounted as `/pippin/run`, with a small client (standard-library
+  Python) mounted as `/pippin/lib/pippin_job.py` and `pippin` on the `PATH`.
 - **Following jobs.** `squeue` while a job is queued or running, then
   `scontrol show job` and the job's `exit_code` file; SLURM accounting
   (`sacct`) is not needed.
 - **Safety.** The agent cannot change the batch script: it gives a command, which
   runs inside the container on the node, and options checked against the limits.
-  The scripts and job records are kept under `AURORA_HOME/compute/`, outside the
+  The scripts and job records are kept under `PIPPIN_HOME/compute/`, outside the
   directory the agent may edit, and a job is cancelled only by its own name.
 
 ## Troubleshooting
@@ -218,7 +218,7 @@ the panel says so: the job may be loading data or running on the CPU.
 | Symptom | Likely cause |
 |---|---|
 | `could not submit: ... Invalid partition` | `partition` is not a partition of the cluster (`sinfo -s`) |
-| the job ends at once with no output | the node does not see the workspace or the image: put `AURORA_HOME` (or `image_dir`) on shared storage |
+| the job ends at once with no output | the node does not see the workspace or the image: put `PIPPIN_HOME` (or `image_dir`) on shared storage |
 | `enroot import ... failed` | `enroot` missing on this machine, or no room in `image_dir` |
 | `nvidia-smi` not found in the job | the node's enroot has no NVIDIA hook; ask the cluster's admins |
 | a warning about the job name | set `job_name_prefix` to start with your cluster user name |

@@ -4,7 +4,7 @@
 
 A campaign is configured by one YAML file. Only `objective` is required.
 Unknown keys are an error. Paths in the file are relative to the file.
-`aurora init` writes a commented starter file.
+`pippin init` writes a commented starter file.
 
 ## Top level
 
@@ -45,10 +45,10 @@ Speaking in the web console (the brainstorm's microphone).
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `voice.live` | `fast` \| `accurate` \| `off` | `"fast"` | Words shown while you speak. 'fast': a small whisper model (AURORA_WHISPER_LIVE), a few times a second; 'accurate': the main model (AURORA_WHISPER), about once a second; 'off': only when you stop. What is sent is always recognised again by the main model. |
-| `voice.hearing` | `model` \| `local` | `"model"` | How what you say is recognised. 'model': hearing_model through api_base_url (the same key; told the names and terms of your projects, papers and digest; about a hundredth of a cent a message), falling back to whisper; 'local': only the whisper command in AURORA_WHISPER, nothing leaves the machine. A recording without speech is never sent. |
+| `voice.live` | `fast` \| `accurate` \| `off` | `"fast"` | Words shown while you speak. 'fast': a small whisper model (PIPPIN_WHISPER_LIVE), a few times a second; 'accurate': the main model (PIPPIN_WHISPER), about once a second; 'off': only when you stop. What is sent is always recognised again by the main model. |
+| `voice.hearing` | `model` \| `local` | `"model"` | How what you say is recognised. 'model': hearing_model through api_base_url (the same key; told the names and terms of your projects, papers and digest; about a hundredth of a cent a message), falling back to whisper; 'local': only the whisper command in PIPPIN_WHISPER, nothing leaves the machine. A recording without speech is never sent. |
 | `voice.hearing_model` | str | `"qwen/qwen3.8-omni-flash"` | A model that listens, to recognise speech (google/gemini-3.8-flash also hears well). |
-| `voice.speech` | `model` \| `browser` | `"model"` | Answers read aloud by 'model': speech_model through api_base_url (the same key; a few tenths of a cent an answer), or by 'browser': the browser's own voice (free, mechanical). A speech service in AURORA_TTS_BASE_URL is used instead of either when set. |
+| `voice.speech` | `model` \| `browser` | `"model"` | Answers read aloud by 'model': speech_model through api_base_url (the same key; a few tenths of a cent an answer), or by 'browser': the browser's own voice (free, mechanical). A speech service in PIPPIN_TTS_BASE_URL is used instead of either when set. |
 | `voice.speech_model` | str | `"openai/gpt-audio-mini"` | A model that talks, to read answers aloud. |
 | `voice.speech_voice` | str | `"alloy"` | Its voice (alloy, ash, ballad, coral, echo, sage, shimmer, verse, ...). |
 
@@ -201,7 +201,7 @@ Research agents submit heavy work (training, long runs) as SLURM jobs.
 | `compute.slurm.partitions` | list[str] | `[]` | Other partitions the agent may pick. |
 | `compute.slurm.account` | str | `""` | --account, if the cluster needs one. |
 | `compute.slurm.qos` | str | `""` | --qos, if the cluster needs one. |
-| `compute.slurm.job_name_prefix` | str | `"aurora"` | Start of every job name (some clusters want your user name first, e.g. alice-aurora). |
+| `compute.slurm.job_name_prefix` | str | `"pippin"` | Start of every job name (some clusters want your user name first, e.g. alice-pippin). |
 | `compute.slurm.max_gpus_per_job` | int | `8` | Most GPUs one job may ask for. |
 | `compute.slurm.max_jobs` | int | `4` | Jobs of one experiment queued or running at once. |
 | `compute.slurm.cpus_per_gpu` | int | `8` | CPUs a job gets per GPU (at least this many). |
@@ -209,10 +209,10 @@ Research agents submit heavy work (training, long runs) as SLURM jobs.
 | `compute.slurm.default_time` | str | `"04:00:00"` | Time limit of a job that names none. |
 | `compute.slurm.max_time` | str | `"24:00:00"` | Longest time limit a job may ask for. |
 | `compute.slurm.max_gpu_hours` | float | None | `null` | GPU hours one experiment may use in all (counted as jobs run). None: no limit. |
-| `compute.slurm.image_dir` | str | `""` | Where the container image is saved for the nodes (squashfs). Must be on shared storage. Empty: AURORA_HOME/compute/images. |
+| `compute.slurm.image_dir` | str | `""` | Where the container image is saved for the nodes (squashfs). Must be on shared storage. Empty: PIPPIN_HOME/compute/images. |
 | `compute.slurm.extra_args` | list[str] | `[]` | More #SBATCH options, e.g. ['--exclude=node3']. |
 | `compute.slurm.cancel_on_finish` | bool | `true` | Cancel an experiment's jobs still queued or running when it ends. |
-| `compute.slurm.check_in_minutes` | list[float] | `[10, 10, 10, 20, 30, 45, 60]` | An agent waiting for its jobs (aurora job await) is shown their state after these intervals, one after the other, the last repeating; it is woken at once when they end. |
+| `compute.slurm.check_in_minutes` | list[float] | `[10, 10, 10, 20, 30, 45, 60]` | An agent waiting for its jobs (pippin job await) is shown their state after these intervals, one after the other, the last repeating; it is woken at once when they end. |
 
 ## `compute.ssh`
 
@@ -223,14 +223,14 @@ Research agents run heavy work on a GPU machine reached over SSH (no scheduler t
 | `compute.ssh.enabled` | bool | `false` | Let research agents run jobs on a GPU machine over SSH. |
 | `compute.ssh.host` | str | `""` | The machine, as ssh reaches it: a Host from ~/.ssh/config or user@address. |
 | `compute.ssh.ssh_options` | list[str] | `[]` | More ssh options, e.g. ['-p', '2222', '-i', '~/.ssh/gpu_key']. |
-| `compute.ssh.remote_dir` | str | `"aurora-jobs"` | Where experiments' workspaces are kept on the machine (relative: in the home directory). |
+| `compute.ssh.remote_dir` | str | `"pippin-jobs"` | Where experiments' workspaces are kept on the machine (relative: in the home directory). |
 | `compute.ssh.docker` | bool | `true` | Run jobs in Docker on the machine (needs Docker with GPU support there). |
 | `compute.ssh.image` | str | `""` | Image jobs run in. Empty: the experiment's own image (sent over with docker save when the machine does not have it). |
 | `compute.ssh.setup` | str | `""` | Shell commands run before every job, e.g. 'source ~/miniconda3/bin/activate ml'. |
 | `compute.ssh.gpus` | list[int] | `[]` | GPUs jobs may use (nvidia-smi indices). Empty: all of them. |
 | `compute.ssh.busy_memory_mb` | int | `2000` | A GPU using more memory than this is taken to be busy (someone else's work). |
 | `compute.ssh.sync_exclude` | list[str] | `[".git", "__pycache__", ".ipynb_checkpoints"]` | Workspace paths not copied either way (rsync patterns). |
-| `compute.ssh.job_name_prefix` | str | `"aurora"` | Start of every job's name (and container name). |
+| `compute.ssh.job_name_prefix` | str | `"pippin"` | Start of every job's name (and container name). |
 | `compute.ssh.max_gpus_per_job` | int | `8` | Most GPUs one job may ask for. |
 | `compute.ssh.max_jobs` | int | `4` | Jobs of one experiment waiting or running at once. |
 | `compute.ssh.cpus_per_gpu` | int | `8` | CPUs a job gets per GPU (Docker only). |
@@ -255,9 +255,9 @@ System prompts of the phase agents. Override one to change how a phase works.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `prompts.screening` | str | *(long text, see `aurora init` or the source)* | Screening: scores the proposal for novelty, feasibility and significance. |
-| `prompts.planning` | str | *(long text, see `aurora init` or the source)* | Planning: turns the proposal into jobs. |
-| `prompts.preflight` | str | *(long text, see `aurora init` or the source)* | Pre-flight: checks prerequisites and smoke-runs each job before research. |
-| `prompts.research` | str | *(long text, see `aurora init` or the source)* | Research: executes the jobs. |
-| `prompts.analysis` | str | *(long text, see `aurora init` or the source)* | Analysis: checks the results and decides whether more research is needed. |
-| `prompts.writing` | str | *(long text, see `aurora init` or the source)* | Writing: produces the final report. |
+| `prompts.screening` | str | *(long text, see `pippin init` or the source)* | Screening: scores the proposal for novelty, feasibility and significance. |
+| `prompts.planning` | str | *(long text, see `pippin init` or the source)* | Planning: turns the proposal into jobs. |
+| `prompts.preflight` | str | *(long text, see `pippin init` or the source)* | Pre-flight: checks prerequisites and smoke-runs each job before research. |
+| `prompts.research` | str | *(long text, see `pippin init` or the source)* | Research: executes the jobs. |
+| `prompts.analysis` | str | *(long text, see `pippin init` or the source)* | Analysis: checks the results and decides whether more research is needed. |
+| `prompts.writing` | str | *(long text, see `pippin init` or the source)* | Writing: produces the final report. |

@@ -6,8 +6,8 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.brainstorm import agents as ag
-from aurora.brainstorm import chat as pip
+from pippin.brainstorm import agents as ag
+from pippin.brainstorm import chat as pip
 
 
 def _reply(content=""):
@@ -39,7 +39,7 @@ def model(monkeypatch):
 
 @pytest.fixture()
 def client(model):
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     return TestClient(create_app())
 
 
@@ -261,7 +261,7 @@ def test_link_lead_and_a_suggested_side_chat(client, model):
 
 
 def test_someone_elses_chat_is_not_there(client, model):
-    from aurora.brainstorm.store import bs_store
+    from pippin.brainstorm.store import bs_store
     other = bs_store.new_chat("user:someone", "someone", "Theirs", kind="chat")
     assert client.get(f"/api/chat/chats/{other['chat_id']}").status_code == 404
     brainstorm = bs_store.new_chat("user:local", "local", "A brainstorm")

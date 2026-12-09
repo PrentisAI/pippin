@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Start with `aurora doctor [config]`: it checks everything a campaign needs.
+Start with `pippin doctor [config]`: it checks everything a campaign needs.
 
 **"Claude Code CLI not found"** — install it (`npm install -g
 @anthropic-ai/claude-code`, Node.js 18+) and make sure `claude` is on the `PATH`
@@ -12,7 +12,7 @@ or add your user to the `docker` group (Linux) and log in again. Check with
 `docker info`. Or run without Docker (`sandbox.docker: false`).
 
 **"No API key"** — put `OPENROUTER_API_KEY=...` in `.env` in the current
-directory or in `~/.aurora/`, or export it.
+directory or in `~/.pippin/`, or export it.
 
 **A config key is "not permitted" / "Extra inputs are not permitted"** — a typo
 in the YAML; the message names the key. See the
@@ -37,11 +37,11 @@ agents may only edit files in the campaign directory and run commands in the
 container. See [Sandbox and security](sandbox.md).
 
 **The browser extension's side panel says "Pippin isn't running"** (or stays blank) — no console answers at the
-address in the extension's options, nor on ports 8000, 8200 or 8002 of this machine. Start one (`aurora serve`, or
+address in the extension's options, nor on ports 8000, 8200 or 8002 of this machine. Start one (`pippin serve`, or
 open the desktop app) and click *try again*; for a console elsewhere, put its address in the extension's options.
 
 **The web console shows "No web console build found"** — in a source checkout,
-build the frontend: `cd frontend && npm ci && npm run build && cp -r dist ../aurora/web`.
+build the frontend: `cd frontend && npm ci && npm run build && cp -r dist ../pippin/web`.
 
-**Resuming** — `aurora resume <campaign dir>` (CLI) or *Resume* (web console).
+**Resuming** — `pippin resume <campaign dir>` (CLI) or *Resume* (web console).
 To change limits first, edit `<campaign dir>/config.yaml`.

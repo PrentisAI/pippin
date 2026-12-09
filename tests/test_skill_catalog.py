@@ -5,9 +5,9 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.skills import catalog
-from aurora.skills.materializer import SkillMaterializer, description_of
-from aurora.skills.store import SkillStore
+from pippin.skills import catalog
+from pippin.skills.materializer import SkillMaterializer, description_of
+from pippin.skills.store import SkillStore
 
 SRC = catalog.SOURCES["k-dense"]
 SKILL_MD = """---
@@ -77,7 +77,7 @@ async def test_added_as_a_whole_folder_with_its_licence(tmp_path, fake_github):
 
 
 async def test_a_name_already_in_the_library_is_not_overwritten(tmp_path, fake_github):
-    from aurora.skills.store import DistilledSkill
+    from pippin.skills.store import DistilledSkill
     store = SkillStore(tmp_path / "s.db")
     store.create(DistilledSkill(name="statistical-power", rule="mine", scope="global"))
     with pytest.raises(catalog.CatalogError, match="already has a skill"):
@@ -87,8 +87,8 @@ async def test_a_name_already_in_the_library_is_not_overwritten(tmp_path, fake_g
 
 
 def test_the_api_adds_and_removes_and_keeps_it_unedited(tmp_path, monkeypatch, fake_github):
-    from aurora.api.app import create_app
-    from aurora.api.routes import skills as skills_routes
+    from pippin.api.app import create_app
+    from pippin.api.routes import skills as skills_routes
     monkeypatch.setattr(skills_routes, "_store", SkillStore(tmp_path / "api.db"))
     with TestClient(create_app()) as client:
         cat = client.get("/api/skills/catalog").json()

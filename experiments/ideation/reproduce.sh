@@ -9,7 +9,7 @@
 #                                          and re-judge the agents' own proposals (~$3.3)
 #                                          (needs OPENROUTER_API_KEY and AutoResearchEval)
 #
-# Data: $AURORA_EXPERIMENTS_DATA or experiments/data (python scripts/download_data.py).
+# Data: $PIPPIN_EXPERIMENTS_DATA or experiments/data (python scripts/download_data.py).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

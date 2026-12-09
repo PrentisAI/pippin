@@ -6,7 +6,7 @@ const msg = document.getElementById('msg')
 let ready = false
 let pending = false
 
-// The console's address: the one in the options when it answers, else a local console on a usual port (aurora serve
+// The console's address: the one in the options when it answers, else a local console on a usual port (pippin serve
 // uses 8000, the desktop app 8200), which is then kept. When none answers, say so instead of showing a broken page.
 const LOCAL = ['http://localhost:8000', 'http://localhost:8200', 'http://localhost:8002', 'http://127.0.0.1:8000']
 const answers = async (server) => {
@@ -23,14 +23,14 @@ async function connect() {
   if (!found) {
     msg.hidden = false
     frame.hidden = true
-    msg.innerHTML = `<b>Pippin isn’t running at ${server}.</b><br><br>Start it with <code>aurora serve</code> (or open the Pippin
+    msg.innerHTML = `<b>Pippin isn’t running at ${server}.</b><br><br>Start it with <code>pippin serve</code> (or open the Pippin
       desktop app), then <a href="#" id="retry">try again</a>. If it runs elsewhere, set its address in the
       <a href="#" id="opts">extension’s options</a>.`
     document.getElementById('retry').onclick = (e) => { e.preventDefault(); msg.textContent = 'Connecting to Pippin…'; connect() }
     document.getElementById('opts').onclick = (e) => { e.preventDefault(); chrome.runtime.openOptionsPage() }
     return
   }
-  const { url } = await chrome.runtime.sendMessage({ type: 'aurora:panel-url' })
+  const { url } = await chrome.runtime.sendMessage({ type: 'pippin:panel-url' })
   frame.onload = () => { ready = true; if (pending) { pending = false; setTimeout(() => tellPage(true), 300) } }
   frame.src = url
   frame.hidden = false
@@ -39,9 +39,9 @@ async function connect() {
 connect()
 
 chrome.runtime.onMessage.addListener((m, sender) => {
-  if (m.type === 'aurora:refresh' && frame.contentWindow) frame.contentWindow.postMessage({ type: 'aurora:refresh' }, '*')
-  if (m.type === 'aurora:ask') { if (ready) tellPage(true); else pending = true }
-  if (m.type === 'aurora:selection' && sender.tab && sender.tab.active) tellPage(false)
+  if (m.type === 'pippin:refresh' && frame.contentWindow) frame.contentWindow.postMessage({ type: 'pippin:refresh' }, '*')
+  if (m.type === 'pippin:ask') { if (ready) tellPage(true); else pending = true }
+  if (m.type === 'pippin:selection' && sender.tab && sender.tab.active) tellPage(false)
 })
 
 // The page in front, for asking Pippin about it: what it says as you see it and the words you selected. The Pippin
@@ -62,7 +62,7 @@ async function pageNow() {
   const { excluded = '' } = await chrome.storage.sync.get('excluded')
   if (excludedHost(tab.url, excluded)) return null
   let page = null
-  try { page = await chrome.tabs.sendMessage(tab.id, { type: 'aurora:page' }) } catch { page = null }   // the PDF viewer
+  try { page = await chrome.tabs.sendMessage(tab.id, { type: 'pippin:page' }) } catch { page = null }   // the PDF viewer
   return page || { url: tab.url, title: tab.title || '', text: '', selection: '' }
 }
 
@@ -72,14 +72,14 @@ function tellPage(ask) {
   telling = setTimeout(async () => {
     if (!frame.contentWindow) return
     const page = await pageNow().catch(() => null)
-    frame.contentWindow.postMessage({ type: 'aurora:page-changed', page: page && { ...page, text: '' }, ask }, origin())
+    frame.contentWindow.postMessage({ type: 'pippin:page-changed', page: page && { ...page, text: '' }, ask }, origin())
   }, ask ? 0 : 250)
 }
 
 window.addEventListener('message', async (e) => {
-  if (e.source !== frame.contentWindow || !e.data || e.data.type !== 'aurora:get-page') return
+  if (e.source !== frame.contentWindow || !e.data || e.data.type !== 'pippin:get-page') return
   const page = await pageNow().catch(() => null)
-  frame.contentWindow.postMessage({ type: 'aurora:page', id: e.data.id, page }, origin())
+  frame.contentWindow.postMessage({ type: 'pippin:page', id: e.data.id, page }, origin())
 })
 
 // A PDF open in the browser: the extension cannot draw on Chrome's PDF viewer, so the sentences your saves argue with
@@ -102,11 +102,11 @@ async function checkPdf() {
   pdfBox.hidden = false
   pdfHead.textContent = 'Reading this PDF against your notebook…'
   pdfList.innerHTML = ''
-  chrome.runtime.sendMessage({ type: 'aurora:api', path: '/memory/context', body: { app: 'Browser', title: tab.title || '', url: base, via: 'extension' } })
-  const rel = await chrome.runtime.sendMessage({ type: 'aurora:relate', url: base, title: tab.title || '' })
+  chrome.runtime.sendMessage({ type: 'pippin:api', path: '/memory/context', body: { app: 'Browser', title: tab.title || '', url: base, via: 'extension' } })
+  const rel = await chrome.runtime.sendMessage({ type: 'pippin:relate', url: base, title: tab.title || '' })
   const paper = rel && rel.ok && rel.data.paper
   if (!paper) { pdfHead.textContent = 'Pippin does not recognise this PDF as a paper.'; return }
-  const r = await chrome.runtime.sendMessage({ type: 'aurora:api', path: `/memory/dissent?paper=${encodeURIComponent(paper.paper_id)}` })
+  const r = await chrome.runtime.sendMessage({ type: 'pippin:api', path: `/memory/dissent?paper=${encodeURIComponent(paper.paper_id)}` })
   if (base !== shown) return
   if (!r || !r.ok) { pdfHead.textContent = (r && r.error) || 'Could not reach Pippin'; return }
   const items = r.data.items

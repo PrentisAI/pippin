@@ -7,8 +7,8 @@ this file — read it only after the run).
 
 ```bash
 cd examples/quickstart
-aurora doctor aurora.yaml        # checks Claude Code, Docker and your API key
-aurora run aurora.yaml
+pippin doctor pippin.yaml        # checks Claude Code, Docker and your API key
+pippin run pippin.yaml
 ```
 
 What to look at afterwards (`workspace/<campaign>/`):

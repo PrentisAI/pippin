@@ -6,8 +6,8 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.api.app import create_app
-from aurora.api.routes import campaigns as routes
+from pippin.api.app import create_app
+from pippin.api.routes import campaigns as routes
 
 
 @pytest.fixture()
@@ -49,7 +49,7 @@ def test_settings_change_the_defaults_and_can_be_reset(client):
     assert client.put("/api/settings", json={"changes": {"human.autonomy": "weird"}}).status_code == 400
     assert client.put("/api/settings", json={"changes": {"api_key": "sk-x"}}).status_code == 400   # not a console setting
     env = client.get("/api/settings").json()["environment"]
-    assert {"api_key", "docker", "claude", "aurora_home"} <= set(env) and "sk-" not in str(env)
+    assert {"api_key", "docker", "claude", "pippin_home"} <= set(env) and "sk-" not in str(env)
 
 
 def test_search_finds_projects_runs_reports_and_skills(client):
@@ -105,7 +105,7 @@ def test_settings_from_the_conversation_reach_the_card_and_the_run(client, monke
 
 
 def test_budget_and_mode_change_while_running(client, monkeypatch):
-    from aurora.core.engine import ResearchEngine
+    from pippin.core.engine import ResearchEngine
 
     async def slow(self, *a, **k):
         await asyncio.sleep(30)

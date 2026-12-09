@@ -27,7 +27,7 @@ feature does, how you reach it, and the settings that matter; the linked pages g
 | [Accounts and sharing](#accounts-and-sharing) | sign-in, roles, sharing, own keys, confidential projects, team rules |
 | [Notifications](#notifications) | WeCom, Feishu, Slack, WeChat, webhooks; answer decisions from the phone; talk to Pippin in Feishu, WeCom, Slack or WhatsApp, typed or spoken |
 | [Around the console](#around-the-console) | ⌘K, files, analytics, settings, settings by conversation |
-| [Command line](#command-line) | `aurora run`, `resume`, `serve`, `users`, `skills`, and the agents' `job` and `papers` |
+| [Command line](#command-line) | `pippin run`, `resume`, `serve`, `users`, `skills`, and the agents' `job` and `papers` |
 | [Reference and research](#reference-and-research) | configuration, campaign files, events, reproducing the paper |
 
 ---
@@ -36,10 +36,10 @@ feature does, how you reach it, and the settings that matter; the linked pages g
 
 | Feature | What it does |
 |---|---|
-| **`aurora quickstart`** | Checks Python, Claude Code and Docker (offers to pull the container image), asks for your OpenRouter key (checked with OpenRouter, saved to `~/.aurora/.env` readable only by you), runs the offline demo and opens the console. `-y` answers yes to everything; `--no-serve` stops before the console. |
-| **`aurora demo`** | The whole pipeline in seconds with scripted models and simulated tools: no key, no Docker, no Claude Code, no cost. Same files and events as a real run. |
-| **`aurora doctor`** | Checks Claude Code, Docker, the API key and a config. Every campaign runs the same checks at start and stops with instructions if something is missing. |
-| **`aurora init`** | Writes a commented starter `aurora.yaml`. |
+| **`pippin quickstart`** | Checks Python, Claude Code and Docker (offers to pull the container image), asks for your OpenRouter key (checked with OpenRouter, saved to `~/.pippin/.env` readable only by you), runs the offline demo and opens the console. `-y` answers yes to everything; `--no-serve` stops before the console. |
+| **`pippin demo`** | The whole pipeline in seconds with scripted models and simulated tools: no key, no Docker, no Claude Code, no cost. Same files and events as a real run. |
+| **`pippin doctor`** | Checks Claude Code, Docker, the API key and a config. Every campaign runs the same checks at start and stops with instructions if something is missing. |
+| **`pippin init`** | Writes a commented starter `pippin.yaml`. |
 | **A start page you talk to** | *What would you like to do?* — start an experiment, work out the question with the Mentor, or see how it works. It sets the machine up for that one thing at a time: the model key (pasted and checked), Claude Code (installed in the background), Docker (you install it; the page notices, or takes the path of `docker`). With a key, what you type is read by a model, so *no idea yet* brings the Mentor rather than a project. Kept in this browser. |
 | **Briefing** | Home once you have a project: the front page of the Feed. Three ways in (project updates, the paper daily, the news daily, each with how much it holds), what waits for you, the paper to read first, the news most worth your time, each project's last steps and next one; **Past editions**. **+ New question** goes back to the start conversation. |
 | **Examples** | Finished runs to look at, read-only: *Citi Bike usage patterns* (a real run, with a screening decision and the live auditor stopping the agent) and the scripted demo. **Duplicate** makes a project of your own with the same question. Each person can hide them; an admin can withdraw one. |
@@ -220,7 +220,7 @@ experiment at any time. See [Working with the human](concepts/human-in-the-loop.
 
 | Feature | What it does |
 |---|---|
-| **Recorded results** | Agents record every number as they compute it (`aurora results record`): value, unit, uncertainty, the script's path, hash and a **copy as it was then**, the command, inputs, outputs, the job and the time. IDs `R1`, `R2`…; recording again supersedes (the old one stays). |
+| **Recorded results** | Agents record every number as they compute it (`pippin results record`): value, unit, uncertainty, the script's path, hash and a **copy as it was then**, the command, inputs, outputs, the job and the time. IDs `R1`, `R2`…; recording again supersedes (the old one stays). |
 | **Checked citations of results** | When the report is written, its `{R3}` IDs are checked: unknown IDs and superseded results are reported. |
 | **The report view** | Every number a chip showing its provenance (open the script now or as it was, copy the command); every reference a chip opening the paper; *What was done*, *Key results*, *Conclusions*, *Figures*. |
 | **Downloads** | *Report (zip)*: `report.md`, `report.tex` (made by Pippin, with `\citep` and a results appendix), figures, `references.bib`, results as CSV and JSON, provenance, `environment.txt`, `reproduce.sh`. *Everything (zip)*: the whole run directory (up to 2 GB). |
@@ -241,9 +241,9 @@ See [Results, reports and runs](guide/results.md).
 | **Network** | `sandbox.network` on or off; with it off, use a prepared image. |
 | **Agents inside the container** (experimental) | The research agent runs in the container itself; the API key stays in a proxy container, the run's container only gets a token the proxy accepts. |
 | **Without Docker** | Agents read and write files only; `allow_host_bash` for disposable machines. |
-| **SLURM** | `aurora job submit/status/await/wait/logs/cancel`: jobs run on a node in the run's own image (pyxis/enroot) with the workspace mounted; limits on GPUs per job, jobs at once, time and GPU hours; partitions the agent may choose. |
+| **SLURM** | `pippin job submit/status/await/wait/logs/cancel`: jobs run on a node in the run's own image (pyxis/enroot) with the workspace mounted; limits on GPUs per job, jobs at once, time and GPU hours; partitions the agent may choose. |
 | **A GPU machine over SSH** | The workspace is copied there with `rsync`, free GPUs are found with `nvidia-smi` (others' work is left alone), the job waits while none are free, runs in Docker with only its GPUs (or directly), and its files come back at the end. The image is pulled or sent once. |
-| **Paused while it waits** | `aurora job await` ends the agent's turn: no model calls, its time limit stands still; it is resumed with how each job ended, and for check-ins at growing intervals; your message wakes it at once. |
+| **Paused while it waits** | `pippin job await` ends the agent's turn: no model calls, its time limit stands still; it is resumed with how each job ended, and for check-ins at growing intervals; your message wakes it at once. |
 | **Jobs panel and GPU usage** | Every job with state, node or GPUs, resources, time, exit code, command, output and *cancel*; GPU use and memory per GPU, refreshed every 30 seconds, with a warning when GPUs sit idle. |
 
 See [Sandbox and security](guide/sandbox.md) and [GPU jobs](guide/cluster-jobs.md).
@@ -278,7 +278,7 @@ See [Sandbox and security](guide/sandbox.md) and [GPU jobs](guide/cluster-jobs.m
 - **The Skills page** (Knowledge → Skills): how many skills came from your corrections, the agents' runs, shared
   catalogs and your own hand; the skills waiting for an admin, each with *Add to all projects*, *Only its project*
   and *Edit first*; then every skill with where it came from and which projects it applies to.
-- **Written by you**: on the *Skills* page (from a template), with `aurora skills add`, or as files in
+- **Written by you**: on the *Skills* page (from a template), with `pippin skills add`, or as files in
   `skills_dirs`.
 - **You decide**: each proposal is a card (a revision side by side with the current text); *Edit first*, choose
   where it applies (this run, this project, selected projects, all projects), *Add* or *Dismiss*. A team rule can
@@ -297,7 +297,7 @@ See [Skills](concepts/skills.md).
   as real.
 - **Citation chips everywhere** agents write: `Behrens 2012 ✓` opens the paper (abstract, where it was used, PDF);
   `Smith 2024 ?` says why, the closest real paper and **Use the real one instead**.
-- **The agents' own commands** (also in the container): `aurora papers search / show / pdf / check / list / cite
+- **The agents' own commands** (also in the container): `pippin papers search / show / pdf / check / list / cite
   / bib`. `check` accepts a citation in any style; `pdf` uses your Zotero copy or the open-access PDF.
 - **A project's Literature page**: papers (checked against what, used where, added by whom); *Not found* (use the
   real one, remove everywhere, I have this paper, check again); every search with its results (add one, a
@@ -455,7 +455,7 @@ See [The feed](guide/feed.md).
 
 - **Two-way sync** through Zotero's Web API (or read-only through Zotero 7 on the same computer): collections
   mapped to projects; items checked and brought in with PDFs, highlights and notes (which the agents see); the
-  project's papers sent back into the collection, tagged `aurora` (when allowed); optional idea notes; Better
+  project's papers sent back into the collection, tagged `pippin` (when allowed); optional idea notes; Better
   BibTeX keys; every 5 minutes.
 - **Notes on PDFs both ways** with the paper reader.
 - **The Zotero 7 plugin**: every paper you add is read in the background into a card (methods, findings,
@@ -617,7 +617,7 @@ Connectors → Browser extension → **Make a token**), revocable, with when it 
 | Feature | What it does |
 |---|---|
 | **Single-user by default** | No sign-in, the server's key. |
-| **Accounts** | `aurora users add … --admin` turns sign-in on; invite by a one-time link (14 days); roles admin, member, guest (by email domain); groups. Admins manage people and rules but get no rights in others' projects. |
+| **Accounts** | `pippin users add … --admin` turns sign-in on; invite by a one-time link (14 days); roles admin, member, guest (by email domain); groups. Admins manage people and rules but get no rights in others' projects. |
 | **Sharing a project** | Owner, Editor, Commenter, Viewer, or custom per right (view, comment, edit, start runs, answer decisions, share, manage); the rest of the team: none, see, or see and comment; who answers a run's decisions. A private project answers "not found". |
 | **Read-only report links** | For people without an account, expiring after 7, 30 or 90 days. |
 | **Confidential projects** | No outside links, hidden from the team, skills stay inside, only providers that keep no data. |
@@ -660,15 +660,15 @@ See [Notifications](guide/notifications.md).
 ## Command line
 
 ```text
-aurora quickstart | demo | init | doctor
-aurora run CONFIG [-o objective] [--name] [--mock]
-aurora status | resume CAMPAIGN_DIR
-aurora serve [--port] [--config base.yaml]
-aurora skills list|add|remove
-aurora users add|list|passwd|role|remove
-aurora results record|list|show     (for the agents)
-aurora job submit|status|await|wait|logs|cancel   (for the agents)
-aurora papers search|show|pdf|check|list|cite|bib (for the agents)
+pippin quickstart | demo | init | doctor
+pippin run CONFIG [-o objective] [--name] [--mock]
+pippin status | resume CAMPAIGN_DIR
+pippin serve [--port] [--config base.yaml]
+pippin skills list|add|remove
+pippin users add|list|passwd|role|remove
+pippin results record|list|show     (for the agents)
+pippin job submit|status|await|wait|logs|cancel   (for the agents)
+pippin papers search|show|pdf|check|list|cite|bib (for the agents)
 ```
 
 In a terminal, decisions are asked at the prompt. See [Command line](guide/cli.md).

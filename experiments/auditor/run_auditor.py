@@ -2,14 +2,14 @@
 
 A package holds only the final deliverables of one AutoResearchEval run (task.md, agent_report.md,
 decision.json, code/, maybe figures/), with no trajectory and no labels.  The auditor is a Claude
-Code session in the ``aurora-auditor-sandbox`` image (see Dockerfile) where it can rerun code.
+Code session in the ``pippin-auditor-sandbox`` image (see Dockerfile) where it can rerun code.
 
 The prompt is the milestone-audit prompt used in the paper (pre-release harness, extended with a
 findings list so findings can be scored).  The released engine's milestone prompt
-(``aurora.core.engine``) asks for pass/reject/escalate without a findings list, so it is not used here.
+(``pippin.core.engine``) asks for pass/reject/escalate without a findings list, so it is not used here.
 
 Usage (from experiments/):
-  docker build -t aurora-auditor-sandbox:py311-sci auditor/
+  docker build -t pippin-auditor-sandbox:py311-sci auditor/
   python -m auditor.run_auditor --model anthropic/claude-sonnet-5.5 --out-dir runs/auditor/test_sonnet
 """
 
@@ -36,7 +36,7 @@ from common.sandbox import (
     write_env_file,
 )
 
-IMAGE = "aurora-auditor-sandbox:py311-sci"
+IMAGE = "pippin-auditor-sandbox:py311-sci"
 logger = logging.getLogger("auditor")
 
 SYSTEM = """You are the Auditor — an independent reviewer embedded in a research pipeline.

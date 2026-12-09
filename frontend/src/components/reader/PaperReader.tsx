@@ -1,5 +1,5 @@
 /** Reading a paper with the agents: the PDF on the left, the notes beside it, Zotero in step.
- *  Opened anywhere with the event `aurora:read-paper` ({ paper, space, cardId?, chatId?, from? }). */
+ *  Opened anywhere with the event `pippin:read-paper` ({ paper, space, cardId?, chatId?, from? }). */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, describeError } from '../../api/client'
 import type { MemDissent, NbClip, NotePlace, ReaderAgent, ReaderNote, ReaderView } from '../../types'

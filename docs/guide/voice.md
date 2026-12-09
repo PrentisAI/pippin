@@ -57,8 +57,8 @@ The console hears a recording through a model that listens (`voice.hearing_model
 `qwen/qwen3.8-omni-flash`, through the same key; about a hundredth of a cent a message). It is told the names and
 terms you are likely to say, taken from your projects, the papers in them, what you saved and your last digest, so
 it writes *TabPFN* and *Grinsztajn* rather than what they sound like. When the model cannot be reached, or with
-`voice.hearing: local` (nothing leaves the machine), the console runs the whisper.cpp command in `AURORA_WHISPER`
-instead. The words shown while you speak come from whisper (`AURORA_WHISPER_LIVE`, a small model) when it is set up.
+`voice.hearing: local` (nothing leaves the machine), the console runs the whisper.cpp command in `PIPPIN_WHISPER`
+instead. The words shown while you speak come from whisper (`PIPPIN_WHISPER_LIVE`, a small model) when it is set up.
 
 A recording in which nobody speaks (silence, the hum of a room, a click) is not sent anywhere and gives no words:
 every recogniser, local or not, makes words up for silence.
@@ -67,7 +67,7 @@ every recogniser, local or not, makes words up for silence.
 
 Answers use the macOS system voice (choose one in the settings; `say -v '?'` lists them). Pressing the key again
 stops it. For long things such as the digest, the console can use a cloud voice instead: set
-`AURORA_TTS_BASE_URL`, `AURORA_TTS_API_KEY` (and optionally `AURORA_TTS_MODEL`, `AURORA_TTS_VOICE`) for an
+`PIPPIN_TTS_BASE_URL`, `PIPPIN_TTS_API_KEY` (and optionally `PIPPIN_TTS_MODEL`, `PIPPIN_TTS_VOICE`) for an
 OpenAI-compatible `/audio/speech` service, and tick *Read long things in the console's cloud voice*.
 
 ## The digest, to listen to

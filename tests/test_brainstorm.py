@@ -8,10 +8,10 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.brainstorm import agents as ag
-from aurora.brainstorm.store import bs_store
-from aurora.literature import indexes as indexes_mod
-from aurora.literature.library import library
+from pippin.brainstorm import agents as ag
+from pippin.brainstorm.store import bs_store
+from pippin.literature import indexes as indexes_mod
+from pippin.literature.library import library
 from tests.test_literature import FakeIndexes
 
 
@@ -72,7 +72,7 @@ def model(monkeypatch):
 
 @pytest.fixture()
 def client(model):
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     return TestClient(create_app())
 
 
@@ -138,8 +138,8 @@ def test_without_a_key_the_agent_says_so(client, model, monkeypatch):
 
 
 def test_private_stays_private_and_agents_ask_before_using_it(model):
-    from aurora.api.app import create_app
-    from aurora.auth.store import auth_store
+    from pippin.api.app import create_app
+    from pippin.auth.store import auth_store
     from tests.test_accounts import PW, uid
     auth_store.add_user("wei@lab.example", "Wei Chen", PW, "admin")
     auth_store.add_user("linda@lab.example", "Linda Fei", PW, "member")
@@ -212,8 +212,8 @@ def test_an_idea_becomes_a_proposal(client, model):
 
 
 def test_every_brainstorm_route_has_a_rule():
-    from aurora.api.app import create_app
-    from aurora.auth.guard import RULES
+    from pippin.api.app import create_app
+    from pippin.auth.guard import RULES
     from tests.test_accounts import all_routes
     routes = [(m, r.path) for r in all_routes(create_app().routes) if getattr(r, "path", "").startswith("/api/brainstorm")
               for m in getattr(r, "methods", []) if m != "HEAD"]

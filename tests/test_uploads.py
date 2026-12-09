@@ -8,9 +8,9 @@ import zipfile
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.api.app import create_app
-from aurora.api.routes import campaigns as routes
-from aurora.api.routes.files import project_files_dir
+from pippin.api.app import create_app
+from pippin.api.routes import campaigns as routes
+from pippin.api.routes.files import project_files_dir
 
 
 @pytest.fixture()
@@ -109,7 +109,7 @@ def test_upload_into_a_run_and_the_front_desk_sees_project_files(client, cid):
 
 
 def test_messages_carry_their_attachments(client, cid, monkeypatch):
-    from aurora.human.frontdesk import FrontDeskAgent
+    from pippin.human.frontdesk import FrontDeskAgent
     seen = []
 
     async def handle(self, text):

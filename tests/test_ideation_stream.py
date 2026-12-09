@@ -2,10 +2,10 @@
 
 import asyncio
 
-from aurora.agents.base import AgentContext
-from aurora.agents.roundtable.seat import RoundtableSeat, headline
-from aurora.api.routes.campaigns import ExperimentRunState
-from aurora.llm.base import LLMProvider, LLMResponse, TokenUsage
+from pippin.agents.base import AgentContext
+from pippin.agents.roundtable.seat import RoundtableSeat, headline
+from pippin.api.routes.campaigns import ExperimentRunState
+from pippin.llm.base import LLMProvider, LLMResponse, TokenUsage
 
 TEXT = "## 3. Main research idea: E-bikes as a friction isolator\n**Question:** Do e-bikes flatten seasonality?"
 
@@ -38,7 +38,7 @@ class FakeRouter:
         return self.provider, "fake/model"
 
     async def generate(self, stage, messages, *, seat_index=0, **kwargs):
-        from aurora.llm.router import LLMRouter
+        from pippin.llm.router import LLMRouter
         return await LLMRouter.generate(self, stage, messages, seat_index=seat_index, **kwargs)
 
 
@@ -89,7 +89,7 @@ async def test_seat_without_streaming_still_reports_the_turn():
 
 async def test_live_previews_are_not_stored(monkeypatch):
     stored = []
-    from aurora.api.routes import campaigns
+    from pippin.api.routes import campaigns
     monkeypatch.setattr(campaigns.store, "append_event", lambda c, r, e: stored.append(e["event_type"]))
     run = ExperimentRunState("e1", "c1", "task", "fake/model")
     await run.broadcast({"event_type": "ideation_stream", "data": {}})

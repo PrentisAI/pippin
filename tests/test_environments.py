@@ -28,8 +28,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.environments import detect, talk
-from aurora.environments import store as env_store
+from pippin.environments import detect, talk
+from pippin.environments import store as env_store
 
 FAKE_SSH = r'''#!/usr/bin/env python3
 import os, subprocess, sys
@@ -181,9 +181,9 @@ def machine(tmp_path, monkeypatch):
     monkeypatch.setattr(detect, "SSH_CONFIG", cfg)
     monkeypatch.setattr(detect, "_conda", lambda: "")
     monkeypatch.setattr(detect, "POLL_S", 0.05)
-    from aurora.core import requirements
+    from pippin.core import requirements
     monkeypatch.setattr(requirements, "_docker_ok", lambda: (True, ""))
-    from aurora import connectors
+    from pippin import connectors
     connectors.forget()
     talk.TALKS.clear()
     return {"home": home, "log": log}
@@ -191,7 +191,7 @@ def machine(tmp_path, monkeypatch):
 
 @pytest.fixture
 def client(machine):
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     with TestClient(create_app()) as c:      # one event loop for the whole test: Pip tests in the background
         yield c
 
@@ -273,8 +273,8 @@ def test_a_cluster_set_up_by_talking_is_tested_for_real_and_saved_only_on_save(c
     assert calls and all(c.endswith("\tbatch") for c in calls)
     # Docker is needed only when an environment in use runs in it (here: the project is on the cluster, new
     # projects still on This Mac)
-    from aurora import connectors
-    from aurora.auth.guard import current_user
+    from pippin import connectors
+    from pippin.auth.guard import current_user
     assert connectors.docker_needed(current_user())
     client.put("/api/environments/defaults", json={"env_id": saved["id"], "new": True})
     connectors.forget()
@@ -322,7 +322,7 @@ def test_a_change_applies_only_on_apply_and_remove_never_touches_the_machine(cli
 
 
 def test_a_run_gets_its_environment(client):
-    from aurora.api.routes import campaigns
+    from pippin.api.routes import campaigns
     cid = client.post("/api/campaigns/quick", json={"prompt": "p", "auto_start": False}).json()["campaign_id"]
     campaign = campaigns._ensure_campaign(cid)
     cfg = campaigns._experiment_config(campaign, "r1", campaigns.StartExperimentRequest(instruction="x"))
@@ -348,7 +348,7 @@ def test_a_client_cannot_send_its_own_environment_record(client, monkeypatch):
     """Only a saved run's settings may carry the record; a start request names one of the person's environments."""
     from fastapi import HTTPException
 
-    from aurora.api.routes import campaigns
+    from pippin.api.routes import campaigns
     monkeypatch.setattr(campaigns, "_require_key", lambda *a, **k: None)
     cid = client.post("/api/campaigns/quick", json={"prompt": "p", "auto_start": False}).json()["campaign_id"]
     rogue = {"record": {"kind": "ssh", "name": "x", "host": "elsewhere", "ssh_options": ["-oProxyCommand=touch /tmp/p"]}}
@@ -367,8 +367,8 @@ async def _ended(m, job_id):
 
 
 def test_a_run_on_the_cluster_keeps_its_files_there_runs_commands_there_and_jobs_through_sbatch(machine, tmp_path):
-    from aurora.config import RunEnvironmentConfig, SlurmConfig
-    from aurora.environments.remote import RemoteBackend, RemoteSlurmCompute
+    from pippin.config import RunEnvironmentConfig, SlurmConfig
+    from pippin.environments.remote import RemoteBackend, RemoteSlurmCompute
     env = RunEnvironmentConfig(id="e1", name="Lab cluster", kind="slurm", host="hpc-login", software="conda",
                                conda_env="torch2", sync_max_mb=1)
     campaign = tmp_path / "project" / "run-1"
@@ -404,7 +404,7 @@ def test_a_run_on_the_cluster_keeps_its_files_there_runs_commands_there_and_jobs
         r = subprocess.run(["pip-run", "--pull", "../../etc"], env=env_vars, capture_output=True, text=True)
         assert r.returncode != 0 and "relative to the run's folder" in r.stderr
         prompt = b.shell.where_prompt("/projects")
-        assert "pip-run" in prompt and "login node" in prompt and "aurora job submit" in prompt
+        assert "pip-run" in prompt and "login node" in prompt and "pippin job submit" in prompt
         # a job: sbatch from the run's folder, with the software set up; its output comes back
         published = []
 
@@ -415,11 +415,11 @@ def test_a_run_on_the_cluster_keeps_its_files_there_runs_commands_there_and_jobs
         await jobs.start()
         sub = await jobs.submit("python fit.py && echo $CONDA_DEFAULT_ENV", name="fit", gpus=1, time_limit="1:00:00")
         assert sub["job"]["slurm_id"] == "48213"
-        script = (rdir / ".aurora" / "jobs" / "1-fit" / "job.sbatch").read_text()
+        script = (rdir / ".pippin" / "jobs" / "1-fit" / "job.sbatch").read_text()
         assert "#SBATCH --partition=gpu" in script and "#SBATCH --account=chem-lab" in script and "conda activate torch2" in script
         job = await _ended(jobs, 1)
         assert job.state == "COMPLETED" and job.exit_code == 0
-        assert (campaign / "workspace" / ".aurora" / "jobs" / "1-fit" / "slurm.out").read_text().split() == ["fitted", "torch2"]
+        assert (campaign / "workspace" / ".pippin" / "jobs" / "1-fit" / "slurm.out").read_text().split() == ["fitted", "torch2"]
         assert "compute_job_ended" in published
         with pytest.raises(ValueError, match="at most 12:00:00"):
             await jobs.submit("python fit.py", time_limit="24:00:00")
@@ -442,7 +442,7 @@ def test_this_mac_without_a_container(client, machine, monkeypatch):
     assert "Nothing walls them in" in last_pip(v)["text"] and "My conda env research" in last_pip(v)["chips"]
     v = say(client, v, "My conda env research")
     assert v["card"]["kind"] == "local-host" and ticks(v)[-1].startswith("Found conda env research: Python 3.")
-    from aurora.api.routes import campaigns
+    from pippin.api.routes import campaigns
     env = client.post(f"/api/environments/talk/{v['id']}/save", json={"mode": "save"}).json()["saved"]
     cid = client.post("/api/campaigns/quick", json={"prompt": "p", "auto_start": False}).json()["campaign_id"]
     cfg = campaigns._experiment_config(campaigns._ensure_campaign(cid), "r1",
@@ -468,11 +468,11 @@ def test_parsing_what_people_say():
 
 
 def test_the_engine_sends_a_remote_runs_commands_there(tmp_path):
-    from aurora.config import AuroraConfig
-    from aurora.core.agent_session import make_claude_code_loop
-    from aurora.core.engine import ResearchEngine
-    from aurora.environments.remote import RemoteBackend
-    cfg = AuroraConfig.model_validate({
+    from pippin.config import PippinConfig
+    from pippin.core.agent_session import make_claude_code_loop
+    from pippin.core.engine import ResearchEngine
+    from pippin.environments.remote import RemoteBackend
+    cfg = PippinConfig.model_validate({
         "objective": "x", "campaign_id": "run-1", "workspace": {"root": str(tmp_path / "p")},
         "sandbox": {"docker": False},
         "environment": {"kind": "slurm", "host": "hpc-login", "software": "conda", "conda_env": "torch2"},

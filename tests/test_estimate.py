@@ -4,7 +4,7 @@ import asyncio
 
 from fastapi.testclient import TestClient
 
-from aurora.core import estimate as est
+from pippin.core import estimate as est
 
 
 def test_typical_phases_at_the_chosen_models_prices():
@@ -38,7 +38,7 @@ def test_earlier_runs_with_the_same_setup_decide():
 
 def test_the_estimate_endpoint(monkeypatch):
     monkeypatch.setattr(est, "model_prices", lambda *a, **k: None)
-    from aurora.api.app import create_app
+    from pippin.api.app import create_app
     c = TestClient(create_app())
     cid = c.post("/api/campaigns/quick", json={"prompt": "x"}).json()["campaign_id"]
     r = c.post(f"/api/campaigns/{cid}/estimate", json={"skip_phases": ["ideation", "screening"],
@@ -47,9 +47,9 @@ def test_the_estimate_endpoint(monkeypatch):
 
 
 async def test_a_run_says_when_it_goes_over(tmp_path):
-    from aurora.config import AuroraConfig
-    from aurora.core.engine import ResearchEngine
-    eng = ResearchEngine(AuroraConfig(objective="x", campaign_id="c", workspace={"root": str(tmp_path)},
+    from pippin.config import PippinConfig
+    from pippin.core.engine import ResearchEngine
+    eng = ResearchEngine(PippinConfig(objective="x", campaign_id="c", workspace={"root": str(tmp_path)},
                                       mock_mode=True, budget={"estimate_usd": [1.0, 2.0], "estimate_hours": [0.5, 1.0]}))
     eng._setup()
     seen = []
@@ -71,8 +71,8 @@ async def test_a_run_says_when_it_goes_over(tmp_path):
     await eng._warn_estimate()
     assert {(d["what"], d["level"]) for _, d in seen[1:]} == {("cost", 2.0), ("time", 1.0)}
     assert "twice" in [d for _, d in seen if d["level"] == 2.0][0]["detail"]
-    from aurora.core.events import Event
-    from aurora.notify import describe
+    from pippin.core.events import Event
+    from pippin.notify import describe
     kind, title, text = describe(Event(name="estimate_exceeded", data=seen[0][1], source="x"), "run")
     assert kind == "estimate_exceeded" and "Over the estimate" in title
     assert asyncio.iscoroutinefunction(eng._warn_estimate)

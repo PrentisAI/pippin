@@ -12,10 +12,10 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "${{ matrix.python }}"}
       - run: pip install -e ".[dev]"
-      - run: ruff check aurora tests
+      - run: ruff check pippin tests
       - run: pytest -q
       - run: python scripts/gen_config_reference.py --check
-      - run: aurora demo --workspace /tmp/ws
+      - run: pippin demo --workspace /tmp/ws
   frontend:
     runs-on: ubuntu-latest
     defaults: {run: {working-directory: frontend}}

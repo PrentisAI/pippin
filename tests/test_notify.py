@@ -7,11 +7,11 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 from fastapi.testclient import TestClient
 
-from aurora.api.app import create_app
-from aurora.config import AuroraConfig, NotificationsConfig, NotifyChannel
-from aurora.core.engine import ResearchEngine
-from aurora.core.events import Event
-from aurora.notify import Notifier, _request, _serverchan_url, deliver, describe
+from pippin.api.app import create_app
+from pippin.config import PippinConfig, NotificationsConfig, NotifyChannel
+from pippin.core.engine import ResearchEngine
+from pippin.core.events import Event
+from pippin.notify import Notifier, _request, _serverchan_url, deliver, describe
 
 
 class _Hook(BaseHTTPRequestHandler):
@@ -66,10 +66,10 @@ def test_channel_formats():
 
 
 async def test_delivery_and_errors(hook):
-    channel = NotifyChannel(type="webhook", target=f"{hook}/aurora")
+    channel = NotifyChannel(type="webhook", target=f"{hook}/pippin")
     assert await deliver(channel, "run_finished", "Finished: x", "ok", "http://c/e", {"experiment_id": "e1"}) == ""
     path, body = _Hook.received[-1]
-    assert path == "/aurora" and body["event"] == "run_finished" and body["experiment_id"] == "e1"
+    assert path == "/pippin" and body["event"] == "run_finished" and body["experiment_id"] == "e1"
     _Hook.reply = b'{"errcode": 93000, "errmsg": "invalid webhook url"}'     # 200 with an error code
     error = await deliver(NotifyChannel(type="wecom", target=hook), "k", "t", "x")
     assert "93000" in error and "invalid webhook" in error
@@ -92,7 +92,7 @@ async def test_notifier_filters_and_dedupes(hook):
 
 
 async def test_a_campaign_notifies_when_it_ends(tmp_path, hook):
-    cfg = AuroraConfig(objective="x", mock_mode=True, campaign_id="n1", workspace={"root": str(tmp_path)},
+    cfg = PippinConfig(objective="x", mock_mode=True, campaign_id="n1", workspace={"root": str(tmp_path)},
                        notifications={"channels": [{"type": "webhook", "target": f"{hook}/done",
                                                     "events": ["run_finished", "run_failed"]}]})
     engine = ResearchEngine(cfg)
@@ -104,7 +104,7 @@ async def test_a_campaign_notifies_when_it_ends(tmp_path, hook):
 
 
 async def test_budget_warning_once(tmp_path):
-    cfg = AuroraConfig(objective="x", mock_mode=True, campaign_id="n2", workspace={"root": str(tmp_path)},
+    cfg = PippinConfig(objective="x", mock_mode=True, campaign_id="n2", workspace={"root": str(tmp_path)},
                        budget={"max_hours": 1, "max_cost_usd": 10})
     engine = ResearchEngine(cfg)
     seen = []
@@ -131,7 +131,7 @@ def test_console_settings_keep_secrets(hook):
         # saved again without the target (as the console does): the key stays
         r = client.put("/api/settings/notifications", json={
             "console_url": "", "channels": [{**ch, "target": "", "events": ["run_finished"]}]})
-        from aurora.api.routes.campaigns import live_notifications
+        from pippin.api.routes.campaigns import live_notifications
         saved = live_notifications().channels[0]
         assert saved.target.endswith("SECRET1234") and saved.events == ["run_finished"]
         assert client.put("/api/settings/notifications", json={
@@ -141,8 +141,8 @@ def test_console_settings_keep_secrets(hook):
 
 
 def test_web_runs_link_to_the_experiment(monkeypatch):
-    from aurora.api.routes import campaigns as routes
-    monkeypatch.setenv("AURORA_CONSOLE_URL", "http://localhost:8100")
+    from pippin.api.routes import campaigns as routes
+    monkeypatch.setenv("PIPPIN_CONSOLE_URL", "http://localhost:8100")
     with TestClient(create_app()) as client:
         cid = client.post("/api/campaigns/quick", json={"prompt": "p"}).json()["campaign_id"]
         campaign = routes._ensure_campaign(cid)
